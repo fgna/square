@@ -4,10 +4,12 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 export default function BillingSuccessPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const t = useTranslations('pricingUI');
 
   useEffect(() => {
     queryClient.invalidateQueries({ queryKey: ['tier'] });
@@ -26,11 +28,10 @@ export default function BillingSuccessPage() {
         <Check size={32} style={{ color: '#22c55e' }} />
       </div>
       <h2 className="text-xl font-bold mb-2" style={{ color: 'var(--theme-text)' }}>
-        Welcome to Premium!
+        {t('successTitle')}
       </h2>
       <p className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>
-        Your subscription is active. You now have access to all premium features.
-        Redirecting to dashboard...
+        {t('successText')}
       </p>
     </div>
   );

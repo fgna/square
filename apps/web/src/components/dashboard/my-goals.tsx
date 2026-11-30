@@ -420,7 +420,7 @@ export function MyGoals() {
         </CardHeader>
         <CardContent>
           <p className="text-sm" style={{ color: 'var(--theme-danger, #ef4444)' }}>
-            Failed to load goals.{' '}
+            {t('goalsLoadError')}{' '}
             <button className="underline" onClick={() => window.location.reload()}>
               {t('retry')}
             </button>

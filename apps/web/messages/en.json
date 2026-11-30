@@ -330,7 +330,12 @@
     "registrationFailed": "Registration failed",
     "inviteOnlyTitle": "Invitation only",
     "inviteOnlyMessage": "New accounts currently require an invitation. Please use the link from your invitation.",
-    "joinPage": "Find out more and become a member"
+    "joinPage": "Find out more and become a member",
+    "continueWithGoogle": "Continue with Google",
+    "continueWithLinkedIn": "Continue with LinkedIn",
+    "orContinueWithEmail": "or continue with email",
+    "frameTagline": "Your premium learning community",
+    "completingSignIn": "Completing sign in..."
   },
   "bookmarks": {
     "title": "Saved Posts",
@@ -383,7 +388,8 @@
     "connected": "Connected",
     "upgrade": "Upgrade",
     "manage": "Manage",
-    "community": "Community"
+    "community": "Community",
+    "close": "Close"
   },
   "courses": {
     "title": "Learning Hub",
@@ -488,7 +494,16 @@
     "seriesJoined": "RSVP'd to {count, plural, one {# date} other {# dates}}",
     "seriesCancelled": "Cancelled {count, plural, one {# date} other {# dates}}",
     "seriesSkippedFull": "{count, plural, one {# date was} other {# dates were}} already full.",
-    "seriesCalendarHint": "Your calendar subscription shows all dates."
+    "seriesCalendarHint": "Your calendar subscription shows all dates.",
+    "rsvpGoing": "Going",
+    "rsvpMaybe": "Maybe",
+    "badgeVirtual": "Virtual",
+    "badgeInPerson": "In-Person",
+    "badgePast": "Past",
+    "badgeFull": "Full",
+    "proposalsLoading": "Loading proposals…",
+    "maxCount": "{max} max",
+    "moreCount": "+{count} more"
   },
   "feed": {
     "title": "Forum",
@@ -676,7 +691,8 @@
       "moveSave": "Save time",
       "delete": "Delete",
       "deleteConfirm": "Delete this scheduled post? This cannot be undone."
-    }
+    },
+    "adminBadge": "Admin"
   },
   "groups": {
     "title": "My Learning Groups",
@@ -762,7 +778,8 @@
     "unknown": "Unknown",
     "back": "Back to conversations",
     "placeholder": "Type a message…",
-    "select": "Select a conversation to start messaging"
+    "select": "Select a conversation to start messaging",
+    "loading": "Loading…"
   },
   "notifications": {
     "title": "Notifications",
@@ -870,7 +887,8 @@
       "connected": "Connected",
       "connect": "Connect",
       "disconnect": "Disconnect",
-      "disconnectFailed": "Failed to disconnect"
+      "disconnectFailed": "Failed to disconnect",
+      "disconnectConfirm": "Disconnect {name}?"
     },
     "password": {
       "changeTitle": "Change Password",
@@ -998,7 +1016,8 @@
       "secret": "Anyone with this link can read your event list. Replace it if you shared it by accident — the old link stops working immediately.",
       "confirmReplace": "Replace the link? You will have to subscribe again.",
       "newLink": "New link"
-    }
+    },
+    "resumeOnboarding": "Resume onboarding"
   },
   "themeSwitcherUI": {
     "switch": "Switch theme",
@@ -1107,7 +1126,9 @@
       "empty": "You have no goals yet. Add your first one (up to {max}).",
       "edit": "Edit goal",
       "progress": "Progress (%)"
-    }
+    },
+    "challengeLoadError": "Failed to load challenge.",
+    "goalsLoadError": "Failed to load goals."
   },
   "assessment": {
     "instructions": "Please answer",
@@ -1507,7 +1528,9 @@
     "premiumJournal": "Journal & assessments",
     "premiumUploads": "File uploads",
     "premiumInterests": "Interest-based feed",
-    "premiumSupport": "Priority support"
+    "premiumSupport": "Priority support",
+    "successTitle": "Welcome to Premium!",
+    "successText": "Your subscription is active. You now have access to all premium features. Redirecting to dashboard..."
   },
   "postDetailUI": {
     "back": "Back to Feed",
@@ -1640,7 +1663,8 @@
     "articles": "Posts",
     "articlesEmpty": "No posts available yet.",
     "events": "Events",
-    "eventsEmpty": "No upcoming events."
+    "eventsEmpty": "No upcoming events.",
+    "title": "Leadership & AI"
   },
   "adminRecordingsUI": {
     "title": "Recordings: {event}",
@@ -1725,5 +1749,11 @@
     "delete": "Delete",
     "votes": "{count, plural, one {# vote} other {# votes}}",
     "leadingDate": "Leading date: <strong>{date}</strong> — create the event under Admin → Events."
+  },
+  "imageUpload": {
+    "upload": "Upload image",
+    "replace": "Replace image",
+    "remove": "Remove",
+    "unreadable": "This image could not be read"
   }
 }

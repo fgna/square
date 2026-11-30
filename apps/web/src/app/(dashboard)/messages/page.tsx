@@ -251,7 +251,7 @@ function MessageThread({
 
       {isLoading ? (
         <div className="flex-1 flex items-center justify-center">
-          <p className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>Loading…</p>
+          <p className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>{t('loading')}</p>
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto p-4">
