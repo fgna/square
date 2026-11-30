@@ -2,5 +2,5 @@
   "title": "No more English texts in German communities",
   "category": "fixed",
   "description": "The image upload buttons (logo, app icon, covers), event badges and RSVP buttons, sign-in with Google/LinkedIn, the dialog close button and a few loading and error messages were English in every language. They now come from the message catalogs, and the test that guards admin pages now covers the whole web app.",
-  "pr": null
+  "pr": 148
 }
