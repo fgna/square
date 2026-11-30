@@ -1,0 +1,6 @@
+{
+  "title": "Admin pages speak the community's language",
+  "category": "fixed",
+  "description": "Testimonials, event proposals, invitations, journal prompts, reports and parts of the platform settings showed English texts in German communities. They now come from the message catalogs, and a test keeps new admin texts from being written into the page.",
+  "pr": null
+}

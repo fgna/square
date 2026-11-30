@@ -214,7 +214,11 @@
     "usedDate": "Verwendet am {date}",
     "previous": "Zurück",
     "page": "Seite {page} von {total}",
-    "next": "Weiter"
+    "next": "Weiter",
+    "sentTitle": "Einladung verschickt",
+    "sentBody": "Eine E-Mail mit dem Link ging an {email}.",
+    "createdTitle": "Einladung erstellt",
+    "createdNoMail": "Es konnte keine E-Mail verschickt werden (kein Mailserver eingerichtet). Kopiere den Link unten und schick ihn selbst."
   },
   "adminModerationUI": {
     "title": "Inhaltsmoderation",
@@ -264,7 +268,8 @@
     "events": "Veranstaltungen",
     "eventsDesc": "Veranstaltungen mit Teilnahmezahlen exportieren",
     "courseProgress": "Kursfortschritte",
-    "courseProgressDesc": "Lernfortschritte aus allen Kursen exportieren"
+    "courseProgressDesc": "Lernfortschritte aus allen Kursen exportieren",
+    "exportFailed": "Export fehlgeschlagen"
   },
   "adminUsersUI": {
     "title": "Mitgliederverwaltung",
@@ -1337,7 +1342,21 @@
     "logoHint": "Erscheint oben links anstelle des Namens. Am besten wirkt ein breites Logo auf transparentem oder dunklem Hintergrund.",
     "appIcon": "App-Icon",
     "appIconHint": "Erscheint auf dem Startbildschirm, wenn Mitglieder die Seite dort ablegen, und im Browser-Tab. Quadratisches Bild, mindestens 512 × 512 Pixel. Ohne Icon erscheint der Anfangsbuchstabe des Namens.",
-    "welcomeVideoPreview": "Gespeichertes Video, so wie Mitglieder es sehen"
+    "welcomeVideoPreview": "Gespeichertes Video, so wie Mitglieder es sehen",
+    "saved": "Einstellungen gespeichert",
+    "onboarding": "Willkommenstour",
+    "onboardingDescription": "Lege fest, ob die Willkommenstour für neue Mitglieder Pflicht, freiwillig oder ausgeschaltet ist.",
+    "onboardingMode": "Willkommenstour",
+    "onboardingRequired": "Pflicht",
+    "onboardingOptional": "Freiwillig (Mitglieder können sie überspringen und später fortsetzen)",
+    "onboardingDisabled": "Ausgeschaltet",
+    "privacyNotice": "Datenschutzhinweis",
+    "privacyNoticeDescription": "Die Datenschutzerklärung bleibt unabhängig von diesem freiwilligen Hinweis erreichbar. Das ist keine Cookie-Einwilligung.",
+    "privacyNoticeToggle": "Informativen Datenschutzhinweis zeigen",
+    "welcomeVideo": "Willkommensvideo",
+    "welcomeVideoDescription": "Neue Mitglieder sehen es im ersten Schritt der Willkommenstour und auf ihrem Dashboard, bis sie es ausblenden.",
+    "welcomeVideoLink": "Link zum Willkommensvideo",
+    "welcomeVideoHint": "Füge einen Freigabelink von Loom, Vimeo oder YouTube ein oder lade ein Video hoch, damit es auf dieser Plattform bleibt. Leer lassen für kein Willkommensvideo. Nach dem Hochladen die Einstellungen speichern."
   },
   "adminJournalUI": {
     "title": "Journal-Impulse",
@@ -1360,7 +1379,10 @@
     "hidePrompt": "Impuls ausblenden",
     "showPrompt": "Impuls einblenden",
     "deletePrompt": "Diesen Impuls löschen?",
-    "noPrompts": "Noch keine Impulse. Füge oben einen hinzu."
+    "noPrompts": "Noch keine Impulse. Füge oben einen hinzu.",
+    "loading": "Journal-Verwaltung wird geladen …",
+    "loadError": "Die Journal-Einstellungen konnten nicht geladen werden.",
+    "packReadOnly": "Diese Impulse und Kategorien gehören zum externen Inhaltspaket und lassen sich hier nicht bearbeiten."
   },
   "adminDigestsUI": {
     "sendTest": "Test an mich senden",
@@ -1664,5 +1686,44 @@
     "pause": "Pause",
     "close": "Beenden und schließen",
     "open": "Zurück zur Stelle, an der es läuft"
+  },
+  "adminTestimonialsUI": {
+    "title": "Erfahrungsberichte",
+    "description": "Beiträge von Mitgliedern prüfen, bevor sie öffentlich erscheinen",
+    "tab_pending": "Offen",
+    "tab_approved": "Freigegeben",
+    "tab_all": "Alle",
+    "shown": "{count} angezeigt",
+    "emptyPending": "Nichts wartet auf Prüfung",
+    "empty": "Hier gibt es noch keine Erfahrungsberichte",
+    "approved": "Freigegeben",
+    "pending": "Offen",
+    "featured": "Hervorgehoben",
+    "revoke": "Zurückziehen",
+    "approve": "Freigeben",
+    "feature": "Hervorheben",
+    "unfeature": "Nicht mehr hervorheben",
+    "confirmDelete": "Diesen Erfahrungsbericht endgültig löschen?",
+    "delete": "Löschen"
+  },
+  "adminEventProposalsUI": {
+    "title": "Terminvorschläge",
+    "description": "Termine, über die die Community abstimmt",
+    "filter_open": "Offen",
+    "filter_closed": "Beendet",
+    "filter_all": "Alle",
+    "shown": "{count} angezeigt",
+    "emptyOpen": "Gerade läuft keine Abstimmung",
+    "empty": "Hier ist nichts",
+    "emptyHint": "Neue Vorschläge entstehen auf der Seite Veranstaltungen, dort stimmen die Mitglieder ab.",
+    "open": "Offen",
+    "closed": "Beendet",
+    "voted": "{count, plural, one {# Stimme abgegeben} other {# Stimmen abgegeben}}",
+    "by": "von {name}",
+    "closeVoting": "Abstimmung beenden",
+    "confirmDelete": "„{title}“ mit allen Stimmen löschen?",
+    "delete": "Löschen",
+    "votes": "{count, plural, one {# Stimme} other {# Stimmen}}",
+    "leadingDate": "Vorne liegt: <strong>{date}</strong> – lege die Veranstaltung unter Admin → Veranstaltungen an."
   }
 }

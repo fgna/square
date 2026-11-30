@@ -80,12 +80,9 @@ export default function AdminInvitesPage() {
       setEmail('');
       setError('');
       if (invite.emailSent) {
-        toast.success('Invitation sent', `An email with the link went to ${invite.email}.`);
+        toast.success(t('sentTitle'), t('sentBody', { email: invite.email }));
       } else {
-        toast.success(
-          'Invite created',
-          'No email could be sent (no mail server configured) — copy the link below and send it yourself.',
-        );
+        toast.success(t('createdTitle'), t('createdNoMail'));
       }
       queryClient.invalidateQueries({ queryKey: ['admin', 'invites'] });
     },

@@ -349,8 +349,8 @@ export default function JournalPromptsAdminPage() {
     queryFn: () => apiClient.get('/p/journal/method').then(r => r.data),
     retry: false,
   });
-  if (method.isPending) return <p role="status">Loading journal administration...</p>;
-  if (method.isError) return <p role="alert">Journal configuration could not be loaded.</p>;
+  if (method.isPending) return <p role="status">{t('loading')}</p>;
+  if (method.isError) return <p role="alert">{t('loadError')}</p>;
   const readOnly = method.data?.source === 'pack';
   return (
     <div className="space-y-8 animate-fade-in">
@@ -361,7 +361,7 @@ export default function JournalPromptsAdminPage() {
         </p>
       </div>
 
-      {readOnly && <p role="status">These prompts and categories belong to the external content pack and cannot be edited here.</p>}
+      {readOnly && <p role="status">{t('packReadOnly')}</p>}
       <fieldset disabled={readOnly} className="space-y-6">
         <CategoryManager />
         <div style={{ borderTop: '1px solid var(--theme-border)' }} className="pt-6">
