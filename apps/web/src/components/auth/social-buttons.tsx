@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { useTranslations } from 'next-intl';
 import { getGoogleOAuthUrl, getLinkedInOAuthUrl } from '@/lib/oauth';
 
 function GoogleIcon() {
@@ -23,6 +24,7 @@ function LinkedInIcon() {
 }
 
 export function SocialButtons() {
+  const t = useTranslations('auth');
   const googleUrl = typeof window !== 'undefined' ? getGoogleOAuthUrl() : null;
   const linkedInUrl = typeof window !== 'undefined' ? getLinkedInOAuthUrl() : null;
 
@@ -39,7 +41,7 @@ export function SocialButtons() {
             onClick={() => { window.location.href = googleUrl; }}
           >
             <GoogleIcon />
-            Continue with Google
+            {t('continueWithGoogle')}
           </Button>
         )}
         {linkedInUrl && (
@@ -50,7 +52,7 @@ export function SocialButtons() {
             onClick={() => { window.location.href = linkedInUrl; }}
           >
             <LinkedInIcon />
-            Continue with LinkedIn
+            {t('continueWithLinkedIn')}
           </Button>
         )}
       </div>
@@ -61,7 +63,7 @@ export function SocialButtons() {
         </div>
         <div className="relative flex justify-center text-xs">
           <span className="px-2" style={{ background: 'var(--theme-card)', color: 'var(--theme-text-muted)' }}>
-            or continue with email
+            {t('orContinueWithEmail')}
           </span>
         </div>
       </div>

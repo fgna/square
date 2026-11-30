@@ -234,7 +234,7 @@ export function SearchPage() {
                   </p>
                   <div className="flex items-center gap-2 mt-1.5">
                     <span className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>
-                      by {p.author?.name}
+                      {t('by')} {p.author?.name}
                     </span>
                     <span className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>
                       · {formatDate(p.createdAt, locale)}

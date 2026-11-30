@@ -1,10 +1,11 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { ImagePlus, Loader2, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import apiClient from '@/lib/api-client';
-import { readLocalFile, UNREADABLE_FILE_HINT } from '@/lib/read-local-file';
+import { readLocalFile } from '@/lib/read-local-file';
 import { toast } from '@/store/toast.store';
 
 /**
@@ -25,12 +26,14 @@ export function ImageUploadField({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const t = useTranslations('imageUpload');
+  const ts = useTranslations('settings.profile');
 
   const upload = async (picked: File) => {
     setUploading(true);
     try {
       const file = await readLocalFile(picked).catch(() => {
-        toast.error('This image could not be read', UNREADABLE_FILE_HINT);
+        toast.error(t('unreadable'), ts('unreadableHint'));
         return null;
       });
       if (!file) return;
@@ -76,11 +79,11 @@ export function ImageUploadField({
         />
         <Button type="button" size="sm" variant="outline" disabled={uploading} onClick={() => inputRef.current?.click()}>
           {uploading ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <ImagePlus size={14} className="mr-1.5" />}
-          {value ? 'Replace image' : 'Upload image'}
+          {value ? t('replace') : t('upload')}
         </Button>
         {value && (
           <Button type="button" size="sm" variant="ghost" onClick={() => onChange(null)}>
-            <Trash2 size={14} className="mr-1.5" /> Remove
+            <Trash2 size={14} className="mr-1.5" /> {t('remove')}
           </Button>
         )}
       </div>

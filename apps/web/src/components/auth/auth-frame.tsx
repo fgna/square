@@ -1,6 +1,7 @@
 'use client';
 
 import type { ComponentType, ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import { LegalLinks } from '@/components/common/legal-links';
 import { AndroidAppLink } from '@/components/common/android-app-link';
 import { findWebPlugin } from '@/plugins';
@@ -16,6 +17,7 @@ export function homeAuthFrame(home: string | null = HOME_PLUGIN): ComponentType<
 export function AuthFrame({ children }: { children: ReactNode }) {
   const Frame = homeAuthFrame();
   const { data: branding } = useBranding();
+  const t = useTranslations('auth');
   if (Frame) {
     return (
       <Frame>
@@ -57,7 +59,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
             {branding?.platformName ?? '\u00a0'}
           </h1>
           <p className="text-sm mt-1" style={{ color: 'var(--theme-text-muted)' }}>
-            Your premium learning community
+            {t('frameTagline')}
           </p>
         </div>
         {children}

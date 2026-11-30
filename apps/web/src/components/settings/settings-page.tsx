@@ -87,7 +87,7 @@ function ConnectedAccountsCard() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => { if (confirm(`Disconnect ${p.name}?`)) unlinkMut.mutate(p.id); }}
+                  onClick={() => { if (confirm(t('accounts.disconnectConfirm', { name: p.name }))) unlinkMut.mutate(p.id); }}
                   disabled={unlinkMut.isPending}
                   className="flex items-center gap-1"
                 >
@@ -513,7 +513,7 @@ export function SettingsPage() {
             <Card>
               <CardContent className="pt-6">
                 <Button variant="outline" onClick={() => window.dispatchEvent(new Event('square:resume-onboarding'))}>
-                  Resume onboarding
+                  {t('resumeOnboarding')}
                 </Button>
               </CardContent>
             </Card>

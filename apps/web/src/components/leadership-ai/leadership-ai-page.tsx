@@ -49,7 +49,7 @@ export function LeadershipAIPage() {
             className="text-2xl font-bold"
             style={{ color: 'var(--theme-text)' }}
           >
-            Leadership &amp; AI
+            {t('title')}
           </h1>
         </div>
         <p

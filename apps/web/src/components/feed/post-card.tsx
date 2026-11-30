@@ -122,7 +122,7 @@ export function PostCard({ post }: PostCardProps) {
                 {post.author.name}
               </p>
               {post.author.role === 'ADMIN' && (
-                <Badge className="text-xs py-0 px-1.5">Admin</Badge>
+                <Badge className="text-xs py-0 px-1.5">{t('adminBadge')}</Badge>
               )}
             </div>
             <Link href={`/feed/${post.id}`} className="text-xs hover:underline" style={{ color: 'var(--theme-text-muted)' }}>

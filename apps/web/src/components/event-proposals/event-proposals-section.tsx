@@ -130,7 +130,7 @@ export function EventProposalsSection({ compact = false }: EventProposalsSection
         style={{ background: 'var(--theme-card)', border: '1px solid var(--theme-border)' }}
       >
         <Loader2 size={16} className="animate-spin" style={{ color: 'var(--theme-primary)' }} />
-        <span className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>Loading proposals…</span>
+        <span className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>{t('proposalsLoading')}</span>
       </div>
     );
   }

@@ -330,7 +330,12 @@
     "registrationFailed": "Registrierung fehlgeschlagen",
     "inviteOnlyTitle": "Nur mit Einladung",
     "inviteOnlyMessage": "Neue Konten gibt es zurzeit nur mit einer Einladung. Bitte nutze den Link aus deiner Einladung.",
-    "joinPage": "Mehr erfahren und Mitglied werden"
+    "joinPage": "Mehr erfahren und Mitglied werden",
+    "continueWithGoogle": "Weiter mit Google",
+    "continueWithLinkedIn": "Weiter mit LinkedIn",
+    "orContinueWithEmail": "oder weiter mit E-Mail",
+    "frameTagline": "Deine Premium-Lerncommunity",
+    "completingSignIn": "Anmeldung wird abgeschlossen …"
   },
   "bookmarks": {
     "title": "Gespeicherte Beiträge",
@@ -383,7 +388,8 @@
     "connected": "Verbunden",
     "upgrade": "Upgraden",
     "manage": "Verwalten",
-    "community": "Community"
+    "community": "Community",
+    "close": "Schließen"
   },
   "courses": {
     "title": "Lernbereich",
@@ -488,7 +494,16 @@
     "seriesJoined": "Für {count, plural, one {# Termin} other {# Termine}} zugesagt",
     "seriesCancelled": "Für {count, plural, one {# Termin} other {# Termine}} abgesagt",
     "seriesSkippedFull": "{count, plural, one {# Termin war} other {# Termine waren}} schon ausgebucht.",
-    "seriesCalendarHint": "Über das Kalender-Abo erscheinen alle Termine in deinem Kalender."
+    "seriesCalendarHint": "Über das Kalender-Abo erscheinen alle Termine in deinem Kalender.",
+    "rsvpGoing": "Ich komme",
+    "rsvpMaybe": "Vielleicht",
+    "badgeVirtual": "Online",
+    "badgeInPerson": "Vor Ort",
+    "badgePast": "Vergangen",
+    "badgeFull": "Ausgebucht",
+    "proposalsLoading": "Terminvorschläge werden geladen …",
+    "maxCount": "max. {max}",
+    "moreCount": "+{count} weitere"
   },
   "feed": {
     "title": "Forum",
@@ -676,7 +691,8 @@
       "moveSave": "Zeit speichern",
       "delete": "Löschen",
       "deleteConfirm": "Diesen geplanten Beitrag löschen? Das lässt sich nicht rückgängig machen."
-    }
+    },
+    "adminBadge": "Admin"
   },
   "groups": {
     "title": "Meine Lerngruppen",
@@ -762,7 +778,8 @@
     "unknown": "Unbekannt",
     "back": "Zurück zu den Unterhaltungen",
     "placeholder": "Schreib eine Nachricht …",
-    "select": "Wähle eine Unterhaltung aus, um zu schreiben"
+    "select": "Wähle eine Unterhaltung aus, um zu schreiben",
+    "loading": "Wird geladen …"
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -870,7 +887,8 @@
       "connected": "Verbunden",
       "connect": "Verbinden",
       "disconnect": "Trennen",
-      "disconnectFailed": "Verbindung konnte nicht getrennt werden."
+      "disconnectFailed": "Verbindung konnte nicht getrennt werden.",
+      "disconnectConfirm": "Verbindung mit {name} trennen?"
     },
     "password": {
       "changeTitle": "Passwort ändern",
@@ -998,7 +1016,8 @@
       "secret": "Wer diesen Link hat, kann deine Veranstaltungsliste lesen. Ersetze ihn, wenn du ihn versehentlich geteilt hast – der alte Link funktioniert dann sofort nicht mehr.",
       "confirmReplace": "Link ersetzen? Du musst den Kalender danach neu abonnieren.",
       "newLink": "Neuer Link"
-    }
+    },
+    "resumeOnboarding": "Willkommenstour fortsetzen"
   },
   "themeSwitcherUI": {
     "switch": "Design wechseln",
@@ -1107,7 +1126,9 @@
       "empty": "Du hast noch keine Ziele. Lege dein erstes an (bis zu {max}).",
       "edit": "Ziel bearbeiten",
       "progress": "Fortschritt (%)"
-    }
+    },
+    "challengeLoadError": "Die Challenge konnte nicht geladen werden.",
+    "goalsLoadError": "Die Ziele konnten nicht geladen werden."
   },
   "assessment": {
     "instructions": "Bitte beantworten",
@@ -1507,7 +1528,9 @@
     "premiumJournal": "Journal und Selbsteinschätzungen",
     "premiumUploads": "Dateien hochladen",
     "premiumInterests": "Interessensbasierter Feed",
-    "premiumSupport": "Bevorzugter Support"
+    "premiumSupport": "Bevorzugter Support",
+    "successTitle": "Willkommen bei Premium!",
+    "successText": "Dein Abo ist aktiv. Du hast jetzt Zugriff auf alle Premium-Funktionen. Du wirst zum Dashboard weitergeleitet …"
   },
   "postDetailUI": {
     "back": "Zurück zum Feed",
@@ -1640,7 +1663,8 @@
     "articles": "Beiträge",
     "articlesEmpty": "Noch keine Beiträge vorhanden.",
     "events": "Veranstaltungen",
-    "eventsEmpty": "Keine bevorstehenden Veranstaltungen."
+    "eventsEmpty": "Keine bevorstehenden Veranstaltungen.",
+    "title": "Leadership & AI"
   },
   "adminRecordingsUI": {
     "title": "Aufzeichnungen: {event}",
@@ -1725,5 +1749,11 @@
     "delete": "Löschen",
     "votes": "{count, plural, one {# Stimme} other {# Stimmen}}",
     "leadingDate": "Vorne liegt: <strong>{date}</strong> – lege die Veranstaltung unter Admin → Veranstaltungen an."
+  },
+  "imageUpload": {
+    "upload": "Bild hochladen",
+    "replace": "Bild ersetzen",
+    "remove": "Entfernen",
+    "unreadable": "Dieses Bild konnte nicht gelesen werden"
   }
 }
