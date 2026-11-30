@@ -214,7 +214,11 @@
     "usedDate": "Used {date}",
     "previous": "Previous",
     "page": "Page {page} of {total}",
-    "next": "Next"
+    "next": "Next",
+    "sentTitle": "Invitation sent",
+    "sentBody": "An email with the link went to {email}.",
+    "createdTitle": "Invite created",
+    "createdNoMail": "No email could be sent (no mail server configured) — copy the link below and send it yourself."
   },
   "adminModerationUI": {
     "title": "Content Moderation",
@@ -264,7 +268,8 @@
     "events": "Events",
     "eventsDesc": "Export events with RSVP counts",
     "courseProgress": "Course Progress",
-    "courseProgressDesc": "Export learner progress across all courses"
+    "courseProgressDesc": "Export learner progress across all courses",
+    "exportFailed": "Export failed"
   },
   "adminUsersUI": {
     "title": "User Management",
@@ -1337,7 +1342,21 @@
     "logoHint": "Shown top left instead of the name. A wide logo on a transparent or dark background works best.",
     "appIcon": "App icon",
     "appIconHint": "Shown on the home screen when members add the site to it, and in the browser tab. Square image, at least 512 × 512 pixels. Without one, the first letter of the name is shown.",
-    "welcomeVideoPreview": "Saved video, as members see it"
+    "welcomeVideoPreview": "Saved video, as members see it",
+    "saved": "Settings saved",
+    "onboarding": "Onboarding",
+    "onboardingDescription": "Choose whether the welcome tour is required, optional or disabled.",
+    "onboardingMode": "Onboarding mode",
+    "onboardingRequired": "Required",
+    "onboardingOptional": "Optional (members may skip and resume)",
+    "onboardingDisabled": "Disabled",
+    "privacyNotice": "Privacy notice",
+    "privacyNoticeDescription": "The privacy policy remains accessible regardless of this optional notice. This is not a cookie consent setting.",
+    "privacyNoticeToggle": "Show informational privacy notice",
+    "welcomeVideo": "Welcome video",
+    "welcomeVideoDescription": "New members see it in the first onboarding step, and on their dashboard until they hide it.",
+    "welcomeVideoLink": "Welcome video link",
+    "welcomeVideoHint": "Paste a Loom, Vimeo or YouTube share link, or upload a video so it stays on this platform. Leave empty for no welcome video. Save the settings after uploading."
   },
   "adminJournalUI": {
     "title": "Journal Prompts",
@@ -1360,7 +1379,10 @@
     "hidePrompt": "Hide prompt",
     "showPrompt": "Show prompt",
     "deletePrompt": "Delete this prompt?",
-    "noPrompts": "No prompts yet. Add one above."
+    "noPrompts": "No prompts yet. Add one above.",
+    "loading": "Loading journal administration...",
+    "loadError": "Journal configuration could not be loaded.",
+    "packReadOnly": "These prompts and categories belong to the external content pack and cannot be edited here."
   },
   "adminDigestsUI": {
     "sendTest": "Send test to me",
@@ -1664,5 +1686,44 @@
     "pause": "Pause",
     "close": "Stop and close",
     "open": "Back to where it plays"
+  },
+  "adminTestimonialsUI": {
+    "title": "Testimonials",
+    "description": "Review member submissions before they appear publicly",
+    "tab_pending": "Pending",
+    "tab_approved": "Approved",
+    "tab_all": "All",
+    "shown": "{count} shown",
+    "emptyPending": "Nothing waiting for review",
+    "empty": "No testimonials here yet",
+    "approved": "Approved",
+    "pending": "Pending",
+    "featured": "Featured",
+    "revoke": "Revoke",
+    "approve": "Approve",
+    "feature": "Feature",
+    "unfeature": "Unfeature",
+    "confirmDelete": "Delete this testimonial permanently?",
+    "delete": "Delete"
+  },
+  "adminEventProposalsUI": {
+    "title": "Event Proposals",
+    "description": "Dates the community is voting on",
+    "filter_open": "Open",
+    "filter_closed": "Closed",
+    "filter_all": "All",
+    "shown": "{count} shown",
+    "emptyOpen": "No proposals being voted on",
+    "empty": "Nothing here",
+    "emptyHint": "New proposals are created from the Events page, where members vote on them.",
+    "open": "Open",
+    "closed": "Closed",
+    "voted": "{count} voted",
+    "by": "by {name}",
+    "closeVoting": "Close voting",
+    "confirmDelete": "Delete “{title}” and all its votes?",
+    "delete": "Delete",
+    "votes": "{count, plural, one {# vote} other {# votes}}",
+    "leadingDate": "Leading date: <strong>{date}</strong> — create the event under Admin → Events."
   }
 }

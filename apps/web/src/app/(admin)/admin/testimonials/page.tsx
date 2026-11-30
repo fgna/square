@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Star, Check, Undo2, Trash2 } from 'lucide-react';
 import apiClient from '@/lib/api-client';
@@ -23,11 +24,8 @@ interface AdminTestimonial {
   author: { id: string; name: string; avatarUrl: string | null; email: string };
 }
 
-const TABS: { value: Status; label: string }[] = [
-  { value: 'pending', label: 'Pending' },
-  { value: 'approved', label: 'Approved' },
-  { value: 'all', label: 'All' },
-];
+// Labels live in messages: adminTestimonialsUI.tab_<value>.
+const TABS: Status[] = ['pending', 'approved', 'all'];
 
 function useAdminTestimonials(status: Status) {
   return useQuery({
@@ -40,6 +38,7 @@ function useAdminTestimonials(status: Status) {
 }
 
 export default function AdminTestimonialsPage() {
+  const t = useTranslations('adminTestimonialsUI');
   const [status, setStatus] = useState<Status>('pending');
   const queryClient = useQueryClient();
   const { data, isLoading } = useAdminTestimonials(status);
@@ -73,20 +72,20 @@ export default function AdminTestimonialsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Testimonials"
-        description="Review member submissions before they appear publicly"
+        title={t('title')}
+        description={t('description')}
         icon={Star}
       />
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex gap-1">
           {TABS.map((tab) => {
-            const isActive = status === tab.value;
+            const isActive = status === tab;
             return (
               <button
-                key={tab.value}
+                key={tab}
                 type="button"
-                onClick={() => setStatus(tab.value)}
+                onClick={() => setStatus(tab)}
                 className="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
                 style={{
                   background: isActive ? 'rgba(197,168,128,0.15)' : 'transparent',
@@ -94,14 +93,14 @@ export default function AdminTestimonialsPage() {
                   border: `1px solid ${isActive ? 'rgba(197,168,128,0.25)' : 'var(--theme-border)'}`,
                 }}
               >
-                {tab.label}
-                {tab.value === 'pending' && pendingCount > 0 && ` (${pendingCount})`}
+                {t(`tab_${tab}`)}
+                {tab === 'pending' && pendingCount > 0 && ` (${pendingCount})`}
               </button>
             );
           })}
         </div>
         <span className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>
-          {data?.total ?? 0} shown
+          {t('shown', { count: data?.total ?? 0 })}
         </span>
       </div>
 
@@ -121,9 +120,7 @@ export default function AdminTestimonialsPage() {
           <div className="text-center py-16" style={{ color: 'var(--theme-text-muted)' }}>
             <Star size={32} className="mx-auto mb-3 opacity-30" />
             <p>
-              {status === 'pending'
-                ? 'Nothing waiting for review'
-                : 'No testimonials here yet'}
+              {status === 'pending' ? t('emptyPending') : t('empty')}
             </p>
           </div>
         ) : (
@@ -164,16 +161,16 @@ export default function AdminTestimonialsPage() {
                   </span>
                   {item.isApproved ? (
                     <Badge className="bg-green-500/15 text-green-400 border-green-500/20 text-xs">
-                      Approved
+                      {t('approved')}
                     </Badge>
                   ) : (
                     <Badge className="bg-yellow-500/15 text-yellow-400 border-yellow-500/20 text-xs">
-                      Pending
+                      {t('pending')}
                     </Badge>
                   )}
                   {item.isFeatured && (
                     <Badge className="bg-purple-500/15 text-purple-400 border-purple-500/20 text-xs">
-                      Featured
+                      {t('featured')}
                     </Badge>
                   )}
                 </div>
@@ -191,7 +188,7 @@ export default function AdminTestimonialsPage() {
                     onClick={() => setApproval.mutate({ id: item.id, approved: false })}
                   >
                     <Undo2 size={14} className="mr-1" />
-                    Revoke
+                    {t('revoke')}
                   </Button>
                 ) : (
                   <Button
@@ -201,7 +198,7 @@ export default function AdminTestimonialsPage() {
                     style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
                   >
                     <Check size={14} className="mr-1" />
-                    Approve
+                    {t('approve')}
                   </Button>
                 )}
 
@@ -217,7 +214,7 @@ export default function AdminTestimonialsPage() {
                       className="mr-1"
                       fill={item.isFeatured ? 'currentColor' : 'none'}
                     />
-                    {item.isFeatured ? 'Unfeature' : 'Feature'}
+                    {item.isFeatured ? t('unfeature') : t('feature')}
                   </Button>
                 )}
 
@@ -226,14 +223,14 @@ export default function AdminTestimonialsPage() {
                   variant="ghost"
                   disabled={busy}
                   onClick={() => {
-                    if (window.confirm('Delete this testimonial permanently?')) {
+                    if (window.confirm(t('confirmDelete'))) {
                       remove.mutate(item.id);
                     }
                   }}
                   style={{ color: 'var(--theme-danger, #ef4444)' }}
                 >
                   <Trash2 size={14} className="mr-1" />
-                  Delete
+                  {t('delete')}
                 </Button>
               </div>
             </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CalendarClock, Lock, Trash2, Users, Crown } from 'lucide-react';
 import apiClient from '@/lib/api-client';
@@ -25,11 +26,8 @@ interface Proposal {
   dateVoteCounts: Record<string, number>;
 }
 
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'open', label: 'Open' },
-  { value: 'closed', label: 'Closed' },
-  { value: 'all', label: 'All' },
-];
+// Labels live in messages: adminEventProposalsUI.filter_<value>.
+const FILTERS: Filter[] = ['open', 'closed', 'all'];
 
 function useProposals() {
   return useQuery({
@@ -50,6 +48,7 @@ function leadingDate(proposal: Proposal): { date: string; votes: number } | null
 }
 
 export default function AdminEventProposalsPage() {
+  const t = useTranslations('adminEventProposalsUI');
   const [filter, setFilter] = useState<Filter>('open');
   const queryClient = useQueryClient();
   const { data, isLoading } = useProposals();
@@ -79,20 +78,20 @@ export default function AdminEventProposalsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Event Proposals"
-        description="Dates the community is voting on"
+        title={t('title')}
+        description={t('description')}
         icon={CalendarClock}
       />
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex gap-1">
           {FILTERS.map((tab) => {
-            const isActive = filter === tab.value;
+            const isActive = filter === tab;
             return (
               <button
-                key={tab.value}
+                key={tab}
                 type="button"
-                onClick={() => setFilter(tab.value)}
+                onClick={() => setFilter(tab)}
                 className="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
                 style={{
                   background: isActive ? 'rgba(197,168,128,0.15)' : 'transparent',
@@ -100,14 +99,14 @@ export default function AdminEventProposalsPage() {
                   border: `1px solid ${isActive ? 'rgba(197,168,128,0.25)' : 'var(--theme-border)'}`,
                 }}
               >
-                {tab.label}
-                {tab.value === 'open' && openCount > 0 && ` (${openCount})`}
+                {t(`filter_${tab}`)}
+                {tab === 'open' && openCount > 0 && ` (${openCount})`}
               </button>
             );
           })}
         </div>
         <span className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>
-          {proposals.length} shown
+          {t('shown', { count: proposals.length })}
         </span>
       </div>
 
@@ -126,10 +125,8 @@ export default function AdminEventProposalsPage() {
         ) : proposals.length === 0 ? (
           <div className="text-center py-16" style={{ color: 'var(--theme-text-muted)' }}>
             <CalendarClock size={32} className="mx-auto mb-3 opacity-30" />
-            <p>{filter === 'open' ? 'No proposals being voted on' : 'Nothing here'}</p>
-            <p className="text-xs mt-2">
-              New proposals are created from the Events page, where members vote on them.
-            </p>
+            <p>{filter === 'open' ? t('emptyOpen') : t('empty')}</p>
+            <p className="text-xs mt-2">{t('emptyHint')}</p>
           </div>
         ) : (
           proposals.map((proposal) => {
@@ -151,11 +148,11 @@ export default function AdminEventProposalsPage() {
                       </span>
                       {proposal.status === 'OPEN' ? (
                         <Badge className="bg-green-500/15 text-green-400 border-green-500/20 text-xs">
-                          Open
+                          {t('open')}
                         </Badge>
                       ) : (
                         <Badge className="bg-white/10 text-white/60 border-white/20 text-xs">
-                          Closed
+                          {t('closed')}
                         </Badge>
                       )}
                       <span
@@ -163,7 +160,7 @@ export default function AdminEventProposalsPage() {
                         style={{ color: 'var(--theme-text-muted)' }}
                       >
                         <Users size={11} />
-                        {proposal._count?.votes ?? 0} voted
+                        {t('voted', { count: proposal._count?.votes ?? 0 })}
                       </span>
                     </div>
                     {proposal.description && (
@@ -172,7 +169,7 @@ export default function AdminEventProposalsPage() {
                       </p>
                     )}
                     <p className="text-xs mt-1" style={{ color: 'var(--theme-text-muted)' }}>
-                      by {proposal.createdBy?.name}
+                      {t('by', { name: proposal.createdBy?.name ?? '' })}
                     </p>
                   </div>
 
@@ -185,7 +182,7 @@ export default function AdminEventProposalsPage() {
                         onClick={() => close.mutate(proposal.id)}
                       >
                         <Lock size={14} className="mr-1" />
-                        Close voting
+                        {t('closeVoting')}
                       </Button>
                     )}
                     <Button
@@ -193,14 +190,14 @@ export default function AdminEventProposalsPage() {
                       variant="ghost"
                       disabled={busy}
                       onClick={() => {
-                        if (window.confirm(`Delete “${proposal.title}” and all its votes?`)) {
+                        if (window.confirm(t('confirmDelete', { title: proposal.title }))) {
                           remove.mutate(proposal.id);
                         }
                       }}
                       style={{ color: 'var(--theme-danger, #ef4444)' }}
                     >
                       <Trash2 size={14} className="mr-1" />
-                      Delete
+                      {t('delete')}
                     </Button>
                   </div>
                 </div>
@@ -227,7 +224,7 @@ export default function AdminEventProposalsPage() {
                           {formatDateTime(date)}
                         </span>
                         <span style={{ color: 'var(--theme-text-muted)' }}>
-                          {votes} {votes === 1 ? 'vote' : 'votes'}
+                          {t('votes', { count: votes })}
                         </span>
                       </div>
                     );
@@ -236,8 +233,10 @@ export default function AdminEventProposalsPage() {
 
                 {leader && (
                   <p className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>
-                    Leading date: <strong>{formatDateTime(leader.date)}</strong> — create the event
-                    under Admin → Events.
+                    {t.rich('leadingDate', {
+                      date: formatDateTime(leader.date),
+                      strong: (chunks) => <strong>{chunks}</strong>,
+                    })}
                   </p>
                 )}
               </div>
