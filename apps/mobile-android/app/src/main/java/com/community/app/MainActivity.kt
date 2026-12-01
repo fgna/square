@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -27,6 +28,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.FrameLayout
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.graphics.Color
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -98,6 +101,20 @@ internal object LoadProblem {
     }
 }
 
+/**
+ * What the back gesture does. Kept free of Android types so the JVM unit tests can cover it.
+ * SYSTEM leaves the app the normal way (with Android's predictive back animation).
+ */
+internal object BackAction {
+    enum class Step { PAGE_BACK, SERVER_SETUP, SYSTEM }
+
+    fun next(hasBrowser: Boolean, canGoBack: Boolean, fixedServer: Boolean): Step = when {
+        hasBrowser && canGoBack -> Step.PAGE_BACK
+        hasBrowser && !fixedServer -> Step.SERVER_SETUP
+        else -> Step.SYSTEM
+    }
+}
+
 class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("community_prefs", MODE_PRIVATE) }
     private var allowedOrigin: String? = null
@@ -106,6 +123,11 @@ class MainActivity : Activity() {
     private var problem: View? = null
     private var pendingUpload: ValueCallback<Array<Uri>>? = null
     private var pendingSave: WebFiles.Blob? = null
+    // From Android 16 on, apps targeting API 36 no longer get onBackPressed(). The
+    // callback is registered only while the app itself has somewhere to go back to,
+    // so Android keeps its own back animation when the gesture leaves the app.
+    private var backCallback: Any? = null
+    private var backRegistered = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -170,6 +192,7 @@ class MainActivity : Activity() {
         layout.addView(connect)
         layout.addView(message)
         setContentView(layout)
+        updateBackHandling()
     }
 
     private fun showBrowser(url: String) {
@@ -205,6 +228,9 @@ class MainActivity : Activity() {
             }
             override fun onPageCommitVisible(view: WebView, pageUrl: String) {
                 loading?.visibility = View.GONE
+            }
+            override fun doUpdateVisitedHistory(view: WebView, pageUrl: String?, isReload: Boolean) {
+                updateBackHandling()
             }
             override fun onPageFinished(view: WebView, pageUrl: String) {
                 loading?.visibility = View.GONE
@@ -259,6 +285,7 @@ class MainActivity : Activity() {
         ViewCompat.requestApplyInsets(container)
         val last = prefs.getString("last_url", null)
         view.loadUrl(if (TrustedOrigin.matches(url, last)) last!! else url)
+        updateBackHandling()
     }
 
     /** Replaces the blank WebView with the reason and a way out. The first problem of a load wins. */
@@ -386,12 +413,43 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
+    private fun nextBackStep() = BackAction.next(
+        hasBrowser = browser != null,
+        canGoBack = browser?.canGoBack() == true,
+        fixedServer = BuildConfig.COMMUNITY_URL.isNotEmpty(),
+    )
+
+    /** Returns false when the app has nothing to go back to and Android should handle it. */
+    private fun goBackInApp(): Boolean {
+        when (nextBackStep()) {
+            BackAction.Step.PAGE_BACK -> browser?.goBack()
+            BackAction.Step.SERVER_SETUP -> showSetup()
+            BackAction.Step.SYSTEM -> return false
+        }
+        updateBackHandling()
+        return true
+    }
+
+    private fun updateBackHandling() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return
+        val wanted = nextBackStep() != BackAction.Step.SYSTEM
+        if (wanted == backRegistered) return
+        val callback = (backCallback ?: OnBackInvokedCallback { goBackInApp() }.also { backCallback = it })
+            as OnBackInvokedCallback
+        if (wanted) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback,
+            )
+        } else {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback)
+        }
+        backRegistered = wanted
+    }
+
+    // Still used up to Android 15, where apps receive the back key the old way.
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
-        val view = browser
-        if (view != null && view.canGoBack()) view.goBack()
-        else if (view != null && BuildConfig.COMMUNITY_URL.isEmpty()) showSetup()
-        else super.onBackPressed()
+        if (!goBackInApp()) super.onBackPressed()
     }
 
     private companion object {
