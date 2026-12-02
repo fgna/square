@@ -27,9 +27,9 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - name: Android SDK 35
+      - name: Android SDK 36
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
       - name: Build orchestration contracts
         run: python3 -m unittest discover -s apps/mobile-android/tests -v
       - name: Generic APK and unit tests
@@ -52,7 +52,7 @@ jobs:
           subprocess.run(['python3', str(root / 'apps/mobile-android/build-community.py'),
                           '--config', str(config_path)], check=True)
           apk = fixture / 'android/dist/org.example.community-7-debug.apk'
-          aapt = Path(os.environ['ANDROID_HOME']) / 'build-tools/35.0.0/aapt'
+          aapt = Path(os.environ['ANDROID_HOME']) / 'build-tools/36.0.0/aapt'
           badging = subprocess.check_output([str(aapt), 'dump', 'badging', str(apk)], text=True)
           assert "package: name='org.example.community'" in badging
           assert "versionCode='7'" in badging and "versionName='1.2.3'" in badging
@@ -73,7 +73,7 @@ jobs:
           import os, subprocess, zipfile
           from pathlib import Path
           apk = Path('app/build/outputs/apk/debug/app-debug.apk')
-          aapt = Path(os.environ['ANDROID_HOME']) / 'build-tools/35.0.0/aapt'
+          aapt = Path(os.environ['ANDROID_HOME']) / 'build-tools/36.0.0/aapt'
           badging = subprocess.check_output([str(aapt), 'dump', 'badging', str(apk)], text=True)
           assert "package: name='com.community.app'" in badging
           assert "application-label:'Square'" in badging
