@@ -1,5 +1,6 @@
 {
   "title": "Club members can always be told apart",
   "category": "improved",
-  "description": "In a plugin club no two members share both nickname and animal: approving a look-alike request is refused, even when approvals happen at the same time."
+  "description": "In a plugin club no two members share both nickname and animal: approving a look-alike request is refused, even when approvals happen at the same time.",
+  "pr": 151
 }
