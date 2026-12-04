@@ -174,6 +174,11 @@ export class ClubStore {
       if (await tx.pluginClubMember.count({ where: { clubId } }) >= MAX_CLUB_MEMBERS) {
         throw new ConflictException('Club is full');
       }
+      // Members are told apart only by nickname and animal: no two in a club may look the same. Checked under the
+      // club lock, so simultaneous approvals of two identical requests let at most one in (a unique index backs it).
+      if (await tx.pluginClubMember.count({ where: { clubId, nickname: request.nickname, animal: request.animal } })) {
+        throw new ConflictException('Club name taken');
+      }
       await this.lockMember(tx, request.userId);
       await this.belowClubLimit(tx, pluginId, request.userId);
       await tx.pluginClubRequest.delete({ where: { id: request.id } });

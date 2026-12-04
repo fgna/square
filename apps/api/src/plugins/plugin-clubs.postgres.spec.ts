@@ -235,6 +235,34 @@ describe.skipIf(process.env.PLUGIN_CLUBS_DISPOSABLE_DB !== '1')('plugin clubs on
     expect(await prisma.pluginClub.count({ where: { id: created.id } })).toBe(0);
   });
 
+  it('never lets two children in who look the same, even when the creator approves both at once', async () => {
+    const created = (await http().post(pathA).set('Authorization', as('kid9')).send({ name: 'twin-club', ...fox('Nine') }).expect(201)).body as View;
+    const ask = async (kid: string, who: { nickname: string; animal: string }) =>
+      (await http().post(pathA + '/join').set('Authorization', as(kid)).send({ code: created.code, ...who }).expect(201)).body.id as string;
+    const twins = [await ask('kid0', { nickname: 'comet', animal: 'owl' }), await ask('kid1', { nickname: 'comet', animal: 'owl' })];
+    const other = await ask('kid2', { nickname: 'comet', animal: 'cat' });
+    const results = await Promise.all([...twins, other].map((r) => http().post(`${pathA}/${created.id}/requests/${r}/approve`).set('Authorization', as('kid9'))));
+    const twinStatuses = results.slice(0, 2).map((r) => r.status).sort();
+    expect(twinStatuses).toEqual([201, 409]);
+    expect(results.find((r) => r.status === 409)!.body.message).toBe('Club name taken');
+    expect(results[2].status).toBe(201);
+    const members = await prisma.pluginClubMember.findMany({ where: { clubId: created.id } });
+    expect(members.filter((m) => m.nickname === 'comet' && m.animal === 'owl')).toHaveLength(1);
+    expect(members).toHaveLength(3);
+    // The refused request stays open for the creator to decline; the creator's own pair is taken, too.
+    const view = (await http().get(`${pathA}/${created.id}`).set('Authorization', as('kid9')).expect(200)).body as View;
+    expect(view.requests).toHaveLength(1);
+    await http().post(`${pathA}/${created.id}/requests/${view.requests[0].id}/decline`).set('Authorization', as('kid9')).expect(201);
+    const copycat = await ask('kid3', fox('Nine'));
+    await http().post(`${pathA}/${created.id}/requests/${copycat}/approve`).set('Authorization', as('kid9')).expect(409);
+    // The database itself refuses a second member with the same pair, whatever the path.
+    await expect(prisma.pluginClubMember.create({ data: { clubId: created.id, userId: ids.kid4, nickname: 'comet', animal: 'owl' } })).rejects.toMatchObject({ code: 'P2002' });
+    for (const member of await prisma.pluginClubMember.findMany({ where: { clubId: created.id } })) {
+      const kid = Object.keys(ids).find((k) => ids[k] === member.userId)!;
+      await http().post(`${pathA}/${created.id}/leave`).set('Authorization', as(kid)).expect(201);
+    }
+  });
+
   it('limits each child to 3 clubs and 3 open requests per plugin', async () => {
     const made: View[] = [];
     for (const n of ['one', 'two', 'three']) made.push((await http().post(pathA).set('Authorization', as('kid5')).send({ name: 'club-' + n, ...fox('Five') }).expect(201)).body);
