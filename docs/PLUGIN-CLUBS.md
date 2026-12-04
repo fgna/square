@@ -16,6 +16,11 @@ deliberately small:
 - **Names.** Members appear only with a club nickname and an animal. No
   account id, name, e-mail address or avatar ever leaves the Core; member ids
   are club-scoped.
+- **No look-alikes.** No two members of a club share both nickname and
+  animal, so children can always tell each other apart. Approving a request
+  whose pair a member already has fails with 409 `Club name taken`; the check
+  runs under the club lock (simultaneous approvals let at most one in) and a
+  unique index backs it. The request stays open for the creator to decline.
 - **No free text.** Club names, nicknames and animals are ids of the plugin's
   own fixed choices: lower-case words joined by up to two hyphens, no digits, at
   most 32 characters (`brave-comet`, `fox`). The plugin shows them in the

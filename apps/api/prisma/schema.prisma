@@ -989,6 +989,7 @@ model PluginClubMember {
   records  PluginClubRecord[]
 
   @@unique([clubId, userId])
+  @@unique([clubId, nickname, animal])
   @@index([userId])
 }
 
