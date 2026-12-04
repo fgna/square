@@ -3,7 +3,7 @@ import { Body, Controller, Delete, Get, INestApplication, Param, Post, Query } f
 import { APP_GUARD } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import type { ApiPlugin } from '@community/plugin-sdk/api';
@@ -69,15 +69,45 @@ describe.skipIf(process.env.PLUGIN_CLUBS_DISPOSABLE_DB !== '1')('plugin clubs on
   // One listening server: dozens of simultaneous requests must not each open their own.
   const http = () => request(base);
   const as = (name: string) => 'Bearer ' + jwt.sign({ sub: ids[name] });
-  const fox = (nickname: string) => ({ nickname, animal: 'fox' });
+  // Nicknames are ids of the plugin's fixed choices; "Star kid7" becomes "star-hazel".
+  const WORDS = ['amber', 'birch', 'cedar', 'dune', 'ember', 'fern', 'gale', 'hazel', 'iris', 'juniper'];
+  const choice = (label: string) => label.toLowerCase().replace(/kid(\d)/g, (_, d: string) => WORDS[Number(d)]).replace(/\s+/g, '-');
+  const fox = (nickname: string) => ({ nickname: choice(nickname), animal: 'fox' });
 
-  async function club(creator: string, joiners: string[], name = 'Sky builders'): Promise<View> {
+  async function club(creator: string, joiners: string[], name = 'sky-builders'): Promise<View> {
     const created = await http().post(pathA).set('Authorization', as(creator)).send({ name, ...fox('Captain ' + creator) }).expect(201);
     for (const kid of joiners) {
       const asked = await http().post(pathA + '/join').set('Authorization', as(kid)).send({ code: created.body.code, ...fox('Star ' + kid) }).expect(201);
       await http().post(`${pathA}/${created.body.id}/requests/${asked.body.id}/approve`).set('Authorization', as(creator)).expect(201);
     }
     return (await http().get(`${pathA}/${created.body.id}`).set('Authorization', as(creator)).expect(200)).body;
+  }
+
+  /** Waits until a request is blocked on a lock in PostgreSQL. */
+  async function untilBlocked() {
+    for (let i = 0; i < 300; i++) {
+      const [{ n }] = await prisma.$queryRaw<Array<{ n: bigint }>>`SELECT count(*)::bigint AS n FROM pg_locks WHERE NOT granted`;
+      if (n > 0n) return;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error('The request never waited for the lock');
+  }
+
+  /**
+   * Runs `work` in a transaction and keeps it open, starts the request, waits until the
+   * request is blocked by that transaction, then commits: a fixed, reproducible order.
+   */
+  async function whileHolding<T>(work: (db: Prisma.TransactionClient) => Promise<unknown>, start: () => Promise<T>): Promise<T> {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let held!: () => void;
+    const holding = new Promise<void>((resolve) => { held = resolve; });
+    const tx = prisma.$transaction(async (db) => { await work(db); held(); await gate; }, { timeout: 30_000 });
+    await holding;
+    const result = start();
+    try { await untilBlocked(); } finally { release(); }
+    await tx;
+    return result;
   }
 
   beforeAll(async () => {
@@ -115,9 +145,9 @@ describe.skipIf(process.env.PLUGIN_CLUBS_DISPOSABLE_DB !== '1')('plugin clubs on
   it('joins only by code and the creator’s approval, and shows nicknames only', async () => {
     await http().get(pathA).expect(401);
     const created = await http().post(pathA).set('Authorization', as('kid0'))
-      .send({ name: '  Sky   builders ', ...fox('Captain'), userId: ids.outsider }).expect(201);
+      .send({ name: 'sky-builders', ...fox('Captain'), userId: ids.outsider }).expect(201);
     const clubId = created.body.id;
-    expect(created.body).toMatchObject({ name: 'Sky builders', requests: [], members: [{ nickname: 'Captain', animal: 'fox', creator: true }] });
+    expect(created.body).toMatchObject({ name: 'sky-builders', requests: [], members: [{ nickname: 'captain', animal: 'fox', creator: true }] });
     expect(created.body.code).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
 
     // No search: an unknown code and a club id are both "not found" for non-members.
@@ -128,27 +158,27 @@ describe.skipIf(process.env.PLUGIN_CLUBS_DISPOSABLE_DB !== '1')('plugin clubs on
 
     const code = created.body.code.toLowerCase().replace(/^(....)/, '$1-');
     const asked = await http().post(pathA + '/join').set('Authorization', as('kid1')).send({ code, ...fox('Star') }).expect(201);
-    expect(asked.body).toEqual({ id: expect.any(String), clubName: 'Sky builders' });
+    expect(asked.body).toEqual({ id: expect.any(String), clubName: 'sky-builders' });
     // Asking twice is the same request.
     const again = await http().post(pathA + '/join').set('Authorization', as('kid1')).send({ code, ...fox('Star') }).expect(201);
     expect(again.body.id).toBe(asked.body.id);
     expect((await http().get(pathA).set('Authorization', as('kid1')).expect(200)).body)
-      .toEqual({ clubs: [], pending: [{ id: asked.body.id, nickname: 'Star', animal: 'fox', clubName: 'Sky builders' }] });
+      .toEqual({ clubs: [], pending: [{ id: asked.body.id, nickname: 'star', animal: 'fox', clubName: 'sky-builders' }] });
     // A request does not let anyone in: the asking child still sees nothing of the club.
     await http().get(`${pathA}/${clubId}`).set('Authorization', as('kid1')).expect(404);
     await http().post(`${pathA}/${clubId}/requests/${asked.body.id}/approve`).set('Authorization', as('kid1')).expect(404);
     await http().post(`${pathA}/${clubId}/requests/${asked.body.id}/approve`).set('Authorization', as('kid0')).expect(201);
 
-    const kid2 = await http().post(pathA + '/join').set('Authorization', as('kid2')).send({ code, nickname: 'Moon', animal: 'owl' }).expect(201);
+    const kid2 = await http().post(pathA + '/join').set('Authorization', as('kid2')).send({ code, nickname: 'moon', animal: 'owl' }).expect(201);
     // Members other than the creator decide nothing and see neither the code nor the requests.
     const memberView = (await http().get(`${pathA}/${clubId}`).set('Authorization', as('kid1')).expect(200)).body as View;
     expect(memberView.code).toBeNull();
     expect(memberView.requests).toEqual([]);
-    expect(memberView.members.map((m) => [m.nickname, m.creator])).toEqual([['Captain', true], ['Star', false]]);
+    expect(memberView.members.map((m) => [m.nickname, m.creator])).toEqual([['captain', true], ['star', false]]);
     await http().post(`${pathA}/${clubId}/requests/${kid2.body.id}/approve`).set('Authorization', as('kid1')).expect(403);
     await http().post(`${pathA}/${clubId}/code`).set('Authorization', as('kid1')).expect(403);
     const creatorView = (await http().get(`${pathA}/${clubId}`).set('Authorization', as('kid0')).expect(200)).body as View;
-    expect(creatorView.requests).toEqual([{ id: kid2.body.id, nickname: 'Moon', animal: 'owl' }]);
+    expect(creatorView.requests).toEqual([{ id: kid2.body.id, nickname: 'moon', animal: 'owl' }]);
     await http().post(`${pathA}/${clubId}/requests/${kid2.body.id}/decline`).set('Authorization', as('kid0')).expect(201);
     await http().get(`${pathA}/${clubId}`).set('Authorization', as('kid2')).expect(404);
 
@@ -162,15 +192,16 @@ describe.skipIf(process.env.PLUGIN_CLUBS_DISPOSABLE_DB !== '1')('plugin clubs on
     expect(renewed.code).not.toBe(created.body.code);
     await http().post(pathA + '/join').set('Authorization', as('kid3')).send({ code: created.body.code, ...fox('Sun') }).expect(404);
 
-    // Invalid nicknames and animals are refused; free text stays short and plain.
-    for (const bad of [{ nickname: '', animal: 'fox' }, { nickname: 'x'.repeat(21), animal: 'fox' }, { nickname: 'a@b.de', animal: 'fox' },
-      { nickname: 'https://x', animal: 'fox' }, { nickname: 'Ok', animal: 'Fox!' }]) {
+    // No free text: only ids of fixed choices pass, never sentences, addresses, numbers or names with capitals.
+    for (const bad of [{ nickname: '', animal: 'fox' }, { nickname: 'a'.repeat(33), animal: 'fox' }, { nickname: 'anna.schmidt@mail.de', animal: 'fox' },
+      { nickname: 'https://x', animal: 'fox' }, { nickname: 'Anna Schmidt', animal: 'fox' }, { nickname: 'anna-is-nine-years', animal: 'fox' },
+      { nickname: 'call-0176', animal: 'fox' }, { nickname: 'ok', animal: 'Fox!' }, { nickname: 'ok', animal: 'meet me at the park' }]) {
       await http().post(pathA + '/join').set('Authorization', as('kid3')).send({ code: renewed.code, ...bad }).expect(400);
     }
   });
 
   it('keeps each plugin’s clubs apart', async () => {
-    const a = (await http().post(pathA).set('Authorization', as('kid4')).send({ name: 'Plugin A club', ...fox('Ada') }).expect(201)).body as View;
+    const a = (await http().post(pathA).set('Authorization', as('kid4')).send({ name: 'plugin-club', ...fox('Ada') }).expect(201)).body as View;
     await http().get(`${pathB}/${a.id}`).set('Authorization', as('kid4')).expect(404);
     await http().post(pathB + '/join').set('Authorization', as('kid5')).send({ code: a.code, ...fox('Bo') }).expect(404);
     await http().post(`${pathB}/${a.id}/records`).set('Authorization', as('kid4')).send({ kind: 'gift', key: 'cross-plugin-1', data: 1 }).expect(404);
@@ -180,10 +211,10 @@ describe.skipIf(process.env.PLUGIN_CLUBS_DISPOSABLE_DB !== '1')('plugin clubs on
   });
 
   it('never lets more than 8 children in, even when the creator approves all at once', async () => {
-    const created = (await http().post(pathA).set('Authorization', as('kid9')).send({ name: 'Full club', ...fox('Nine') }).expect(201)).body as View;
+    const created = (await http().post(pathA).set('Authorization', as('kid9')).send({ name: 'full-club', ...fox('Nine') }).expect(201)).body as View;
     const requests: string[] = [];
     for (const kid of ['kid0', 'kid1', 'kid2', 'kid3', 'kid4', 'kid5', 'kid6', 'kid7', 'kid8']) {
-      requests.push((await http().post(pathA + '/join').set('Authorization', as(kid)).send({ code: created.code, ...fox('K' + kid) }).expect(201)).body.id);
+      requests.push((await http().post(pathA + '/join').set('Authorization', as(kid)).send({ code: created.code, ...fox('Kay ' + kid) }).expect(201)).body.id);
     }
     const results = await Promise.all(requests.map((r) => http().post(`${pathA}/${created.id}/requests/${r}/approve`).set('Authorization', as('kid9'))));
     const statuses = results.map((r) => r.status).sort();
@@ -206,10 +237,10 @@ describe.skipIf(process.env.PLUGIN_CLUBS_DISPOSABLE_DB !== '1')('plugin clubs on
 
   it('limits each child to 3 clubs and 3 open requests per plugin', async () => {
     const made: View[] = [];
-    for (const n of [1, 2, 3]) made.push((await http().post(pathA).set('Authorization', as('kid5')).send({ name: 'Club ' + n, ...fox('Five') }).expect(201)).body);
-    await http().post(pathA).set('Authorization', as('kid5')).send({ name: 'Club 4', ...fox('Five') }).expect(409);
+    for (const n of ['one', 'two', 'three']) made.push((await http().post(pathA).set('Authorization', as('kid5')).send({ name: 'club-' + n, ...fox('Five') }).expect(201)).body);
+    await http().post(pathA).set('Authorization', as('kid5')).send({ name: 'club-four', ...fox('Five') }).expect(409);
     for (const c of made) await http().post(pathA + '/join').set('Authorization', as('kid6')).send({ code: c.code, ...fox('Six') }).expect(201);
-    const fourth = (await http().post(pathA).set('Authorization', as('kid7')).send({ name: 'Other', ...fox('Seven') }).expect(201)).body as View;
+    const fourth = (await http().post(pathA).set('Authorization', as('kid7')).send({ name: 'other', ...fox('Seven') }).expect(201)).body as View;
     await http().post(pathA + '/join').set('Authorization', as('kid6')).send({ code: fourth.code, ...fox('Six') }).expect(409);
     const pending = (await http().get(pathA).set('Authorization', as('kid6')).expect(200)).body.pending as Array<{ id: string }>;
     await http().delete(`${pathA}/requests/${pending[0].id}`).set('Authorization', as('outsider')).expect(404);
@@ -223,7 +254,7 @@ describe.skipIf(process.env.PLUGIN_CLUBS_DISPOSABLE_DB !== '1')('plugin clubs on
   });
 
   it('counts every contribution exactly once and lets the first decision win, under concurrency', async () => {
-    const team = await club('kid0', ['kid1', 'kid2', 'kid3', 'kid4', 'kid5', 'kid6', 'kid7'], 'Contributors');
+    const team = await club('kid0', ['kid1', 'kid2', 'kid3', 'kid4', 'kid5', 'kid6', 'kid7'], 'contributors');
     const kids = ['kid0', 'kid1', 'kid2', 'kid3', 'kid4', 'kid5', 'kid6', 'kid7'];
     // Every child sends 5 gifts of 3 stones, each delivered twice (a retry), all at the same time.
     const sends = kids.flatMap((kid) => [0, 1, 2, 3, 4].flatMap((n) => [0, 1].map(() =>
@@ -247,11 +278,15 @@ describe.skipIf(process.env.PLUGIN_CLUBS_DISPOSABLE_DB !== '1')('plugin clubs on
     const other = winner.body.record.data.colour === 'red' ? 'blue' : 'red';
     await http().post(`${pathA}/${team.id}/records`).set('Authorization', as(author)).send({ kind: 'decision', key: 'vote-1', data: { colour: other } }).expect(409);
     // Records are small plain JSON.
-    await http().post(`${pathA}/${team.id}/records`).set('Authorization', as('kid1')).send({ kind: 'gift', key: 'big-1', data: 'x'.repeat(3000) }).expect(400);
+    // Records hold numbers, booleans and choice ids only: they cannot carry text, contact details or a chat.
+    for (const data of ['x'.repeat(3000), 'Hallo, ich bin Anna', 'anna@mail.de', { note: 'meet me at the park at five' },
+      { phone: 1761234567 }, { colour: 'red', text: ['hi there'] }, { 'Free Text': 1 }, null, { a: { b: { c: { d: 1 } } } }, Array(33).fill(1)]) {
+      await http().post(`${pathA}/${team.id}/records`).set('Authorization', as('kid1')).send({ kind: 'gift', key: 'bad-data-1', data }).expect(400);
+    }
     await http().post(`${pathA}/${team.id}/records`).set('Authorization', as('kid1')).send({ kind: 'Gift!', key: 'bad-1', data: 1 }).expect(400);
 
     // A removed child no longer sees the club; their gifts stay, without an author.
-    const removed = team.members.find((m) => m.nickname === 'Star kid7')!;
+    const removed = team.members.find((m) => m.nickname === 'star-hazel')!;
     await http().delete(`${pathA}/${team.id}/members/${removed.id}`).set('Authorization', as('kid1')).expect(403);
     await http().delete(`${pathA}/${team.id}/members/${team.me}`).set('Authorization', as('kid0')).expect(409);
     await http().delete(`${pathA}/${team.id}/members/${removed.id}`).set('Authorization', as('kid0')).expect(200);
@@ -264,15 +299,67 @@ describe.skipIf(process.env.PLUGIN_CLUBS_DISPOSABLE_DB !== '1')('plugin clubs on
     await new GdprService(prisma as unknown as PrismaService).deleteAccount(ids.kid0);
     expect(await prisma.pluginClubMember.count({ where: { userId: ids.kid0 } })).toBe(0);
     const handed = (await http().get(`${pathA}/${team.id}`).set('Authorization', as('kid1')).expect(200)).body as View;
-    expect(handed.members[0]).toMatchObject({ nickname: 'Star kid1', creator: true });
+    expect(handed.members[0]).toMatchObject({ nickname: 'star-birch', creator: true });
     expect(handed.code).not.toBeNull();
+  });
+
+  it('orders joins against a new code, and records against removal and account deletion', async () => {
+    const team = await club('kid1', ['kid2', 'kid3', 'kid4', 'kid5'], 'ordering');
+    const memberOf = (kid: string) => team.members.find((m) => m.nickname === choice('Star ' + kid))!.id;
+    const lockAndRemove = (kid: string) => async (db: Prisma.TransactionClient) => {
+      // What remove() does: club lock, then the member goes.
+      await db.$queryRaw`SELECT "id" FROM "PluginClub" WHERE "id" = ${team.id} FOR UPDATE`;
+      await db.pluginClubMember.delete({ where: { id: memberOf(kid) } });
+    };
+
+    // A join with the old code that races a new code is refused once the new code is in.
+    const joined = await whileHolding(async (db) => {
+      await db.$queryRaw`SELECT "id" FROM "PluginClub" WHERE "id" = ${team.id} FOR UPDATE`;
+      await db.pluginClub.update({ where: { id: team.id }, data: { code: 'ZZZZ2222' } });
+    }, () => http().post(pathA + '/join').set('Authorization', as('kid6')).send({ code: team.code, ...fox('Late') }).then((r) => r));
+    expect(joined.status).toBe(404);
+    expect(await prisma.pluginClubRequest.count({ where: { clubId: team.id } })).toBe(0);
+    await http().post(pathA + '/join').set('Authorization', as('kid6')).send({ code: 'zzzz-2222', ...fox('Late') }).expect(201);
+
+    // A write by a child being removed: the removal comes first, so the write is 404, not a server error.
+    const written = await whileHolding(lockAndRemove('kid2'), () => http().post(`${pathA}/${team.id}/records`)
+      .set('Authorization', as('kid2')).send({ kind: 'gift', key: 'late-gift-1', data: { stones: 1 } }).then((r) => r));
+    expect(written.status).toBe(404);
+    expect(await prisma.pluginClubRecord.count({ where: { clubId: team.id, key: 'late-gift-1' } })).toBe(0);
+
+    // A read by a child being removed sees the removal: no stale records.
+    const read = await whileHolding(lockAndRemove('kid3'), () => http().get(`${pathA}/${team.id}/records`)
+      .set('Authorization', as('kid3')).then((r) => r));
+    expect(read.status).toBe(404);
+
+    // Account deletion removes the membership row directly; a racing write waits and is refused.
+    const deleted = await whileHolding(
+      (db) => db.pluginClubMember.deleteMany({ where: { userId: ids.kid4 } }),
+      () => http().post(`${pathA}/${team.id}/records`).set('Authorization', as('kid4'))
+        .send({ kind: 'gift', key: 'late-gift-2', data: { stones: 1 } }).then((r) => r));
+    expect(deleted.status).toBe(404);
+    expect(await prisma.pluginClubRecord.count({ where: { clubId: team.id, key: 'late-gift-2' } })).toBe(0);
+
+    // The other way round: a record operation that holds its locks first finishes, and the removal waits for it.
+    const removal = await whileHolding(async (db) => {
+      await db.$queryRaw`SELECT "id" FROM "PluginClub" WHERE "id" = ${team.id} FOR KEY SHARE`;
+      await db.$queryRaw`SELECT "id" FROM "PluginClubMember" WHERE "id" = ${memberOf('kid5')} FOR SHARE`;
+      await db.pluginClubRecord.create({ data: { clubId: team.id, authorId: memberOf('kid5'), kind: 'gift', key: 'early-gift', data: { stones: 2 } } });
+    }, () => http().delete(`${pathA}/${team.id}/members/${memberOf('kid5')}`).set('Authorization', as('kid1')).then((r) => r));
+    expect(removal.status).toBe(200);
+    const early = await prisma.pluginClubRecord.findUnique({ where: { clubId_key: { clubId: team.id, key: 'early-gift' } } });
+    expect(early).toMatchObject({ authorId: null, data: { stones: 2 } });
+    const left = (await http().get(`${pathA}/${team.id}`).set('Authorization', as('kid1')).expect(200)).body as View;
+    expect(left.members.map((m) => m.nickname)).toEqual([choice('Captain kid1')]);
+    expect(left.requests).toHaveLength(1);
+    await http().post(`${pathA}/${team.id}/leave`).set('Authorization', as('kid1')).expect(201);
   });
 
   it('is off with the clubs capability', async () => {
     capabilities.delete('clubs');
     try {
       await http().get(pathA).set('Authorization', as('kid1')).expect(404);
-      await http().post(pathA).set('Authorization', as('kid1')).send({ name: 'Off', ...fox('Off') }).expect(404);
+      await http().post(pathA).set('Authorization', as('kid1')).send({ name: 'off', ...fox('Off') }).expect(404);
     } finally {
       capabilities.add('clubs');
     }

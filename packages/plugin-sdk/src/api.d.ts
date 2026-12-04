@@ -116,11 +116,14 @@ export interface PluginLearningGroups {
   accept(inviteId: string, actorId: string): Promise<unknown>;
   decline(inviteId: string, actorId: string): Promise<unknown>;
 }
-/** How members appear to each other in a club: only the club nickname and an animal. */
+/**
+ * How members appear to each other in a club. There is no free text: both are ids of
+ * the plugin's own fixed choices (lower-case words joined by up to two hyphens, no
+ * digits, at most 32 characters, e.g. "brave-comet" and "fox"), which the plugin shows
+ * in the child's language. The plugin must only offer and accept its own choices.
+ */
 export interface PluginClubIdentity {
-  /** 1–20 letters, digits, spaces or hyphens; never a real name. */
   nickname: string;
-  /** An id from the plugin's own animal set, e.g. "fox": lower case letters and hyphens, at most 24. */
   animal: string;
 }
 export interface PluginClubMemberView extends PluginClubIdentity {
@@ -161,7 +164,7 @@ export interface PluginClubs {
   /** The member's clubs and their own open requests. */
   mine(userId: string): Promise<{ clubs: PluginClubView[]; pending: Array<PluginClubIdentity & { id: string; clubName: string }> }>;
   get(userId: string, clubId: string): Promise<PluginClubView>;
-  /** `name`: 1–24 letters, digits, spaces or hyphens. The creator is the first member. */
+  /** `name`: a choice id like the nickname. The creator is the first member. */
   create(userId: string, details: { name: string } & PluginClubIdentity): Promise<PluginClubView>;
   /** Asks to join; the creator decides. An unknown code is 404. */
   requestJoin(userId: string, code: string, identity: PluginClubIdentity): Promise<{ id: string; clubName: string }>;
@@ -179,7 +182,9 @@ export interface PluginClubs {
   renewCode(userId: string, clubId: string): Promise<PluginClubView>;
   /**
    * Members only: an immutable shared record (a contribution, a vote, a decision).
-   * `kind` and `key` like task ids; `data` plain JSON up to 2 KB. The first record
+   * `kind` and `key` like task ids; `data` up to 2 KB of numbers (at most 1,000,000
+   * in size), booleans and choice ids, in objects and lists of at most 32 entries and
+   * 3 levels (object keys: a lower-case letter, then letters). The first record
    * with a key wins: a repeat or a concurrent second writer gets the existing
    * record and `created: false`. The same author reusing a key for other content is 409.
    */

@@ -12,25 +12,43 @@ const MAX_RECORD_BYTES = 2048;
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 8;
 
-const NAME = /^[\p{L}\p{N}][\p{L}\p{N} -]*$/u;
-const ANIMAL = /^[a-z][a-z-]{0,23}$/;
+/**
+ * No free text: club names, nicknames and animals are ids of the plugin's own fixed
+ * choices (lower-case words joined by hyphens, no digits), which the plugin shows in
+ * the child's language. They cannot hold a sentence, an e-mail address or a number.
+ */
+const CHOICE = /^[a-z]+(?:-[a-z]+){0,2}$/;
+const CHOICE_MAX = 32;
+/** Record data is numbers, booleans and choice-like ids: enough for gifts and votes, not for messages. */
+const RECORD_KEY = /^[a-z][a-zA-Z]{0,23}$/;
+const RECORD_NUMBER_MAX = 1_000_000;
+const RECORD_DEPTH = 3;
+const RECORD_ITEMS = 32;
 const KIND = /^[a-z0-9][a-z0-9._-]{0,127}$/;
 const KEY = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/;
 
 type Tx = Prisma.TransactionClient;
 type Member = { id: string; userId: string; nickname: string; animal: string; joinedAt: Date };
 
-function cleanName(value: unknown, max: number, what: string): string {
-  const text = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
-  if (!text || [...text].length > max || !NAME.test(text)) throw new BadRequestException(`Invalid ${what}`);
-  return text;
+function choice(value: unknown, what: string): string {
+  if (typeof value !== 'string' || value.length > CHOICE_MAX || !CHOICE.test(value)) throw new BadRequestException(`Invalid ${what}`);
+  return value;
 }
 
 function cleanIdentity(identity: PluginClubIdentity | undefined): PluginClubIdentity {
-  if (!identity || typeof identity.animal !== 'string' || !ANIMAL.test(identity.animal)) {
-    throw new BadRequestException('Invalid animal');
-  }
-  return { nickname: cleanName(identity.nickname, 20, 'nickname'), animal: identity.animal };
+  return { nickname: choice(identity?.nickname, 'nickname'), animal: choice(identity?.animal, 'animal') };
+}
+
+/** True for record data made only of small numbers, booleans and choice ids, in small objects and lists. */
+function plainRecordData(value: unknown, depth = 0): boolean {
+  if (typeof value === 'boolean') return true;
+  if (typeof value === 'number') return Number.isFinite(value) && Math.abs(value) <= RECORD_NUMBER_MAX;
+  if (typeof value === 'string') return value.length <= CHOICE_MAX && CHOICE.test(value);
+  if (depth >= RECORD_DEPTH || value === null || typeof value !== 'object') return false;
+  if (Array.isArray(value)) return value.length <= RECORD_ITEMS && value.every((item) => plainRecordData(item, depth + 1));
+  const entries = Object.entries(value);
+  return entries.length <= RECORD_ITEMS
+    && entries.every(([key, item]) => RECORD_KEY.test(key) && plainRecordData(item, depth + 1));
 }
 
 function newCode(): string {
@@ -94,7 +112,7 @@ export class ClubStore {
 
   async create(pluginId: string, userId: string, details: { name: string } & PluginClubIdentity): Promise<PluginClubView> {
     this.check(pluginId, userId);
-    const name = cleanName(details?.name, 24, 'club name');
+    const name = choice(details?.name, 'club name');
     const identity = cleanIdentity(details);
     for (let attempt = 0; ; attempt++) {
       try {
@@ -117,10 +135,15 @@ export class ClubStore {
     const clean = cleanIdentity(identity);
     const normalized = normalizeCode(code);
     if (normalized.length !== CODE_LENGTH) throw new NotFoundException('Club not found');
+    const found = await this.prisma.pluginClub.findFirst({ where: { code: normalized, pluginId }, select: { id: true } });
+    if (!found) throw new NotFoundException('Club not found');
     return this.prisma.$transaction(async (tx) => {
-      await this.lockMember(tx, userId);
-      const club = await tx.pluginClub.findFirst({ where: { code: normalized, pluginId }, select: { id: true, name: true } });
+      // Lock order: club, then member (as in approve). The code is checked again under the
+      // club lock, so a join racing a new code either lands before it or is refused.
+      const [club] = await tx.$queryRaw<Array<{ id: string; name: string }>>`
+        SELECT "id", "name" FROM "PluginClub" WHERE "id" = ${found.id} AND "pluginId" = ${pluginId} AND "code" = ${normalized} FOR UPDATE`;
       if (!club) throw new NotFoundException('Club not found');
+      await this.lockMember(tx, userId);
       const already = await tx.pluginClubMember.findUnique({ where: { clubId_userId: { clubId: club.id, userId } } });
       if (already) throw new ConflictException('Already a member');
       const existing = await tx.pluginClubRequest.findUnique({ where: { clubId_userId: { clubId: club.id, userId } } });
@@ -213,32 +236,34 @@ export class ClubStore {
     }
   }
 
+  /**
+   * Records are read and written under a share lock on the club and the author's membership.
+   * Membership changes (remove, leave: club lock; account deletion: member row) wait for
+   * running record operations, and operations after a change see it: a removed child gets 404.
+   */
   async record(pluginId: string, userId: string, clubId: string, input: { kind: string; key: string; data: unknown }) {
     this.check(pluginId, userId);
     if (!input || typeof input.kind !== 'string' || !KIND.test(input.kind)
       || typeof input.key !== 'string' || !KEY.test(input.key)) {
       throw new BadRequestException('Invalid club record');
     }
-    let json: string | undefined;
-    try { json = JSON.stringify(input.data); } catch { json = undefined; }
-    if (json === undefined || json === 'null' || Buffer.byteLength(json) > MAX_RECORD_BYTES) throw new BadRequestException('Invalid club record data');
-    const data = JSON.parse(json) as Prisma.InputJsonValue;
-    const me = await this.membership(this.prisma, pluginId, clubId, userId);
-    try {
-      const created = await this.prisma.pluginClubRecord.create({
-        data: { clubId, authorId: me.id, kind: input.kind, key: input.key, data },
+    if (!plainRecordData(input.data) || Buffer.byteLength(JSON.stringify(input.data)) > MAX_RECORD_BYTES) {
+      throw new BadRequestException('Invalid club record data');
+    }
+    const data = input.data as Prisma.InputJsonValue;
+    return this.prisma.$transaction(async (tx) => {
+      const me = await this.sharedMembership(tx, pluginId, clubId, userId);
+      // ON CONFLICT DO NOTHING: the first record with a key wins without aborting the transaction.
+      const { count } = await tx.pluginClubRecord.createMany({
+        data: [{ clubId, authorId: me.id, kind: input.kind, key: input.key, data }], skipDuplicates: true,
       });
-      return { record: this.recordView(created), created: true };
-    } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
-    }
-    // The first record with this key wins, whoever wrote it.
-    const existing = await this.prisma.pluginClubRecord.findUnique({ where: { clubId_key: { clubId, key: input.key } } });
-    if (!existing) throw new ConflictException('Club record changed concurrently');
-    if (existing.authorId === me.id && (existing.kind !== input.kind || !sameJson(existing.data, data))) {
-      throw new ConflictException('Key already used for a different record');
-    }
-    return { record: this.recordView(existing), created: false };
+      const row = await tx.pluginClubRecord.findUnique({ where: { clubId_key: { clubId, key: input.key } } });
+      if (!row) throw new ConflictException('Club record changed concurrently');
+      if (!count && row.authorId === me.id && (row.kind !== input.kind || !sameJson(row.data, data))) {
+        throw new ConflictException('Key already used for a different record');
+      }
+      return { record: this.recordView(row), created: count === 1 };
+    });
   }
 
   async records(pluginId: string, userId: string, clubId: string, query: { kind?: string; limit?: number } = {}): Promise<PluginClubRecordView[]> {
@@ -248,12 +273,26 @@ export class ClubStore {
       || !Number.isSafeInteger(limit) || limit < 1 || limit > 1000) {
       throw new BadRequestException('Invalid club record query');
     }
-    await this.membership(this.prisma, pluginId, clubId, userId);
-    const rows = await this.prisma.pluginClubRecord.findMany({
-      where: { clubId, ...(kind ? { kind } : {}) },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: limit,
+    return this.prisma.$transaction(async (tx) => {
+      await this.sharedMembership(tx, pluginId, clubId, userId);
+      const rows = await tx.pluginClubRecord.findMany({
+        where: { clubId, ...(kind ? { kind } : {}) },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: limit,
+      });
+      return rows.map((row) => this.recordView(row));
     });
-    return rows.map((row) => this.recordView(row));
+  }
+
+  /** The member's row, share-locked after a key-share lock on the club (same order as membership changes). */
+  private async sharedMembership(tx: Tx, pluginId: string, clubId: string, userId: string): Promise<{ id: string }> {
+    if (typeof clubId !== 'string') throw new NotFoundException('Club not found');
+    const club = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "PluginClub" WHERE "id" = ${clubId} AND "pluginId" = ${pluginId} FOR KEY SHARE`;
+    if (!club.length) throw new NotFoundException('Club not found');
+    const [member] = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "PluginClubMember" WHERE "clubId" = ${clubId} AND "userId" = ${userId} FOR SHARE`;
+    if (!member) throw new NotFoundException('Club not found');
+    return member;
   }
 
   private check(pluginId: string, userId: string) {

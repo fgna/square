@@ -13,27 +13,41 @@ deliberately small:
   makes a new code (the old one stops working). Anyone may leave. When the
   creator leaves or their account is deleted, the next longest-standing member
   takes over; when the last member leaves, the club and its records are deleted.
-- **Names.** Members appear only with a club nickname (1–20 letters, digits,
-  spaces or hyphens) and an animal id from the plugin's own set. No account id,
-  name, e-mail address or avatar ever leaves the Core; member ids are
-  club-scoped.
-- **No messages.** There is no free text besides the club name and the
-  nicknames, both short and plain. A plugin offers fixed choices instead.
+- **Names.** Members appear only with a club nickname and an animal. No
+  account id, name, e-mail address or avatar ever leaves the Core; member ids
+  are club-scoped.
+- **No free text.** Club names, nicknames and animals are ids of the plugin's
+  own fixed choices: lower-case words joined by up to two hyphens, no digits, at
+  most 32 characters (`brave-comet`, `fox`). The plugin shows them in the
+  child's language. Record data may only hold numbers up to 1,000,000,
+  booleans and such ids, in small objects and lists. So the Core stores no
+  sentences, e-mail addresses or phone numbers, and records cannot serve as a
+  chat.
 - **Limits.** At most 8 members per club, 3 clubs and 3 open requests per child
   and plugin. The limits hold under concurrent approvals and joins.
-- **Shared records.** Members write immutable records (`kind`, `key`, plain JSON
-  up to 2 KB): a contribution, a vote, a decision. The first record with a key
+- **Shared records.** Members write immutable records (`kind`, `key`, data as
+  above, up to 2 KB): a contribution, a vote, a decision. The first record with a key
   wins: a retry, or a second member closing the same vote, gets the existing
   record with `created: false`, so a vote's result with a random tie-break is
   decided exactly once. Records stay with the club when their author leaves or
   is removed, without an author.
+- **Ordering.** Joining with a code and making a new code take the same club
+  lock, so a join either lands before the new code or is refused. Records are
+  read and written under a share lock on the club and on the author's
+  membership. A removal, a leave or an account deletion waits for record
+  operations already running, and every later operation sees the change: a
+  removed child gets 404, never a stale read or a half-written record.
 - **Isolation.** Each plugin sees only its own clubs. A club the child does not
   belong to, or one of another plugin, is reported as 404, exactly like an
   unknown one.
 
-Pass the acting member from `@CurrentUser('id')`; never read a member or
-account id from a request body. The plugin is responsible for what the records
-mean: for instance it must take a child's contribution from that child's own,
+**The installed plugin is the trust boundary.** It is trusted server code. The
+Core's format rules make free text impossible, but a word like `anna` is still a
+valid id. The plugin must therefore only offer and accept ids from its own fixed
+lists (club names, nicknames, animals, and the values in its records), and it
+must check record payloads against its own allowlist before writing them. Pass
+the acting member from `@CurrentUser('id')`; never read a member or account id
+from a request body. The plugin is also responsible for what the records mean: for instance it must take a child's contribution from that child's own,
 separately kept progress, and must keep the club out of anything that measures
 learning.
 
