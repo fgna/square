@@ -66,6 +66,8 @@ model User {
   journalEntries   JournalEntry[]
   taskHintSessions TaskHintSession[]
   taskAttempts     TaskAttempt[]
+  pluginClubMembers  PluginClubMember[]
+  pluginClubRequests PluginClubRequest[]
   assessments      Assessment[]
   eventProposals   EventProposal[]
   proposalVotes    ProposalVote[]
@@ -954,6 +956,71 @@ model TaskHintSession {
 
   @@unique([userId, idempotencyKey])
   @@index([userId, taskId])
+}
+
+/**
+ * Child-safe clubs for installed plugins: joined only with the club's code and the
+ * creator's approval, shown only by a club nickname and an animal, no free messages.
+ * Each club belongs to one plugin. The creator is the longest-standing member, so
+ * leaving or a deleted account hands the club on without a stale role.
+ */
+model PluginClub {
+  id        String              @id @default(cuid())
+  pluginId  String
+  name      String
+  code      String              @unique
+  members   PluginClubMember[]
+  requests  PluginClubRequest[]
+  records   PluginClubRecord[]
+  createdAt DateTime            @default(now())
+
+  @@index([pluginId])
+}
+
+model PluginClubMember {
+  id       String             @id @default(cuid())
+  clubId   String
+  club     PluginClub         @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nickname String
+  animal   String
+  joinedAt DateTime           @default(now())
+  records  PluginClubRecord[]
+
+  @@unique([clubId, userId])
+  @@index([userId])
+}
+
+model PluginClubRequest {
+  id        String     @id @default(cuid())
+  clubId    String
+  club      PluginClub @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nickname  String
+  animal    String
+  createdAt DateTime   @default(now())
+
+  @@unique([clubId, userId])
+  @@index([userId])
+}
+
+/** Shared, immutable club records (contributions, votes, decisions); the first record with a key wins. */
+model PluginClubRecord {
+  id        String            @id @default(cuid())
+  clubId    String
+  club      PluginClub        @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    PluginClubMember? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  kind      String
+  key       String
+  data      Json
+  createdAt DateTime          @default(now())
+
+  @@unique([clubId, key])
+  @@index([clubId, kind, createdAt])
+  @@index([authorId])
 }
 
 model GameWallet {

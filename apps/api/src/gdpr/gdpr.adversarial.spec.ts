@@ -28,6 +28,7 @@ const OWN_DATA_MODELS = [
   'journalEntry', 'assessment', 'courseNote', 'progress', 'goal', 'challenge', 'userInterest',
   'bookmark', 'notification', 'eventRsvp', 'pollVote', 'proposalVote', 'reaction', 'testimonialLike',
   'follow', 'learningGroupMember', 'learningGroupInvite', 'oAuthAccount', 'testimonial',
+  'pluginClubRequest', 'pluginClubMember', 'pluginClub',
 ] as const;
 
 function buildMockPrisma() {
@@ -37,6 +38,7 @@ function buildMockPrisma() {
   return {
     ...ownData,
     $transaction: vi.fn((ops: unknown[]) => Promise.all(ops)),
+    $queryRaw: vi.fn().mockResolvedValue([]),
     user: {
       findUnique: vi.fn(),
       update: vi.fn(),
@@ -183,9 +185,17 @@ describe('GdprService — adversarial', () => {
 
       await service.deleteAccount('u1');
 
-      for (const model of ['journalEntry', 'assessment', 'courseNote', 'userInterest', 'eventRsvp', 'learningGroupMember'] as const) {
+      for (const model of ['journalEntry', 'assessment', 'courseNote', 'userInterest', 'eventRsvp', 'learningGroupMember',
+        'pluginClubMember', 'pluginClubRequest'] as const) {
         expect(prisma[model].deleteMany).toHaveBeenCalledWith({ where: { userId: 'u1' } });
       }
+      // A club the member was the last one in closes; other clubs carry on without them.
+      expect(prisma.pluginClub.deleteMany).toHaveBeenCalledWith({ where: { members: { none: {} } } });
+      // The member's clubs are locked first, before their membership rows go.
+      const ops = prisma.$transaction.mock.calls[0][0] as unknown[];
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(String(prisma.$queryRaw.mock.calls[0][0].join('?'))).toMatch(/FROM "PluginClub".*"PluginClubMember".*UNION.*"PluginClubRequest".*ORDER BY "id" FOR UPDATE/);
+      expect(ops.indexOf(prisma.$queryRaw.mock.results[0].value)).toBe(0);
       expect(prisma.user.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ isActive: false, calendarToken: null }) }),
       );

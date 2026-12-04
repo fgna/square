@@ -94,6 +94,11 @@ jobs:
           PLUGIN_GROUPS_DISPOSABLE_DB: '1'
         run: pnpm --dir apps/api exec vitest run src/plugins/plugin-learning-groups.postgres.spec.ts
 
+      - name: Verify child-safe plugin clubs with synthetic learners
+        env:
+          PLUGIN_CLUBS_DISPOSABLE_DB: '1'
+        run: pnpm --dir apps/api exec vitest run src/plugins/plugin-clubs.postgres.spec.ts
+
   gamification-upgrade:
     # Existing synthetic task history must survive the additive economy migrations.
     runs-on: ubuntu-latest

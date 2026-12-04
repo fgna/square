@@ -14,6 +14,11 @@ describe('instance capabilities', () => {
     expect(disabledApiCapability('/api/auth/login', enabled)).toBeUndefined();
     expect(disabledApiCapability('/api/users/me', enabled)).toBeUndefined();
   });
+  it('accepts the clubs switch, which guards plugin calls only and no Core route', () => {
+    expect(parseCapabilities('clubs').has('clubs')).toBe(true);
+    expect(parseCapabilities('courses').has('clubs')).toBe(false);
+    expect(disabledApiCapability('/api/p/turbo-mathe/clubs', parseCapabilities(''))).toBeUndefined();
+  });
   it('switches testimonials and recordings independently from events and journal', () => {
     const enabled = parseCapabilities('events,journal');
     expect(disabledApiCapability('/api/events', enabled)).toBeUndefined();
