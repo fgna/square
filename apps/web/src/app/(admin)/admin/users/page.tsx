@@ -104,7 +104,7 @@ export default function AdminUsersPage() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar className="h-8 w-8">
-                          <AvatarFallback style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)', fontSize: '11px' }}>
+                          <AvatarFallback style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))', fontSize: '11px' }}>
                             {getInitials(user.name)}
                           </AvatarFallback>
                         </Avatar>

@@ -168,6 +168,17 @@ test('optional community theme palette passes preflight', () => {
   assert.equal(result.status, 0, result.stderr);
 });
 
+test('the older relative branding file still passes preflight, and must be a safe pack file', () => {
+  const ok = run(pack => {
+    writeFileSync(join(pack, 'branding.json'), JSON.stringify({ logo: 'logo.svg' }));
+    edit(pack, 'community.json', value => { value.branding = 'branding.json'; });
+  });
+  assert.equal(ok.status, 0, ok.stderr);
+  const escape = run(pack => edit(pack, 'community.json', value => { value.branding = '../branding.json'; }));
+  assert.equal(escape.status, 1);
+  assert.match(escape.stderr, /BRANDING_PATH_INVALID/);
+});
+
 for (const branding of [
   { theme: 'missing-theme', colors: { primary: '#123456' } },
   { theme: 'corporate-light', colors: { primary: 'red' } },

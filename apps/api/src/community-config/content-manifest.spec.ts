@@ -46,6 +46,24 @@ describe('validateCommunityContentManifest', () => {
     expect(validateCommunityContentManifest(generic)).toEqual(generic);
   });
 
+  it('accepts the documented inline branding beside the older branding path', () => {
+    const inline = { ...valid, branding: { theme: 'corporate-light', colors: { primary: '#245A81', accent: '#BB7733' } } };
+    expect(validateCommunityContentManifest(inline)).toEqual(inline);
+    expect(validateCommunityContentManifest(valid).branding).toBe('branding/theme.json');
+  });
+
+  it.each([
+    [{ theme: 'missing-theme', colors: { primary: '#123456' } }, 'theme'],
+    [{ theme: 'corporate-light', colors: { primary: 'red' } }, 'primary'],
+    [{ theme: 'corporate-light', colors: { background: '#ffffff' } }, 'unknown property'],
+    [{ theme: 'corporate-light', colors: {}, logo: 'x.svg' }, 'unknown property'],
+    [{ theme: 'corporate-light' }, 'colors'],
+    [['corporate-light'], 'branding'],
+    ['../branding.json', 'unsafe'],
+  ])('rejects invalid branding %j', (branding, message) => {
+    expect(() => validateCommunityContentManifest({ ...valid, branding })).toThrow(message);
+  });
+
   it('does not return unvalidated caller-owned metadata', () => {
     const input = { ...valid, locales: ['en'] };
     const parsed = validateCommunityContentManifest(input);

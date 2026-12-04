@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getThemeByName, resolveCommunityTheme, contrastForeground } from './themes';
+import { getThemeByName, resolveCommunityTheme, contrastForeground, onPrimary } from './themes';
 
 describe('community theme overrides', () => {
   it('preserves built-in theme defaults without overrides', () => {
@@ -22,6 +22,17 @@ describe('community theme overrides', () => {
     expect(contrastForeground('#ffffff')).toBe('#000000');
     expect(contrastForeground('#000000')).toBe('#ffffff');
     expect(contrastForeground('#ffff00')).toBe('#000000');
+  });
+  it('keeps each built-in theme\'s text on primary fills, and fixes it when a community primary would hide it', () => {
+    for (const name of ['executive-glass', 'corporate-light', 'high-contrast']) {
+      const theme = getThemeByName(name);
+      expect(onPrimary(theme)).toBe(theme.colors.background);
+    }
+    // The review's example: a primary equal to executive-glass's background made button labels invisible.
+    const dark = resolveCommunityTheme(getThemeByName('executive-glass'), { primary: '#090d16' });
+    expect(onPrimary(dark)).toBe('#ffffff');
+    const pale = resolveCommunityTheme(getThemeByName('corporate-light'), { primary: '#eef2ff' });
+    expect(onPrimary(pale)).toBe('#000000');
   });
   it('does not accept malformed color strings', () => {
     const base = getThemeByName('high-contrast');

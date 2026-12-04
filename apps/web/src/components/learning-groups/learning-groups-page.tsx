@@ -306,7 +306,7 @@ function GroupCard({ group, onClick }: { group: LearningGroup; onClick: () => vo
         {group.members && group.members.length > 0 && (
           <div className="flex -space-x-2 mt-3">
             {group.members.slice(0, 5).map((m) => (
-              <div key={m.id} className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold border-2" style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)', borderColor: 'var(--theme-card)' }} title={m.user.name}>
+              <div key={m.id} className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold border-2" style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))', borderColor: 'var(--theme-card)' }} title={m.user.name}>
                 {m.user.name?.[0] ?? '?'}
               </div>
             ))}

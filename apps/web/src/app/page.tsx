@@ -57,7 +57,7 @@ export default async function LandingPage() {
           <div className="flex items-center gap-3">
             <div
               className="w-9 h-9 rounded-lg flex items-center justify-center"
-              style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+              style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
@@ -76,7 +76,7 @@ export default async function LandingPage() {
             <Link
               href={join}
               className="px-2 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors"
-              style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+              style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
             >
               {t('start')}
             </Link>
@@ -102,7 +102,7 @@ export default async function LandingPage() {
             <Link
               href={join}
               className="px-8 py-3 text-base font-semibold rounded-xl transition-all hover:scale-105"
-              style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+              style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
             >
               {t('join')}
             </Link>
@@ -163,7 +163,7 @@ export default async function LandingPage() {
             <Link
               href={join}
               className="inline-block px-8 py-3 text-base font-semibold rounded-xl transition-all hover:scale-105"
-              style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+              style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
             >
               {t('createAccount')}
             </Link>

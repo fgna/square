@@ -97,6 +97,19 @@ function relativeLuminance(hex: string): number {
   return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
 }
 
+function contrastRatio(a: string, b: string): number {
+  const [light, dark] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** Text on a primary fill: the theme's background as designed, unless a community primary makes it unreadable (WCAG AA 4.5:1). */
+export function onPrimary(theme: Theme): string {
+  const { primary, background } = theme.colors;
+  if (!/^#[0-9a-fA-F]{6}$/.test(primary)) return background;
+  if (/^#[0-9a-fA-F]{6}$/.test(background) && contrastRatio(primary, background) >= 4.5) return background;
+  return contrastForeground(primary);
+}
+
 export function contrastForeground(background: string): '#000000' | '#ffffff' {
   // Select the foreground with the greater WCAG contrast against an opaque brand color.
   return relativeLuminance(background) > 0.179 ? '#000000' : '#ffffff';
@@ -129,6 +142,7 @@ export function applyTheme(theme: Theme): void {
   root.style.setProperty('--theme-warning', theme.colors.warning);
   root.style.setProperty('--theme-danger', theme.colors.danger);
   root.style.setProperty('--theme-background', theme.colors.background);
+  root.style.setProperty('--theme-on-primary', onPrimary(theme));
   root.style.setProperty('--theme-surface', theme.colors.surface);
   root.style.setProperty('--theme-card', theme.colors.card);
   root.style.setProperty('--theme-text', theme.colors.text);

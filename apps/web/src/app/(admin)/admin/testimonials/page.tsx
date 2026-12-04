@@ -198,7 +198,7 @@ export default function AdminTestimonialsPage() {
                     size="sm"
                     disabled={busy}
                     onClick={() => setApproval.mutate({ id: item.id, approved: true })}
-                    style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+                    style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
                   >
                     <Check size={14} className="mr-1" />
                     Approve

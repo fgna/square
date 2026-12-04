@@ -136,7 +136,7 @@ export default function AdminInvitesPage() {
           <Button
             type="submit"
             disabled={createInvite.isPending || !email.trim()}
-            style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+            style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
           >
             <Plus size={14} className="mr-1.5" />
             {createInvite.isPending ? t('sending') : t('send')}

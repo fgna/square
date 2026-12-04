@@ -132,7 +132,7 @@ export default function ModerationPage() {
             size="sm"
             variant={queue === value ? 'default' : 'outline'}
             onClick={() => setQueue(value)}
-            style={queue === value ? { background: 'var(--theme-primary)', color: 'var(--theme-background)' } : {}}
+            style={queue === value ? { background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' } : {}}
           >
             {t(label)}
             {value === 'reported' && openReports > 0 && (
@@ -169,7 +169,7 @@ export default function ModerationPage() {
               }}
             >
               <Avatar className="h-8 w-8 flex-shrink-0 mt-0.5">
-                <AvatarFallback style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)', fontSize: '11px' }}>
+                <AvatarFallback style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))', fontSize: '11px' }}>
                   {getInitials(post.author?.name ?? 'U')}
                 </AvatarFallback>
               </Avatar>

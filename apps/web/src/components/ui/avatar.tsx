@@ -38,7 +38,7 @@ const AvatarFallback = React.forwardRef<
       'flex h-full w-full items-center justify-center rounded-full text-xs font-semibold',
       className,
     )}
-    style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+    style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
     {...props}
   />
 ));

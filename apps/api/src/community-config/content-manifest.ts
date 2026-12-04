@@ -11,8 +11,20 @@ export interface CommunityContentManifest {
     definition: string;
   };
   journal?: { definition: string; translations?: { de: string; en: string } };
-  branding?: string;
+  /** A relative path to a branding file, or inline colors on a built-in theme (see docs/COMMUNITY-THEME-COLORS.md). */
+  branding?: string | CommunityBranding;
 }
+
+export interface CommunityBranding {
+  theme: CommunityBrandingTheme;
+  colors: Partial<Record<'primary' | 'secondary' | 'accent', string>>;
+}
+
+/** The web app's built-in themes (apps/web/src/lib/themes.ts) a community may inherit. */
+export const COMMUNITY_BRANDING_THEMES = ['executive-glass', 'corporate-light', 'high-contrast'] as const;
+export type CommunityBrandingTheme = typeof COMMUNITY_BRANDING_THEMES[number];
+const BRANDING_COLOR_KEYS = ['primary', 'secondary', 'accent'] as const;
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 const ID = /^[a-z][a-z0-9-]{1,63}$/;
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
@@ -41,6 +53,25 @@ function relativeContentPath(value: unknown, path: string): string {
     throw new Error(`${path}: unsafe relative path`);
   }
   return name;
+}
+
+function communityBranding(value: unknown): CommunityBranding {
+  if (!object(value)) throw new Error('manifest.branding: expected relative path or object');
+  requireKeys(value, ['theme', 'colors'], 'manifest.branding');
+  const theme = value.theme;
+  if (typeof theme !== 'string' || !(COMMUNITY_BRANDING_THEMES as readonly string[]).includes(theme)) {
+    throw new Error('manifest.branding.theme: unsupported theme');
+  }
+  if (!object(value.colors)) throw new Error('manifest.branding.colors: expected object');
+  requireKeys(value.colors, [...BRANDING_COLOR_KEYS], 'manifest.branding.colors');
+  const colors: CommunityBranding['colors'] = {};
+  for (const key of BRANDING_COLOR_KEYS) {
+    const color = value.colors[key];
+    if (color === undefined) continue;
+    if (typeof color !== 'string' || !HEX_COLOR.test(color)) throw new Error(`manifest.branding.colors.${key}: expected #rrggbb`);
+    colors[key] = color;
+  }
+  return { theme: theme as CommunityBrandingTheme, colors };
 }
 
 /** Parse an untrusted JSON-decoded manifest; reject unknown fields and unsafe paths. */
@@ -84,6 +115,8 @@ export function validateCommunityContentManifest(input: unknown): CommunityConte
       };
     }
   }
-  if (input.branding !== undefined) result.branding = relativeContentPath(input.branding, 'manifest.branding');
+  if (input.branding !== undefined) result.branding = typeof input.branding === 'string'
+    ? relativeContentPath(input.branding, 'manifest.branding')
+    : communityBranding(input.branding);
   return result;
 }

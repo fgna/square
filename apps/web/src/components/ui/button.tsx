@@ -40,7 +40,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const Comp = asChild ? Slot : 'button';
     const defaultStyle =
       variant === 'default' || variant === undefined
-        ? { background: 'var(--theme-primary)', color: 'var(--theme-background)', ...style }
+        ? { background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))', ...style }
         : style;
     return (
       <Comp

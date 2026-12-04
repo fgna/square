@@ -61,8 +61,9 @@ else {
   if (manifest.platformCompatibility !== '^1.0.0') fail('PLATFORM_COMPATIBILITY_UNSUPPORTED');
   if (!Array.isArray(manifest.locales) || !keysEqual(Object.fromEntries(manifest.locales.map(k => [k, true])), ['de','en']) ||
       manifest.locales.length !== 2) fail('LOCALES_UNSUPPORTED');
-  // Optional community branding: inherit a built-in theme and override selected colors.
-  if (manifest.branding !== undefined) {
+  // Optional community branding: the older relative branding file, or a built-in theme with selected colors.
+  if (typeof manifest.branding === 'string') readJson(manifest.branding, 'BRANDING');
+  else if (manifest.branding !== undefined) {
     const branding = manifest.branding;
     const themes = ['executive-glass', 'corporate-light', 'high-contrast'];
     const colorKeys = ['primary', 'secondary', 'accent'];

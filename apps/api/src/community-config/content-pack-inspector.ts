@@ -54,7 +54,9 @@ export async function inspectCommunityContentPack(rootDirectory: string): Promis
   const manifestData = await readBounded(root, within(root, 'community.json'), MAX_MANIFEST_BYTES);
   const manifest = validateCommunityContentManifest(JSON.parse(manifestData.toString('utf8')));
 
-  const paths = [manifest.assessment?.definition, manifest.journal?.definition, manifest.journal?.translations?.de, manifest.journal?.translations?.en, manifest.branding].filter(
+  const paths = [manifest.assessment?.definition, manifest.journal?.definition, manifest.journal?.translations?.de, manifest.journal?.translations?.en,
+    // Inline branding (theme and colors) carries no file of its own.
+    typeof manifest.branding === 'string' ? manifest.branding : undefined].filter(
     (value): value is string => value !== undefined,
   );
   const files = await Promise.all(paths.map(async (path) => {

@@ -28,7 +28,9 @@ Run `bash scripts/dev-instance-pack-check.sh /absolute/path/to/content`
 before deployment. The web process must use the same
 `COMMUNITY_CONTENT_DIR`. Do not add customer branding to the public Core repo.
 
-The `high-contrast` theme deliberately ignores custom color overrides to preserve its accessible palette. For other themes, Square derives dark or light foreground tokens for colored controls. Administrators must still review text and background contrast across the full experience.
+The `high-contrast` theme deliberately ignores custom color overrides to preserve its accessible palette. For other themes, Square derives dark or light foreground tokens for colored controls; text on primary fills (buttons, badges) keeps the theme's background color unless that falls below 4.5:1 against the community primary, then switches to black or white.
+
+The API's content-pack inspector accepts this inline object as well as the older form, a relative path to a branding file (`"branding": "branding/theme.json"`); the path form carries no theme colors. Administrators must still review text and background contrast across the full experience.
 
 The three optional color overrides are the initial MVP. A visual editor,
 contrast-aware palette generation and additional theme controls are follow-up

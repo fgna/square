@@ -17,7 +17,8 @@ export function loadCommunityTheme(): CommunityThemeConfig | undefined {
   const stat = lstatSync(file);
   if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 262144) throw new Error('Invalid community manifest');
   const manifest = JSON.parse(readFileSync(file, 'utf8')) as { branding?: unknown };
-  if (manifest.branding === undefined) return undefined;
+  // A relative path is the older branding-file form, which carries no theme colors.
+  if (manifest.branding === undefined || typeof manifest.branding === 'string') return undefined;
   if (!manifest.branding || typeof manifest.branding !== 'object' || Array.isArray(manifest.branding)) throw new Error('Invalid community branding');
   const { theme, colors } = manifest.branding as { theme?: unknown; colors?: unknown };
   if (typeof theme !== 'string' || !themes.some(t => t.name === theme)) throw new Error('Unsupported community theme');
