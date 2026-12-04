@@ -46,13 +46,13 @@ android {
     buildFeatures { buildConfig = true }
     // Preserve package identity for existing community-platform installations.
     namespace = "com.community.app"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = whiteLabelId
         resValue("string", "app_name", whiteLabelName)
         buildConfigField("String", "COMMUNITY_URL", "\"${whiteLabelUrl}\"")
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = whiteLabelVersionCode!!
         versionName = whiteLabelVersionName
     }

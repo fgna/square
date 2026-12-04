@@ -1,0 +1,7 @@
+{
+  "title": "Android app targets Android 16 and keeps the back gesture in the app",
+  "category": "improved",
+  "audience": "Android members and community operators",
+  "description": "The app is built for Android 16 (API 36), which Google Play requires for new apps and updates. On Android 16 the back gesture still goes back a page in the community, returns to the server choice in the generic app, and only leaves the app at the first page, now with Android's back animation.",
+  "pr": 149
+}

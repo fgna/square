@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { verifyOAuthState } from '@/lib/oauth';
 import apiClient from '@/lib/api-client';
 import { Loader2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 function CallbackHandler() {
   const params = useParams();
@@ -16,6 +17,7 @@ function CallbackHandler() {
   const handled = useRef(false);
 
   const provider = params.provider as string;
+  const t = useTranslations('auth');
   const code = searchParams.get('code');
   const state = searchParams.get('state');
   const error = searchParams.get('error');
@@ -53,7 +55,7 @@ function CallbackHandler() {
     <div className="glass rounded-2xl p-8 text-center" style={{ border: '1px solid var(--theme-border)' }}>
       <Loader2 size={32} className="animate-spin mx-auto mb-4" style={{ color: 'var(--theme-primary)' }} />
       <p className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>
-        Completing sign in...
+        {t('completingSignIn')}
       </p>
     </div>
   );

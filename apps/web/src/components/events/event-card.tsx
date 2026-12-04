@@ -1,6 +1,7 @@
 'use client';
 
 import { Calendar, MapPin, Video, Users } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { RsvpButton } from './rsvp-button';
@@ -15,6 +16,7 @@ interface EventCardProps {
 }
 
 export function EventCard({ event }: EventCardProps) {
+  const t = useTranslations('events');
   const upcoming = isUpcoming(event.startsAt);
   const rsvpCount = event._count?.rsvps ?? event.rsvps?.length ?? 0;
   const isFull = event.maxRsvps ? rsvpCount >= event.maxRsvps : false;
@@ -29,21 +31,21 @@ export function EventCard({ event }: EventCardProps) {
             <div className="flex items-center gap-2 mb-1">
               {event.isVirtual ? (
                 <Badge style={{ background: 'rgba(99,102,241,0.15)', borderColor: 'rgba(99,102,241,0.3)', color: '#818cf8' }}>
-                  Virtual
+                  {t('badgeVirtual')}
                 </Badge>
               ) : (
                 <Badge style={{ background: 'rgba(34,197,94,0.1)', borderColor: 'rgba(34,197,94,0.2)', color: '#22c55e' }}>
-                  In-Person
+                  {t('badgeInPerson')}
                 </Badge>
               )}
               {!upcoming && (
                 <Badge variant="secondary" style={{ background: 'rgba(255,255,255,0.06)', borderColor: 'var(--theme-border)', color: 'var(--theme-text-muted)' }}>
-                  Past
+                  {t('badgePast')}
                 </Badge>
               )}
               {isFull && upcoming && (
                 <Badge style={{ background: 'rgba(239,68,68,0.1)', borderColor: 'rgba(239,68,68,0.2)', color: '#ef4444' }}>
-                  Full
+                  {t('badgeFull')}
                 </Badge>
               )}
             </div>
@@ -72,8 +74,8 @@ export function EventCard({ event }: EventCardProps) {
           <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--theme-text-muted)' }}>
             <Users size={13} style={{ color: 'var(--theme-primary)' }} />
             <span>
-              {rsvpCount} attending
-              {event.maxRsvps ? ` · ${event.maxRsvps} max` : ''}
+              {t('attending', { count: rsvpCount })}
+              {event.maxRsvps ? ` · ${t('maxCount', { max: event.maxRsvps })}` : ''}
             </span>
           </div>
         </div>

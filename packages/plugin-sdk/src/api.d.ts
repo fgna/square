@@ -116,6 +116,82 @@ export interface PluginLearningGroups {
   accept(inviteId: string, actorId: string): Promise<unknown>;
   decline(inviteId: string, actorId: string): Promise<unknown>;
 }
+/**
+ * How members appear to each other in a club. There is no free text: both are ids of
+ * the plugin's own fixed choices (lower-case words joined by up to two hyphens, no
+ * digits, at most 32 characters, e.g. "brave-comet" and "fox"), which the plugin shows
+ * in the child's language. The plugin must only offer and accept its own choices.
+ */
+export interface PluginClubIdentity {
+  nickname: string;
+  animal: string;
+}
+export interface PluginClubMemberView extends PluginClubIdentity {
+  /** Club-scoped id; never the account id. */
+  id: string;
+  /** The longest-standing member decides who joins and may remove members. */
+  creator: boolean;
+}
+export interface PluginClubView {
+  id: string;
+  name: string;
+  /** The joining code, shown to the creator only (null for other members). */
+  code: string | null;
+  /** The caller's own member id in this club. */
+  me: string;
+  members: PluginClubMemberView[];
+  /** Open join requests, shown to the creator only (empty for other members). */
+  requests: Array<PluginClubIdentity & { id: string }>;
+}
+export interface PluginClubRecordView {
+  id: string;
+  kind: string;
+  key: string;
+  data: unknown;
+  /** Member id of the author, or null once the author has left. */
+  by: string | null;
+  createdAt: Date;
+}
+/**
+ * Child-safe clubs for this plugin. There is no search, no messages, no ranking
+ * and no account data: a club is joined with its code, and its creator approves
+ * every request. At most 8 members per club and 3 clubs plus 3 open requests
+ * per member and plugin. Clubs of other plugins are invisible. A non-member gets
+ * 404 for a club, as if it did not exist. Pass the signed-in member as `userId`;
+ * never accept member or account ids from request bodies.
+ */
+export interface PluginClubs {
+  /** The member's clubs and their own open requests. */
+  mine(userId: string): Promise<{ clubs: PluginClubView[]; pending: Array<PluginClubIdentity & { id: string; clubName: string }> }>;
+  get(userId: string, clubId: string): Promise<PluginClubView>;
+  /** `name`: a choice id like the nickname. The creator is the first member. */
+  create(userId: string, details: { name: string } & PluginClubIdentity): Promise<PluginClubView>;
+  /** Asks to join; the creator decides. An unknown code is 404. */
+  requestJoin(userId: string, code: string, identity: PluginClubIdentity): Promise<{ id: string; clubName: string }>;
+  /** Takes back an own open request. */
+  withdraw(userId: string, requestId: string): Promise<void>;
+  /** Creator only. 409 once the club is full. */
+  approve(userId: string, clubId: string, requestId: string): Promise<PluginClubView>;
+  /** Creator only. */
+  decline(userId: string, clubId: string, requestId: string): Promise<PluginClubView>;
+  /** Creator only; the creator cannot remove themselves (use leave). */
+  remove(userId: string, clubId: string, memberId: string): Promise<PluginClubView>;
+  /** Anyone may leave. The next longest-standing member becomes creator; the last one closes the club. */
+  leave(userId: string, clubId: string): Promise<void>;
+  /** Creator only: a new code, the old one stops working. */
+  renewCode(userId: string, clubId: string): Promise<PluginClubView>;
+  /**
+   * Members only: an immutable shared record (a contribution, a vote, a decision).
+   * `kind` and `key` like task ids; `data` up to 2 KB of numbers (at most 1,000,000
+   * in size), booleans and choice ids, in objects and lists of at most 32 entries and
+   * 3 levels (object keys: a lower-case letter, then letters). The first record
+   * with a key wins: a repeat or a concurrent second writer gets the existing
+   * record and `created: false`. The same author reusing a key for other content is 409.
+   */
+  record(userId: string, clubId: string, input: { kind: string; key: string; data: unknown }): Promise<{ record: PluginClubRecordView; created: boolean }>;
+  /** Members only: newest first; `limit` 1–1000, default 500. */
+  records(userId: string, clubId: string, query?: { kind?: string; limit?: number }): Promise<PluginClubRecordView[]>;
+}
 export interface PluginApiContext {
   /** The plugin's id, e.g. for log messages. */
   pluginId: string;
@@ -124,7 +200,9 @@ export interface PluginApiContext {
   /** Parameter decorator for the signed-in member (PluginMember), or one field: CurrentUser('id'). */
   CurrentUser: (field?: keyof PluginMember) => ParameterDecorator;
   /** Data the Core keeps for plugins. Usable in request handlers, not during register(). */
-  data: { journal: PluginJournalEntries; tasks: PluginTaskAttempts; groups: PluginLearningGroups };
+  data: { journal: PluginJournalEntries; tasks: PluginTaskAttempts; groups: PluginLearningGroups;
+    /** Child-safe clubs, scoped to this plugin; behind the `clubs` capability (404 when off). */
+    clubs: PluginClubs };
   contentPack: PluginContentPack;
 }
 

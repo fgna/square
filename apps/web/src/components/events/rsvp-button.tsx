@@ -1,6 +1,7 @@
 'use client';
 
 import { Check, Loader2, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { useRsvp, useCancelRsvp } from '@/hooks/use-events';
 import type { CommunityEvent } from '@community/shared';
@@ -13,6 +14,7 @@ export function RsvpButton({ event }: RsvpButtonProps) {
   const rsvp = useRsvp(event.id);
   const cancelRsvp = useCancelRsvp(event.id);
   const currentRsvp = event.userRsvp;
+  const t = useTranslations('events');
 
   if (currentRsvp) {
     return (
@@ -50,7 +52,7 @@ export function RsvpButton({ event }: RsvpButtonProps) {
         disabled={rsvp.isPending}
       >
         {rsvp.isPending ? <Loader2 size={12} className="animate-spin mr-1" /> : null}
-        Going
+        {t('rsvpGoing')}
       </Button>
       <Button
         variant="outline"
@@ -60,7 +62,7 @@ export function RsvpButton({ event }: RsvpButtonProps) {
         disabled={rsvp.isPending}
         style={{ borderColor: 'var(--theme-border)', color: 'var(--theme-text-muted)' }}
       >
-        Maybe
+        {t('rsvpMaybe')}
       </Button>
     </div>
   );

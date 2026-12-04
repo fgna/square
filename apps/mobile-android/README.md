@@ -12,7 +12,8 @@ in the system browser. Switching servers clears WebView cookies and storage glob
 
 ## Debug build
 
-Use JDK 17 and Android SDK platform 35. The original Gradle 8.11.1 wrapper
+Use JDK 17 and Android SDK platform 36 (Android 16), which Google Play
+requires as target for new apps and updates. The original Gradle 8.11.1 wrapper
 (script, JAR and distribution properties) is included. No global Gradle install
 is required.
 

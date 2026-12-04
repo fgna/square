@@ -214,7 +214,11 @@
     "usedDate": "Verwendet am {date}",
     "previous": "Zurück",
     "page": "Seite {page} von {total}",
-    "next": "Weiter"
+    "next": "Weiter",
+    "sentTitle": "Einladung verschickt",
+    "sentBody": "Eine E-Mail mit dem Link ging an {email}.",
+    "createdTitle": "Einladung erstellt",
+    "createdNoMail": "Es konnte keine E-Mail verschickt werden (kein Mailserver eingerichtet). Kopiere den Link unten und schick ihn selbst."
   },
   "adminModerationUI": {
     "title": "Inhaltsmoderation",
@@ -264,7 +268,8 @@
     "events": "Veranstaltungen",
     "eventsDesc": "Veranstaltungen mit Teilnahmezahlen exportieren",
     "courseProgress": "Kursfortschritte",
-    "courseProgressDesc": "Lernfortschritte aus allen Kursen exportieren"
+    "courseProgressDesc": "Lernfortschritte aus allen Kursen exportieren",
+    "exportFailed": "Export fehlgeschlagen"
   },
   "adminUsersUI": {
     "title": "Mitgliederverwaltung",
@@ -325,7 +330,12 @@
     "registrationFailed": "Registrierung fehlgeschlagen",
     "inviteOnlyTitle": "Nur mit Einladung",
     "inviteOnlyMessage": "Neue Konten gibt es zurzeit nur mit einer Einladung. Bitte nutze den Link aus deiner Einladung.",
-    "joinPage": "Mehr erfahren und Mitglied werden"
+    "joinPage": "Mehr erfahren und Mitglied werden",
+    "continueWithGoogle": "Weiter mit Google",
+    "continueWithLinkedIn": "Weiter mit LinkedIn",
+    "orContinueWithEmail": "oder weiter mit E-Mail",
+    "frameTagline": "Deine Premium-Lerncommunity",
+    "completingSignIn": "Anmeldung wird abgeschlossen …"
   },
   "bookmarks": {
     "title": "Gespeicherte Beiträge",
@@ -378,7 +388,8 @@
     "connected": "Verbunden",
     "upgrade": "Upgraden",
     "manage": "Verwalten",
-    "community": "Community"
+    "community": "Community",
+    "close": "Schließen"
   },
   "courses": {
     "title": "Lernbereich",
@@ -483,7 +494,16 @@
     "seriesJoined": "Für {count, plural, one {# Termin} other {# Termine}} zugesagt",
     "seriesCancelled": "Für {count, plural, one {# Termin} other {# Termine}} abgesagt",
     "seriesSkippedFull": "{count, plural, one {# Termin war} other {# Termine waren}} schon ausgebucht.",
-    "seriesCalendarHint": "Über das Kalender-Abo erscheinen alle Termine in deinem Kalender."
+    "seriesCalendarHint": "Über das Kalender-Abo erscheinen alle Termine in deinem Kalender.",
+    "rsvpGoing": "Ich komme",
+    "rsvpMaybe": "Vielleicht",
+    "badgeVirtual": "Online",
+    "badgeInPerson": "Vor Ort",
+    "badgePast": "Vergangen",
+    "badgeFull": "Ausgebucht",
+    "proposalsLoading": "Terminvorschläge werden geladen …",
+    "maxCount": "max. {max}",
+    "moreCount": "+{count} weitere"
   },
   "feed": {
     "title": "Forum",
@@ -671,7 +691,8 @@
       "moveSave": "Zeit speichern",
       "delete": "Löschen",
       "deleteConfirm": "Diesen geplanten Beitrag löschen? Das lässt sich nicht rückgängig machen."
-    }
+    },
+    "adminBadge": "Admin"
   },
   "groups": {
     "title": "Meine Lerngruppen",
@@ -757,7 +778,8 @@
     "unknown": "Unbekannt",
     "back": "Zurück zu den Unterhaltungen",
     "placeholder": "Schreib eine Nachricht …",
-    "select": "Wähle eine Unterhaltung aus, um zu schreiben"
+    "select": "Wähle eine Unterhaltung aus, um zu schreiben",
+    "loading": "Wird geladen …"
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -780,7 +802,8 @@
       "MENTION": "hat dich erwähnt",
       "EVENT_REMINDER": "Veranstaltungserinnerung",
       "MESSAGE": "hat dir eine Nachricht geschickt",
-      "GROUP_INVITE": "hat dich in eine Lerngruppe eingeladen"
+      "GROUP_INVITE": "hat dich in eine Lerngruppe eingeladen",
+      "ANNOUNCEMENT": "hat eine Ankündigung veröffentlicht"
     },
     "unknownType": "hat eine Benachrichtigung ausgelöst"
   },
@@ -864,7 +887,8 @@
       "connected": "Verbunden",
       "connect": "Verbinden",
       "disconnect": "Trennen",
-      "disconnectFailed": "Verbindung konnte nicht getrennt werden."
+      "disconnectFailed": "Verbindung konnte nicht getrennt werden.",
+      "disconnectConfirm": "Verbindung mit {name} trennen?"
     },
     "password": {
       "changeTitle": "Passwort ändern",
@@ -912,6 +936,13 @@
       "title": "Sprache",
       "subtitle": "Wähle deine bevorzugte Sprache."
     },
+    "startPage": {
+      "title": "Beim Öffnen der App",
+      "subtitle": "Gilt für dieses Gerät. „Weitermachen“ öffnet die Seite, auf der du zuletzt warst, wenn das nicht länger als 24 Stunden her ist.",
+      "last": "Weitermachen, wo du warst",
+      "home": "Immer die Startseite",
+      "dashboard": "Immer das Dashboard"
+    },
     "notifications": {
       "journalTitle": "Journal-Erinnerung",
       "journalDesc": "Eine kurze E-Mail, damit du deinen Tag im Journal abschließt.",
@@ -923,8 +954,17 @@
       "daily": "Täglich",
       "weekly": "Wöchentlich",
       "off": "Aus",
-      "dailyDesc": "Jeden Morgen um 8 Uhr eine Zusammenfassung erhalten",
-      "weeklyDesc": "Jeden Montag um 8 Uhr eine Zusammenfassung erhalten",
+      "dailyDesc": "Jeden Tag um {time} Uhr eine Zusammenfassung erhalten",
+      "dailyDescPlain": "Jeden Tag eine Zusammenfassung erhalten",
+      "weeklyDesc": "Jeden {day} um {time} Uhr eine Zusammenfassung erhalten",
+      "weeklyDescPlain": "Einmal pro Woche eine Zusammenfassung erhalten",
+      "weekday0": "Sonntag",
+      "weekday1": "Montag",
+      "weekday2": "Dienstag",
+      "weekday3": "Mittwoch",
+      "weekday4": "Donnerstag",
+      "weekday5": "Freitag",
+      "weekday6": "Samstag",
       "offDesc": "Keine E-Mail-Zusammenfassungen",
       "calendarTitle": "Kalendereinladungen",
       "calendarSubtitle": "Erhalte .ics-Kalendereinladungen, wenn du zu einer Veranstaltung zusagst.",
@@ -939,7 +979,11 @@
       "pushToggle": "Push-Benachrichtigungen",
       "pushDesc": "Push-Benachrichtigungen im Browser erhalten.",
       "marketingToggle": "Marketing-E-Mails",
-      "marketingDesc": "Updates über neue Funktionen und Aktionen erhalten."
+      "marketingDesc": "Updates über neue Funktionen und Aktionen erhalten.",
+      "announcementsTitle": "Ankündigungen",
+      "announcementsSubtitle": "Ankündigungen veröffentlichen nur Admins, zum Beispiel eine wöchentliche Botschaft.",
+      "announcementsToggle": "Ankündigungen per E-Mail",
+      "announcementsDesc": "Erhalte eine E-Mail, wenn eine neue Ankündigung erscheint. In der Glocke siehst du sie immer."
     },
     "privacy": {
       "title": "Datenschutz & Daten",
@@ -972,7 +1016,8 @@
       "secret": "Wer diesen Link hat, kann deine Veranstaltungsliste lesen. Ersetze ihn, wenn du ihn versehentlich geteilt hast – der alte Link funktioniert dann sofort nicht mehr.",
       "confirmReplace": "Link ersetzen? Du musst den Kalender danach neu abonnieren.",
       "newLink": "Neuer Link"
-    }
+    },
+    "resumeOnboarding": "Willkommenstour fortsetzen"
   },
   "themeSwitcherUI": {
     "switch": "Design wechseln",
@@ -1015,7 +1060,8 @@
     "welcome": {
       "video": "Willkommensvideo",
       "heading": "Willkommen",
-      "hide": "Ausblenden"
+      "hide": "Ausblenden",
+      "watchAgain": "Willkommensvideo ansehen"
     },
     "welcomeBack": "Willkommen zurück, {name}!",
     "subtitle": "Das ist deine Community im Überblick.",
@@ -1077,8 +1123,12 @@
         "PAUSED": "Pausiert"
       },
       "max": "Du kannst höchstens {max} Ziele anlegen.",
-      "empty": "Du hast noch keine Ziele. Lege dein erstes an (bis zu {max})."
-    }
+      "empty": "Du hast noch keine Ziele. Lege dein erstes an (bis zu {max}).",
+      "edit": "Ziel bearbeiten",
+      "progress": "Fortschritt (%)"
+    },
+    "challengeLoadError": "Die Challenge konnte nicht geladen werden.",
+    "goalsLoadError": "Die Ziele konnten nicht geladen werden."
   },
   "assessment": {
     "instructions": "Bitte beantworten",
@@ -1312,7 +1362,22 @@
     "save": "Änderungen speichern",
     "logoHint": "Erscheint oben links anstelle des Namens. Am besten wirkt ein breites Logo auf transparentem oder dunklem Hintergrund.",
     "appIcon": "App-Icon",
-    "appIconHint": "Erscheint auf dem Startbildschirm, wenn Mitglieder die Seite dort ablegen, und im Browser-Tab. Quadratisches Bild, mindestens 512 × 512 Pixel. Ohne Icon erscheint der Anfangsbuchstabe des Namens."
+    "appIconHint": "Erscheint auf dem Startbildschirm, wenn Mitglieder die Seite dort ablegen, und im Browser-Tab. Quadratisches Bild, mindestens 512 × 512 Pixel. Ohne Icon erscheint der Anfangsbuchstabe des Namens.",
+    "welcomeVideoPreview": "Gespeichertes Video, so wie Mitglieder es sehen",
+    "saved": "Einstellungen gespeichert",
+    "onboarding": "Willkommenstour",
+    "onboardingDescription": "Lege fest, ob die Willkommenstour für neue Mitglieder Pflicht, freiwillig oder ausgeschaltet ist.",
+    "onboardingMode": "Willkommenstour",
+    "onboardingRequired": "Pflicht",
+    "onboardingOptional": "Freiwillig (Mitglieder können sie überspringen und später fortsetzen)",
+    "onboardingDisabled": "Ausgeschaltet",
+    "privacyNotice": "Datenschutzhinweis",
+    "privacyNoticeDescription": "Die Datenschutzerklärung bleibt unabhängig von diesem freiwilligen Hinweis erreichbar. Das ist keine Cookie-Einwilligung.",
+    "privacyNoticeToggle": "Informativen Datenschutzhinweis zeigen",
+    "welcomeVideo": "Willkommensvideo",
+    "welcomeVideoDescription": "Neue Mitglieder sehen es im ersten Schritt der Willkommenstour und auf ihrem Dashboard, bis sie es ausblenden.",
+    "welcomeVideoLink": "Link zum Willkommensvideo",
+    "welcomeVideoHint": "Füge einen Freigabelink von Loom, Vimeo oder YouTube ein oder lade ein Video hoch, damit es auf dieser Plattform bleibt. Leer lassen für kein Willkommensvideo. Nach dem Hochladen die Einstellungen speichern."
   },
   "adminJournalUI": {
     "title": "Journal-Impulse",
@@ -1335,7 +1400,10 @@
     "hidePrompt": "Impuls ausblenden",
     "showPrompt": "Impuls einblenden",
     "deletePrompt": "Diesen Impuls löschen?",
-    "noPrompts": "Noch keine Impulse. Füge oben einen hinzu."
+    "noPrompts": "Noch keine Impulse. Füge oben einen hinzu.",
+    "loading": "Journal-Verwaltung wird geladen …",
+    "loadError": "Die Journal-Einstellungen konnten nicht geladen werden.",
+    "packReadOnly": "Diese Impulse und Kategorien gehören zum externen Inhaltspaket und lassen sich hier nicht bearbeiten."
   },
   "adminDigestsUI": {
     "sendTest": "Test an mich senden",
@@ -1460,7 +1528,9 @@
     "premiumJournal": "Journal und Selbsteinschätzungen",
     "premiumUploads": "Dateien hochladen",
     "premiumInterests": "Interessensbasierter Feed",
-    "premiumSupport": "Bevorzugter Support"
+    "premiumSupport": "Bevorzugter Support",
+    "successTitle": "Willkommen bei Premium!",
+    "successText": "Dein Abo ist aktiv. Du hast jetzt Zugriff auf alle Premium-Funktionen. Du wirst zum Dashboard weitergeleitet …"
   },
   "postDetailUI": {
     "back": "Zurück zum Feed",
@@ -1593,7 +1663,8 @@
     "articles": "Beiträge",
     "articlesEmpty": "Noch keine Beiträge vorhanden.",
     "events": "Veranstaltungen",
-    "eventsEmpty": "Keine bevorstehenden Veranstaltungen."
+    "eventsEmpty": "Keine bevorstehenden Veranstaltungen.",
+    "title": "Leadership & AI"
   },
   "adminRecordingsUI": {
     "title": "Aufzeichnungen: {event}",
@@ -1639,5 +1710,50 @@
     "pause": "Pause",
     "close": "Beenden und schließen",
     "open": "Zurück zur Stelle, an der es läuft"
+  },
+  "adminTestimonialsUI": {
+    "title": "Erfahrungsberichte",
+    "description": "Beiträge von Mitgliedern prüfen, bevor sie öffentlich erscheinen",
+    "tab_pending": "Offen",
+    "tab_approved": "Freigegeben",
+    "tab_all": "Alle",
+    "shown": "{count} angezeigt",
+    "emptyPending": "Nichts wartet auf Prüfung",
+    "empty": "Hier gibt es noch keine Erfahrungsberichte",
+    "approved": "Freigegeben",
+    "pending": "Offen",
+    "featured": "Hervorgehoben",
+    "revoke": "Zurückziehen",
+    "approve": "Freigeben",
+    "feature": "Hervorheben",
+    "unfeature": "Nicht mehr hervorheben",
+    "confirmDelete": "Diesen Erfahrungsbericht endgültig löschen?",
+    "delete": "Löschen"
+  },
+  "adminEventProposalsUI": {
+    "title": "Terminvorschläge",
+    "description": "Termine, über die die Community abstimmt",
+    "filter_open": "Offen",
+    "filter_closed": "Beendet",
+    "filter_all": "Alle",
+    "shown": "{count} angezeigt",
+    "emptyOpen": "Gerade läuft keine Abstimmung",
+    "empty": "Hier ist nichts",
+    "emptyHint": "Neue Vorschläge entstehen auf der Seite Veranstaltungen, dort stimmen die Mitglieder ab.",
+    "open": "Offen",
+    "closed": "Beendet",
+    "voted": "{count, plural, one {# Stimme abgegeben} other {# Stimmen abgegeben}}",
+    "by": "von {name}",
+    "closeVoting": "Abstimmung beenden",
+    "confirmDelete": "„{title}“ mit allen Stimmen löschen?",
+    "delete": "Löschen",
+    "votes": "{count, plural, one {# Stimme} other {# Stimmen}}",
+    "leadingDate": "Vorne liegt: <strong>{date}</strong> – lege die Veranstaltung unter Admin → Veranstaltungen an."
+  },
+  "imageUpload": {
+    "upload": "Bild hochladen",
+    "replace": "Bild ersetzen",
+    "remove": "Entfernen",
+    "unreadable": "Dieses Bild konnte nicht gelesen werden"
   }
 }

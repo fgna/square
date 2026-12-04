@@ -15,6 +15,7 @@ import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Loader2, Save } from 'lucide-react';
 import { VideoUploadButton } from '@/components/common/video-upload-button';
+import { WelcomeVideoPreview } from '@/components/onboarding/welcome-video';
 import { isAndroidAppDownloadUrl } from '@community/shared';
 
 function ColorSwatch({ color }: { color: string }) {
@@ -48,9 +49,10 @@ export default function PlatformSettingsPage() {
   const save = useMutation({
     mutationFn: () => apiClient.put('/admin/settings', editableSettings(form)).then(r => r.data),
     onSuccess: () => {
-      toast.success('Settings saved');
+      toast.success(t('saved'));
       qc.invalidateQueries({ queryKey: ['admin', 'platform-settings'] });
       qc.invalidateQueries({ queryKey: ['branding'] });
+      qc.invalidateQueries({ queryKey: ['onboarding-mode'] });
     },
     onError: () => toast.error(ta('saveError')),
   });
@@ -188,12 +190,34 @@ export default function PlatformSettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Privacy notice</CardTitle>
-          <CardDescription>The privacy policy remains accessible regardless of this optional notice. This is not a cookie consent setting.</CardDescription>
+          <CardTitle className="text-base">{t('onboarding')}</CardTitle>
+          <CardDescription>{t('onboardingDescription')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Label htmlFor="onboardingMode">{t('onboardingMode')}</Label>
+          <select
+            id="onboardingMode"
+            aria-label={t('onboardingMode')}
+            className="mt-1 w-full rounded-md border p-2"
+            style={{ background: 'var(--theme-card)', borderColor: 'var(--theme-border)', color: 'var(--theme-text)' }}
+            value={form.onboardingMode ?? 'REQUIRED'}
+            onChange={e => set('onboardingMode', e.target.value)}
+          >
+            <option value="REQUIRED">{t('onboardingRequired')}</option>
+            <option value="OPTIONAL">{t('onboardingOptional')}</option>
+            <option value="DISABLED">{t('onboardingDisabled')}</option>
+          </select>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t('privacyNotice')}</CardTitle>
+          <CardDescription>{t('privacyNoticeDescription')}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between gap-4">
-            <Label htmlFor="privacy-notice-toggle">Show informational privacy notice</Label>
+            <Label htmlFor="privacy-notice-toggle">{t('privacyNoticeToggle')}</Label>
             <Switch id="privacy-notice-toggle" checked={form.privacyNoticeEnabled ?? false} onCheckedChange={v => set('privacyNoticeEnabled', v)} />
           </div>
         </CardContent>
@@ -201,23 +225,19 @@ export default function PlatformSettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Welcome video</CardTitle>
-          <CardDescription>
-            New members see it in the first onboarding step, and on their dashboard until they hide it.
-          </CardDescription>
+          <CardTitle className="text-base">{t('welcomeVideo')}</CardTitle>
+          <CardDescription>{t('welcomeVideoDescription')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           <Input
-            aria-label="Welcome video link"
+            aria-label={t('welcomeVideoLink')}
             placeholder="https://www.loom.com/share/… · https://vimeo.com/… · https://youtu.be/…"
             value={form.welcomeVideoUrl ?? ''}
             onChange={e => set('welcomeVideoUrl', e.target.value)}
           />
-          <p className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>
-            Paste a Loom, Vimeo or YouTube share link, or upload a video so it stays on this platform. Leave empty
-            for no welcome video. Save the settings after uploading.
-          </p>
+          <p className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>{t('welcomeVideoHint')}</p>
           <VideoUploadButton onUploaded={(url) => set('welcomeVideoUrl', url)} />
+          <WelcomeVideoPreview />
         </CardContent>
       </Card>
 

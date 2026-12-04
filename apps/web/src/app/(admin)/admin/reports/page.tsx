@@ -95,7 +95,7 @@ export default function ReportsPage() {
       // A download is not a mutation, so the global handler never sees it.
       // Without this the button simply resets and the export appears to have
       // been produced.
-      toast.error('Export failed', describeError(err));
+      toast.error(t('exportFailed'), describeError(err));
     } finally {
       setDownloading(null);
     }

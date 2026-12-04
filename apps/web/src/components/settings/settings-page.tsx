@@ -12,9 +12,11 @@ import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { LogOut, Palette, User, Bell, Shield, Download, Trash2, Loader2, Mail, CalendarDays, AlarmClock, Sparkles, Link2, Unlink, CalendarPlus, Copy, Check, RefreshCw } from 'lucide-react';
+import { LogOut, Palette, User, Bell, Shield, Download, Trash2, Loader2, Mail, CalendarDays, AlarmClock, Sparkles, Link2, Unlink, CalendarPlus, Copy, Check, RefreshCw, Megaphone } from 'lucide-react';
 import { InterestPicker } from './interest-picker';
 import { LocaleSwitcher } from './locale-switcher';
+import { StartPagePicker } from './start-page-picker';
+import { digestOptionDescription, type DigestSchedule } from './digest-schedule';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import { toast } from '@/store/toast.store';
@@ -85,7 +87,7 @@ function ConnectedAccountsCard() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => { if (confirm(`Disconnect ${p.name}?`)) unlinkMut.mutate(p.id); }}
+                  onClick={() => { if (confirm(t('accounts.disconnectConfirm', { name: p.name }))) unlinkMut.mutate(p.id); }}
                   disabled={unlinkMut.isPending}
                   className="flex items-center gap-1"
                 >
@@ -370,6 +372,11 @@ export function SettingsPage() {
   const { themes, setTheme, theme: currentTheme } = useTheme();
   const { updateUser } = useAuthStore();
   const queryClient = useQueryClient();
+  const { data: digestSchedule } = useQuery<DigestSchedule>({
+    queryKey: ['digest-schedule'],
+    queryFn: () => apiClient.get('/digest-templates/schedule').then((r) => r.data),
+    staleTime: Infinity,
+  });
 
   // "Explore" links to #interests when a member has picked none yet.
   const [tab, setTab] = useState('profile');
@@ -390,6 +397,11 @@ export function SettingsPage() {
   useEffect(() => () => {
     if (avatarPreviewRef.current) URL.revokeObjectURL(avatarPreviewRef.current);
   }, []);
+
+  const { data: onboardingMode } = useQuery<{ onboardingMode: 'REQUIRED' | 'OPTIONAL' | 'DISABLED' }>({
+    queryKey: ['onboarding-mode'],
+    queryFn: () => apiClient.get('/platform/branding').then(r => r.data),
+  });
 
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ['me'],
@@ -497,6 +509,15 @@ export function SettingsPage() {
 
         {/* Profile tab */}
         <TabsContent value="profile" className="mt-6 space-y-4">
+          {onboardingMode?.onboardingMode === 'OPTIONAL' && profile && !profile.onboardingCompleted && (
+            <Card>
+              <CardContent className="pt-6">
+                <Button variant="outline" onClick={() => window.dispatchEvent(new Event('square:resume-onboarding'))}>
+                  {t('resumeOnboarding')}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader>
               <CardTitle className="text-base">{t('profile.title')}</CardTitle>
@@ -645,6 +666,7 @@ export function SettingsPage() {
         {/* Appearance tab */}
         <TabsContent value="appearance" className="mt-6 space-y-4">
           <LocaleSwitcher />
+          <StartPagePicker />
           <Card>
             <CardHeader>
               <CardTitle className="text-base">{t('appearance.title')}</CardTitle>
@@ -723,7 +745,7 @@ export function SettingsPage() {
                   </div>
                   <div>
                     <p className="text-sm font-medium" style={{ color: 'var(--theme-text)' }}>{t(`notifications.${opt.key}`)}</p>
-                    <p className="text-xs mt-0.5" style={{ color: 'var(--theme-text-muted)' }}>{t(`notifications.${opt.key}Desc`)}</p>
+                    <p className="text-xs mt-0.5" style={{ color: 'var(--theme-text-muted)' }}>{digestOptionDescription(opt.key, digestSchedule, (key, values) => t(`notifications.${key}`, values))}</p>
                   </div>
                 </button>
               ))}
@@ -784,6 +806,38 @@ export function SettingsPage() {
                   checked={profile?.eventReminders ?? true}
                   onCheckedChange={(checked) => {
                     apiClient.patch('/users/me/event-reminders', { eventReminders: checked }).then(() => {
+                      queryClient.invalidateQueries({ queryKey: ['me'] });
+                    });
+                  }}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base flex items-center gap-2">
+                <Megaphone size={16} /> {t('notifications.announcementsTitle')}
+              </CardTitle>
+              <CardDescription>
+                {t('notifications.announcementsSubtitle')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium" style={{ color: 'var(--theme-text)' }}>
+                    {t('notifications.announcementsToggle')}
+                  </p>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--theme-text-muted)' }}>
+                    {t('notifications.announcementsDesc')}
+                  </p>
+                </div>
+                <Switch
+                  aria-label={t('notifications.announcementsToggle')}
+                  checked={profile?.announcementEmails ?? true}
+                  onCheckedChange={(checked) => {
+                    apiClient.patch('/users/me/announcement-emails', { announcementEmails: checked }).then(() => {
                       queryClient.invalidateQueries({ queryKey: ['me'] });
                     });
                   }}

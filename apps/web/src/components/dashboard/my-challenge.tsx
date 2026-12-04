@@ -83,7 +83,7 @@ export function MyChallenge() {
         </CardHeader>
         <CardContent>
           <p className="text-sm" style={{ color: 'var(--theme-danger, #ef4444)' }}>
-            Failed to load challenge.{' '}
+            {t('challengeLoadError')}{' '}
             <button className="underline" onClick={() => window.location.reload()}>
               {t('retry')}
             </button>

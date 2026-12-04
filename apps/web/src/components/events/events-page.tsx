@@ -399,7 +399,7 @@ function CalendarView() {
                       className="text-[10px] px-1.5"
                       style={{ color: "var(--theme-text-muted)" }}
                     >
-                      +{dayEvents.length - 2} more
+                      {t('moreCount', { count: dayEvents.length - 2 })}
                     </div>
                   )}
                 </div>
