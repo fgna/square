@@ -2,7 +2,7 @@
  * Instance-wide capability switch. Omitting SQUARE_CAPABILITIES preserves the
  * complete legacy product. Explicit lists are allowlists, including an empty list.
  */
-export const CAPABILITIES = ['feed', 'messages', 'events', 'courses', 'journal', 'assessments', 'testimonials', 'recordings', 'gamification', 'learning-groups'] as const;
+export const CAPABILITIES = ['feed', 'messages', 'events', 'courses', 'journal', 'assessments', 'testimonials', 'recordings', 'gamification', 'learning-groups', 'clubs'] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
 const DEPENDENCIES: Partial<Record<Capability, Capability[]>> = {};
@@ -17,6 +17,8 @@ const ROUTES: Record<Capability, RegExp[]> = {
   testimonials: [/^\/api\/testimonials(?:\/|$)/, /^\/api\/admin\/testimonials(?:\/|$)/],
   gamification: [/^\/api\/gamification(?:\/|$)/],
   recordings: [/^\/api\/events\/(?:recordings(?:\/|$)|[^/]+\/recordings(?:\/|$))/],
+  // Clubs have no Core routes: plugins reach them through ctx.data.clubs, which checks the switch.
+  clubs: [],
 };
 
 export function parseCapabilities(value: string | undefined): ReadonlySet<Capability> {

@@ -35,6 +35,11 @@ actual browser and API flows before production rollout.
 
 `gamification` controls `/api/gamification/*`; disabled endpoints return 404. API and Web allowlists must match.
 
+`clubs` controls the child-safe plugin clubs (`ctx.data.clubs`, see
+[PLUGIN-CLUBS.md](PLUGIN-CLUBS.md)). It has no Core routes of its own: with it
+off, every club call from a plugin fails with 404, and clubs stay stored. Like
+`learning-groups`, it is not counted among the nine above.
+
 `recordings` controls recording-specific routes under `/api/events/recordings/*` and
 `/api/events/:id/recordings` independently of the `events` switch. Operators can
 retain event scheduling with recordings disabled. `testimonials` controls both the

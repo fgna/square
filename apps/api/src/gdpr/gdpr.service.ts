@@ -75,7 +75,7 @@ export class GdprService {
    * Deleting an account removes everything that was only ever the member's
    * own: journal, self-assessments, notes, goals, interests, bookmarks,
    * course progress, RSVPs, votes, notifications, follows, group memberships
-   * and invitations, sign-in links and consents. What they shared with others
+   * and invitations, plugin club memberships and join requests, sign-in links and consents. What they shared with others
    * — posts, comments, messages, success stories, proposals, reports — stays
    * so conversations remain readable, but the account behind it is
    * anonymised. Before this, only the name and e-mail were overwritten and the
@@ -105,6 +105,10 @@ export class GdprService {
       this.prisma.follow.deleteMany({ where: { OR: [{ followerId: userId }, { followingId: userId }] } }),
       this.prisma.learningGroupMember.deleteMany(mine),
       this.prisma.learningGroupInvite.deleteMany({ where: { OR: [{ userId }, { invitedById: userId }] } }),
+      // Plugin clubs: memberships and requests go; contributions stay with the club, unattributed.
+      this.prisma.pluginClubRequest.deleteMany(mine),
+      this.prisma.pluginClubMember.deleteMany(mine),
+      this.prisma.pluginClub.deleteMany({ where: { members: { none: {} } } }),
       this.prisma.oAuthAccount.deleteMany(mine),
       this.prisma.refreshToken.deleteMany(mine),
       this.prisma.cookieConsent.deleteMany(mine),
