@@ -355,6 +355,28 @@ describe.skipIf(process.env.PLUGIN_CLUBS_DISPOSABLE_DB !== '1')('plugin clubs on
     await http().post(`${pathA}/${team.id}/leave`).set('Authorization', as('kid1')).expect(201);
   });
 
+  it('deletes the last member’s account without deadlocking a record that member is writing', async () => {
+    const solo = (await http().post(pathA).set('Authorization', as('kid8')).send({ name: 'solo-club', ...fox('Solo') }).expect(201)).body as View;
+    let continueRecord!: () => void;
+    const gate = new Promise<void>((resolve) => { continueRecord = resolve; });
+    let clubShared!: () => void;
+    const shared = new Promise<void>((resolve) => { clubShared = resolve; });
+    // The record path, paused between its two locks: club (key share), then the membership (share).
+    const recording = prisma.$transaction(async (db) => {
+      await db.$queryRaw`SELECT "id" FROM "PluginClub" WHERE "id" = ${solo.id} FOR KEY SHARE`;
+      clubShared();
+      await gate;
+      return db.$queryRaw<Array<{ id: string }>>`SELECT "id" FROM "PluginClubMember" WHERE "id" = ${solo.me} FOR SHARE`;
+    }, { timeout: 30_000 });
+    await shared;
+    const deletion = new GdprService(prisma as unknown as PrismaService).deleteAccount(ids.kid8);
+    // Deletion must wait for the club before it touches the membership; then the record goes on.
+    try { await untilBlocked(); } finally { continueRecord(); }
+    await expect(recording).resolves.toHaveLength(1);
+    await expect(deletion).resolves.toEqual({ message: 'Account deleted successfully' });
+    expect(await prisma.pluginClub.count({ where: { id: solo.id } })).toBe(0);
+  });
+
   it('is off with the clubs capability', async () => {
     capabilities.delete('clubs');
     try {
