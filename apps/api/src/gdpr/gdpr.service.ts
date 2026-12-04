@@ -87,10 +87,11 @@ export class GdprService {
 
     const mine = { where: { userId } };
     await this.prisma.$transaction([
-      // Lock the member's plugin clubs first, in a fixed order: club before membership, as club
-      // changes and club records do. Otherwise deleting the last member's row and then the empty
-      // club could deadlock with a record that member is writing at the same moment.
-      this.prisma.$queryRaw`SELECT "id" FROM "PluginClub" WHERE "id" IN (SELECT "clubId" FROM "PluginClubMember" WHERE "userId" = ${userId}) ORDER BY "id" FOR UPDATE`,
+      // Lock every plugin club the member is in or has asked to join, first and in id order: club
+      // before membership or request, as club changes and club records do. Otherwise deleting the
+      // last member and then the empty club (which cascades to other children's requests) could
+      // deadlock with a record being written, or with another child's account deletion.
+      this.prisma.$queryRaw`SELECT "id" FROM "PluginClub" WHERE "id" IN (SELECT "clubId" FROM "PluginClubMember" WHERE "userId" = ${userId} UNION SELECT "clubId" FROM "PluginClubRequest" WHERE "userId" = ${userId}) ORDER BY "id" FOR UPDATE`,
       // Private to the member
       this.prisma.journalEntry.deleteMany(mine),
       this.prisma.assessment.deleteMany(mine), // answers cascade

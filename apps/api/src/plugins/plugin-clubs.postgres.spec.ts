@@ -377,6 +377,26 @@ describe.skipIf(process.env.PLUGIN_CLUBS_DISPOSABLE_DB !== '1')('plugin clubs on
     expect(await prisma.pluginClub.count({ where: { id: solo.id } })).toBe(0);
   });
 
+  it('deletes two children’s accounts at once when each has asked to join the other’s club', async () => {
+    const gdpr = new GdprService(prisma as unknown as PrismaService);
+    // Several rounds: without a common lock order, the two deletions meet in opposite order.
+    for (let round = 0; round < 8; round++) {
+      const pair: string[] = [];
+      for (const n of ['one', 'two']) {
+        const user = await prisma.user.create({ data: { name: 'Pair ' + n, email: randomUUID() + '@example.test', isActive: true } });
+        ids['pair-' + round + '-' + n] = user.id;
+        pair.push('pair-' + round + '-' + n);
+      }
+      const [a, b] = await Promise.all(pair.map(async (kid) =>
+        (await http().post(pathA).set('Authorization', as(kid)).send({ name: 'pair-club', ...fox('Pair') }).expect(201)).body as View));
+      await http().post(pathA + '/join').set('Authorization', as(pair[0])).send({ code: b.code, ...fox('Pair') }).expect(201);
+      await http().post(pathA + '/join').set('Authorization', as(pair[1])).send({ code: a.code, ...fox('Pair') }).expect(201);
+      const results = await Promise.allSettled(pair.map((kid) => gdpr.deleteAccount(ids[kid])));
+      expect(results.map((r) => r.status)).toEqual(['fulfilled', 'fulfilled']);
+      expect(await prisma.pluginClub.count({ where: { id: { in: [a.id, b.id] } } })).toBe(0);
+    }
+  });
+
   it('is off with the clubs capability', async () => {
     capabilities.delete('clubs');
     try {

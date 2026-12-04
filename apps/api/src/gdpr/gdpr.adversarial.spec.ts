@@ -194,7 +194,7 @@ describe('GdprService — adversarial', () => {
       // The member's clubs are locked first, before their membership rows go.
       const ops = prisma.$transaction.mock.calls[0][0] as unknown[];
       expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
-      expect(String(prisma.$queryRaw.mock.calls[0][0].join('?'))).toMatch(/FROM "PluginClub".*ORDER BY "id" FOR UPDATE/);
+      expect(String(prisma.$queryRaw.mock.calls[0][0].join('?'))).toMatch(/FROM "PluginClub".*"PluginClubMember".*UNION.*"PluginClubRequest".*ORDER BY "id" FOR UPDATE/);
       expect(ops.indexOf(prisma.$queryRaw.mock.results[0].value)).toBe(0);
       expect(prisma.user.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ isActive: false, calendarToken: null }) }),
