@@ -6,6 +6,11 @@ import apiClient, { setAccessToken, clearAccessToken } from '@/lib/api-client';
 import type { LoginResponse } from '@community/shared';
 import { afterSignIn, currentFrom, takeReturn } from '@/lib/home';
 
+export interface RegistrationPending {
+  verificationRequired: true;
+  message: string;
+}
+
 export function useAuth() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -29,13 +34,28 @@ export function useAuth() {
     // Rendered from the mutation's own error state on the auth pages.
     meta: { silent: true },
     mutationFn: async (credentials: { email: string; name: string; password: string; inviteToken?: string }) => {
-      const { data } = await apiClient.post<LoginResponse>('/auth/register', credentials);
+      const { data } = await apiClient.post<LoginResponse | RegistrationPending>('/auth/register', credentials);
+      return data;
+    },
+    onSuccess: (data) => {
+      // Verified registration (#152): the account exists once the emailed link is opened.
+      if ('verificationRequired' in data) return;
+      setAccessToken(data.accessToken);
+      setAuth(data.user);
+      router.push(afterSignIn(currentFrom()));
+    },
+  });
+
+  const verifyRegistrationMutation = useMutation({
+    meta: { silent: true },
+    mutationFn: async (token: string) => {
+      const { data } = await apiClient.post<LoginResponse>('/auth/register/verify', { token });
       return data;
     },
     onSuccess: (data) => {
       setAccessToken(data.accessToken);
       setAuth(data.user);
-      router.push(afterSignIn(currentFrom()));
+      router.push(afterSignIn(null));
     },
   });
 
@@ -73,6 +93,10 @@ export function useAuth() {
     register: registerMutation.mutateAsync,
     registerLoading: registerMutation.isPending,
     registerError: registerMutation.error,
+    registrationPending: registerMutation.data !== undefined && 'verificationRequired' in registerMutation.data,
+    verifyRegistration: verifyRegistrationMutation.mutateAsync,
+    verifyRegistrationLoading: verifyRegistrationMutation.isPending,
+    verifyRegistrationError: verifyRegistrationMutation.error,
     oauthLogin: oauthLoginMutation.mutateAsync,
     oauthLoginLoading: oauthLoginMutation.isPending,
     oauthLoginError: oauthLoginMutation.error,

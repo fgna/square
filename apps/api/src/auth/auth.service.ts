@@ -1,10 +1,11 @@
-import { Injectable, UnauthorizedException, ConflictException, BadRequestException, ForbiddenException, Inject, Logger } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ConflictException, BadRequestException, ForbiddenException, Inject, Logger, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { InvitesService } from '../invites/invites.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { REDIS_CLIENT } from '../redis/redis.module';
+import { INVALID_VERIFICATION_LINK, RegistrationVerificationService } from './registration-verification.service';
 import * as argon2 from 'argon2';
 import { v4 as uuidv4 } from 'uuid';
 import { createHash } from 'crypto';
@@ -21,6 +22,7 @@ export class AuthService {
     private jwtService: JwtService,
     private invitesService: InvitesService,
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
+    @Optional() private readonly verification?: RegistrationVerificationService,
   ) {}
 
   static computeFingerprint(userAgent: string, ip: string): string {
@@ -32,13 +34,41 @@ export class AuthService {
    * invitation; this applies to e-mail registration and to Google/LinkedIn.
    */
   async signupsAllowed(): Promise<boolean> {
-    const settings = await this.prisma.platformSettings.findUnique({
-      where: { id: 'default' },
-      select: { allowSignups: true },
-    });
-    return settings?.allowSignups ?? true;
+    return (await this.registrationPolicy()).allowSignups;
   }
 
+  /**
+   * "Require email verification" (#152) applies to sign-ups without an
+   * invitation; an invitation already proves the address.
+   */
+  private async registrationPolicy(): Promise<{ allowSignups: boolean; requireEmailVerification: boolean }> {
+    const settings = await this.prisma.platformSettings.findUnique({
+      where: { id: 'default' },
+      select: { allowSignups: true, requireEmailVerification: true },
+    });
+    return {
+      allowSignups: settings?.allowSignups ?? true,
+      requireEmailVerification: settings?.requireEmailVerification ?? false,
+    };
+  }
+
+  /**
+   * Entry point for POST /auth/register. With "Require email verification" on,
+   * a sign-up without an invitation only sends a verification link; otherwise
+   * (and for every invitation) the account is created at once, as before.
+   */
+  async signUp(dto: RegisterDto, fingerprint?: string) {
+    if (!dto.inviteToken) {
+      const policy = await this.registrationPolicy();
+      if (policy.allowSignups && policy.requireEmailVerification) {
+        if (!this.verification) throw new ServiceUnavailableException('Registration is temporarily unavailable');
+        return this.verification.start(dto.email, dto.name, dto.password);
+      }
+    }
+    return this.register(dto, fingerprint);
+  }
+
+  /** Creates the account immediately. Public sign-ups go through signUp(). */
   async register(dto: RegisterDto, fingerprint?: string) {
     const email = dto.email.toLowerCase().trim();
 
@@ -91,6 +121,29 @@ export class AuthService {
       user,
       ...tokens,
     };
+  }
+
+  /** Second step of verified registration: the emailed link creates the account and signs in. */
+  async verifyRegistration(token: string, fingerprint?: string) {
+    if (!this.verification) throw new ServiceUnavailableException('Registration is temporarily unavailable');
+    const pending = await this.verification.consume(token);
+    // Sign-ups may have been closed since the email was sent.
+    if (!(await this.registrationPolicy()).allowSignups) {
+      throw new ForbiddenException('Registration is by invitation only');
+    }
+    let user;
+    try {
+      user = await this.prisma.user.create({
+        data: { email: pending.email, name: pending.name, passwordHash: pending.passwordHash },
+        select: { id: true, email: true, name: true, role: true, avatarUrl: true, membershipTier: true, createdAt: true },
+      });
+    } catch (error) {
+      // The address was registered in the meantime (another link, invite or OAuth).
+      if ((error as { code?: string }).code === 'P2002') throw new BadRequestException(INVALID_VERIFICATION_LINK);
+      throw error;
+    }
+    const tokens = await this.generateTokens(user.id, user.email, user.role, fingerprint);
+    return { user, ...tokens };
   }
 
   async login(dto: LoginDto, fingerprint?: string) {

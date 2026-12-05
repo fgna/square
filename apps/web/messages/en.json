@@ -345,7 +345,13 @@
     "resetDone": "Password changed. You can sign in now.",
     "resetInvalid": "The link is invalid or has expired.",
     "resetError": "Please try again later.",
-    "backToLogin": "Back to sign in"
+    "backToLogin": "Back to sign in",
+    "verifyEmailSentTitle": "Almost done",
+    "verifyEmailSent": "We sent you an email. Open the link in it to create your account. If nothing arrives, check your spam folder.",
+    "verifyEmailTitle": "Confirm your email address",
+    "verifyEmailButton": "Create account",
+    "verifyEmailInvalid": "The link is invalid or has expired. Please sign up again.",
+    "verifyEmailError": "Please try again later."
   },
   "bookmarks": {
     "title": "Saved Posts",
@@ -1367,6 +1373,8 @@
     "accessDescription": "Control who can join the platform.",
     "publicSignup": "Allow public sign-ups",
     "publicSignupDescription": "New members can register without an invitation.",
+    "requireEmailVerification": "Require email verification",
+    "requireEmailVerificationDescription": "People who sign up without an invitation confirm their email address first; the account is created only then. Requires email delivery.",
     "joinUrl": "Page for visitors without an invitation",
     "joinUrlHint": "While sign-ups need an invitation, \"Join\" and \"Register\" on the start page lead here, e.g. to your sales or information page. Leave empty to show the invitation notice.",
     "save": "Save changes",

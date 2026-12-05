@@ -10,6 +10,7 @@ import { RegisterDto } from './dto/register.dto';
 import { OAuthCallbackDto } from './dto/oauth-callback.dto';
 import { RequestPasswordResetDto, ResetPasswordDto } from './dto/password-recovery.dto';
 import { PasswordRecoveryService } from './password-recovery.service';
+import { VerifyRegistrationDto } from './dto/verify-registration.dto';
 import { IS_PUBLIC_KEY } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 
@@ -61,7 +62,28 @@ export class AuthController {
     @Body() dto: RegisterDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.register(dto, this.getFingerprint(req));
+    const result = await this.authService.signUp(dto, this.getFingerprint(req));
+    if ('verificationRequired' in result) {
+      // Verified registration (#152): nothing is signed in until the emailed link is opened.
+      res.status(HttpStatus.ACCEPTED);
+      return result;
+    }
+    this.setRefreshCookie(res, result.refreshToken);
+    const { refreshToken: _, ...body } = result;
+    return body;
+  }
+
+  @Post('register/verify')
+  @SetMetadata(IS_PUBLIC_KEY, true)
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ auth: { limit: 10, ttl: 900_000 } })
+  @ApiOperation({ summary: 'Finish a verified registration with the emailed single-use token' })
+  async verifyRegistration(
+    @Request() req: any,
+    @Body() dto: VerifyRegistrationDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.verifyRegistration(dto.token, this.getFingerprint(req));
     this.setRefreshCookie(res, result.refreshToken);
     const { refreshToken: _, ...body } = result;
     return body;
