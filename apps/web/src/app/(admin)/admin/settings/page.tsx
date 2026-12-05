@@ -173,6 +173,19 @@ export default function PlatformSettingsPage() {
               onCheckedChange={v => set('allowSignups', v)}
             />
           </div>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium" style={{ color: 'var(--theme-text)' }}>{t('requireEmailVerification')}</p>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--theme-text-muted)' }}>
+                {t('requireEmailVerificationDescription')}
+              </p>
+            </div>
+            <Switch
+              checked={form.requireEmailVerification ?? false}
+              onCheckedChange={v => set('requireEmailVerification', v)}
+              disabled={form.allowSignups === false}
+            />
+          </div>
           <div className="space-y-1.5">
             <Label htmlFor="joinUrl">{t('joinUrl')}</Label>
             <Input

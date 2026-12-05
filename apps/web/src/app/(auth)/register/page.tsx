@@ -22,7 +22,7 @@ interface RegisterFormData {
 }
 
 function RegisterForm() {
-  const { register: registerUser, registerLoading, registerError } = useAuth();
+  const { register: registerUser, registerLoading, registerError, registrationPending } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const searchParams = useSearchParams();
   const inviteToken = searchParams.get('invite') ?? undefined;
@@ -51,6 +51,24 @@ function RegisterForm() {
       // error handled by mutation state
     }
   };
+
+  if (registrationPending) {
+    return (
+      <div className="glass rounded-2xl p-8" style={{ border: '1px solid var(--theme-border)' }}>
+        <h2 className="text-xl font-semibold mb-2" style={{ color: 'var(--theme-text)' }}>
+          {t('verifyEmailSentTitle')}
+        </h2>
+        <p role="status" className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>
+          {t('verifyEmailSent')}
+        </p>
+        <p className="mt-4 text-center text-sm">
+          <Link href={loginHref} className="font-medium hover:underline" style={{ color: 'var(--theme-primary)' }}>
+            {t('backToLogin')}
+          </Link>
+        </p>
+      </div>
+    );
+  }
 
   if (!inviteToken && branding?.allowSignups === false) {
     return (

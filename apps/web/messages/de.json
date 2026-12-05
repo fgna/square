@@ -345,7 +345,13 @@
     "resetDone": "Passwort geändert. Du kannst dich jetzt anmelden.",
     "resetInvalid": "Der Link ist ungültig oder abgelaufen.",
     "resetError": "Bitte versuche es später erneut.",
-    "backToLogin": "Zur Anmeldung"
+    "backToLogin": "Zur Anmeldung",
+    "verifyEmailSentTitle": "Fast geschafft",
+    "verifyEmailSent": "Wir haben dir eine E-Mail geschickt. Öffne den Link darin, um dein Konto anzulegen. Falls nichts ankommt, prüfe den Spam-Ordner.",
+    "verifyEmailTitle": "E-Mail-Adresse bestätigen",
+    "verifyEmailButton": "Konto anlegen",
+    "verifyEmailInvalid": "Der Link ist ungültig oder abgelaufen. Bitte registriere dich erneut.",
+    "verifyEmailError": "Bitte versuche es später erneut."
   },
   "bookmarks": {
     "title": "Gespeicherte Beiträge",
@@ -1367,6 +1373,8 @@
     "accessDescription": "Festlegen, wer der Plattform beitreten kann.",
     "publicSignup": "Öffentliche Registrierung erlauben",
     "publicSignupDescription": "Neue Mitglieder können sich ohne Einladung registrieren.",
+    "requireEmailVerification": "E-Mail-Bestätigung verlangen",
+    "requireEmailVerificationDescription": "Wer sich ohne Einladung registriert, bestätigt zuerst die E-Mail-Adresse. Erst dann entsteht das Konto. Benötigt E-Mail-Versand.",
     "joinUrl": "Seite für Interessierte",
     "joinUrlHint": "Solange Registrierung nur mit Einladung möglich ist, führen „Beitreten“ und „Registrieren“ auf der Startseite hierhin, z. B. auf deine Verkaufs- oder Infoseite. Leer lassen, um den Einladungshinweis zu zeigen.",
     "save": "Änderungen speichern",

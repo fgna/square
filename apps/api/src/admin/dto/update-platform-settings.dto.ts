@@ -44,6 +44,11 @@ export class UpdatePlatformSettingsDto {
   @IsBoolean()
   allowSignups?: boolean;
 
+  @ApiPropertyOptional({ description: 'Sign-ups without an invitation confirm their email before the account is created' })
+  @IsOptional()
+  @IsBoolean()
+  requireEmailVerification?: boolean;
+
   @ApiPropertyOptional({ enum: ['REQUIRED', 'OPTIONAL', 'DISABLED'] })
   @IsOptional()
   @IsIn(['REQUIRED', 'OPTIONAL', 'DISABLED'])
