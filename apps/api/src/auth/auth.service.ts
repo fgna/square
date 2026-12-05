@@ -199,24 +199,30 @@ export class AuthService {
     }
 
     // Re-read after the competing transaction commits. Never mint a second
-    // successor for a consumed token.
-    const consumed = await this.prisma.refreshToken.findUnique({ where: { token: oldRefreshToken } });
-    if (!consumed?.replacedBy || !consumed.rotatedAt ||
-        Date.now() - consumed.rotatedAt.getTime() > this.REFRESH_GRACE_MS ||
-        consumed.rotatedAt.getTime() > Date.now()) {
-      throw new UnauthorizedException('Refresh token already used or revoked');
-    }
-    const successor = await this.prisma.refreshToken.findUnique({ where: { token: consumed.replacedBy } });
-    if (!successor || successor.userId !== userId || successor.expiresAt <= new Date()) {
-      throw new UnauthorizedException('Refresh token successor revoked');
-    }
-    return {
-      accessToken: this.jwtService.sign({ sub: userId, email, role }, {
-        expiresIn: process.env.JWT_EXPIRES_IN || '15m',
-        secret: process.env.JWT_SECRET,
-      }),
-      refreshToken: consumed.replacedBy,
-    };
+    // successor for a consumed token. The retry signs an access token, so it takes
+    // the same user-row lock as rotation and password reset (#156): a reset that
+    // committed first has deleted the successor; one that waits stamps
+    // passwordChangedAt after this token was signed, so JwtStrategy rejects it.
+    return this.prisma.$transaction(async (db) => {
+      await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      const consumed = await db.refreshToken.findUnique({ where: { token: oldRefreshToken } });
+      if (!consumed?.replacedBy || !consumed.rotatedAt ||
+          Date.now() - consumed.rotatedAt.getTime() > this.REFRESH_GRACE_MS ||
+          consumed.rotatedAt.getTime() > Date.now()) {
+        throw new UnauthorizedException('Refresh token already used or revoked');
+      }
+      const successor = await db.refreshToken.findUnique({ where: { token: consumed.replacedBy } });
+      if (!successor || successor.userId !== userId || successor.expiresAt <= new Date()) {
+        throw new UnauthorizedException('Refresh token successor revoked');
+      }
+      return {
+        accessToken: this.jwtService.sign({ sub: userId, email, role }, {
+          expiresIn: process.env.JWT_EXPIRES_IN || '15m',
+          secret: process.env.JWT_SECRET,
+        }),
+        refreshToken: consumed.replacedBy,
+      };
+    });
   }
 
   async logout(refreshToken: string) {

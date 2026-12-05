@@ -30,7 +30,8 @@ required for the one-time tokens and the per-address request lock.
   password is written with a compare-and-set on the previous hash, so of two
   links used at the same moment only one succeeds.
 - A sign-in locks the member's row while it re-checks the password hash and
-  stores its refresh token. Refresh-token rotation takes the same lock first. A sign-in with the old password that overlaps a
+  stores its refresh token. Refresh-token rotation, and a retried refresh within
+  the rotation grace period, take the same lock first. A sign-in with the old password that overlaps a
   reset therefore either finishes first, and the reset deletes its token, or
   it sees the new hash and is refused.
 - `POST /api/auth/password-reset/confirm` `{ token, password }` (8–128

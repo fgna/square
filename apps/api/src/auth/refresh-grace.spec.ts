@@ -47,6 +47,26 @@ describe('refresh rotation retry grace (#111)', () => {
     expect(($queryRaw.mock.calls[0] as unknown[]).slice(1)).toEqual(['u1']);
   });
 
+  it('signs a retry access token only under the user-row lock (#156)', async () => {
+    const { service, order, refreshToken } = harness();
+    await service.refresh('u1', 'u@example.com', 'MEMBER', 'old', 'fp');
+    order.length = 0;
+    const find = refreshToken.findUnique;
+    refreshToken.findUnique = vi.fn(async (args: any) => { order.push('read'); return find(args); });
+    const retry = await service.refresh('u1', 'u@example.com', 'MEMBER', 'old', 'fp');
+    expect(retry.accessToken).toBe('retried-access');
+    // The first read only routes to the retry path; the grace checks and signing run under the lock.
+    expect(order).toEqual(['read', 'lock-user', 'read', 'read']);
+  });
+
+  it('rejects a retry when a password reset deleted the successor while it waited for the lock', async () => {
+    const { service, records, $queryRaw } = harness();
+    await service.refresh('u1', 'u@example.com', 'MEMBER', 'old', 'fp');
+    // The reset holds the lock, deletes the tokens and commits before the retry gets it.
+    $queryRaw.mockImplementationOnce(async () => { records.delete('next'); return []; });
+    await expect(service.refresh('u1', 'u@example.com', 'MEMBER', 'old', 'fp')).rejects.toThrow(UnauthorizedException);
+  });
+
   it('returns the same successor after the first response was lost', async () => {
     const { service, records, old } = harness();
     const first = await service.refresh('u1', 'u@example.com', 'MEMBER', 'old', 'fp');
