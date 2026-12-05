@@ -165,6 +165,17 @@ describe('FamilyService (#113)', () => {
     await expect(service.startFamilyDevice('g1', 'x')).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it('starting family mode ends adult access tokens still held by other tabs (#113 review)', async () => {
+    const before = Date.now();
+    await service.startFamilyDevice('g1', 'Parent-pass-1');
+    expect(prisma.profileDevice.create).toHaveBeenCalled();
+    const stamp = prisma.user.update.mock.calls[0][0];
+    expect(stamp.where).toEqual({ id: 'g1' });
+    expect(stamp.data.accessTokensNotBefore.getTime()).toBeGreaterThanOrEqual(before);
+    // Device and stamp are written together.
+    expect(prisma.$transaction).toHaveBeenCalled();
+  });
+
   it('picks only a profile of this family and makes earlier tokens stale', async () => {
     await expect(service.select(token, 'x1')).rejects.toBeInstanceOf(NotFoundException);
     const { accessToken } = await service.select(token, 'c1');

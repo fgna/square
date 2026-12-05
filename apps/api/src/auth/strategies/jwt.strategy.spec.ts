@@ -39,3 +39,20 @@ describe('JwtStrategy password-change invalidation (#88)', () => {
     expect(issuedAfter(changedSec + 1, changedAt)).toBe(true);
   });
 });
+
+describe('JwtStrategy family-mode invalidation (#113)', () => {
+  const startedAt = new Date('2026-12-05T12:00:00.500Z');
+  const startedSec = Math.floor(startedAt.getTime() / 1000);
+
+  it('rejects adult access tokens issued before a device entered family mode', async () => {
+    const strategy = strategyFor({ ...baseUser, passwordChangedAt: null, accessTokensNotBefore: startedAt });
+    await expect(strategy.validate({ sub: 'u1', email: 'a', role: 'MEMBER', iat: startedSec - 60 })).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(strategy.validate({ sub: 'u1', email: 'a', role: 'MEMBER', iat: startedSec })).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('accepts adult tokens refreshed afterwards and never leaks the stamp', async () => {
+    const strategy = strategyFor({ ...baseUser, passwordChangedAt: null, accessTokensNotBefore: startedAt });
+    const user = await strategy.validate({ sub: 'u1', email: 'a', role: 'MEMBER', iat: startedSec + 1 });
+    expect(user).toEqual({ ...baseUser, profile: { managed: false } });
+  });
+});

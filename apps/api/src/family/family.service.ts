@@ -112,7 +112,12 @@ export class FamilyService {
     const active = await this.prisma.user.count({ where: { guardianId, accountType: 'MANAGED_PROFILE', isActive: true } });
     if (!active) throw new BadRequestException('Create a profile first');
     const token = randomBytes(32).toString('base64url');
-    const device = await this.prisma.profileDevice.create({ data: { guardianId, tokenHash: hashToken(token) }, select: { id: true } });
+    // Adult access tokens still held by other tabs of this browser would bypass
+    // the parent unlock, so every adult access token issued so far ends here.
+    const [device] = await this.prisma.$transaction([
+      this.prisma.profileDevice.create({ data: { guardianId, tokenHash: hashToken(token) }, select: { id: true } }),
+      this.prisma.user.update({ where: { id: guardianId }, data: { accessTokensNotBefore: new Date() }, select: { id: true } }),
+    ]);
     return { token, deviceId: device.id };
   }
 

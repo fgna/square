@@ -5,6 +5,8 @@ CREATE TYPE "AccountType" AS ENUM ('MEMBER', 'MANAGED_PROFILE');
 ALTER TABLE "User" ALTER COLUMN "email" DROP NOT NULL;
 ALTER TABLE "User" ADD COLUMN "accountType" "AccountType" NOT NULL DEFAULT 'MEMBER';
 ALTER TABLE "User" ADD COLUMN "guardianId" TEXT;
+-- Entering family mode ends adult access tokens still held by other tabs.
+ALTER TABLE "User" ADD COLUMN "accessTokensNotBefore" TIMESTAMP(3);
 ALTER TABLE "User" ADD CONSTRAINT "User_guardianId_fkey" FOREIGN KEY ("guardianId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 CREATE INDEX "User_guardianId_idx" ON "User"("guardianId");
 -- A profile always has a guardian and never an email; a member never has a guardian.

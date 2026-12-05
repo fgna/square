@@ -20,6 +20,8 @@ model User {
   passwordHash  String?
   /// Set by password recovery (#88); access tokens issued before it are rejected.
   passwordChangedAt DateTime?
+  // #113: adult access tokens issued before this are refused (set when a device enters family mode).
+  accessTokensNotBefore DateTime?
   name          String
   bio           String?
   avatarUrl     String?

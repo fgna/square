@@ -44,7 +44,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     }
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true, name: true, role: true, isActive: true, avatarUrl: true, membershipTier: true, passwordChangedAt: true, accountType: true },
+      select: { id: true, email: true, name: true, role: true, isActive: true, avatarUrl: true, membershipTier: true, passwordChangedAt: true, accessTokensNotBefore: true, accountType: true },
     });
 
     if (!user || !user.isActive) {
@@ -53,8 +53,13 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     // A managed profile acts only through a child access token (#113).
     if (user.accountType === 'MANAGED_PROFILE') throw new UnauthorizedException('Invalid token');
 
-    const { passwordChangedAt, accountType: _accountType, ...current } = user;
+    const { passwordChangedAt, accessTokensNotBefore, accountType: _accountType, ...current } = user;
     if (passwordChangedAt && !issuedAfter(payload.iat, passwordChangedAt)) {
+      throw new UnauthorizedException('Session invalidated');
+    }
+    // #113: a device entered family mode. Adult tabs that still hold an access
+    // token must stop now; other devices get a new one from their refresh cookie.
+    if (accessTokensNotBefore && !issuedAfter(payload.iat, accessTokensNotBefore)) {
       throw new UnauthorizedException('Session invalidated');
     }
 
