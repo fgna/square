@@ -2,9 +2,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import type { PaginatedCourses, CourseWithProgress } from '@community/shared';
 
-export function useCourses(page = 1, limit = 20) {
+export function useCourses(page = 1, limit = 20, enabled = true) {
   return useQuery({
     queryKey: ['courses', page, limit],
+    enabled,
     queryFn: async () => {
       const { data } = await apiClient.get<PaginatedCourses>('/courses', {
         params: { page, limit },
