@@ -179,6 +179,10 @@ export class AuthService {
     // recorded in the same transaction, so interrupted responses can be retried.
     if (!old.replacedBy) {
       const rotated = await this.prisma.$transaction(async (db) => {
+        // Same user-row lock as sign-in and password reset (#156): a reset either
+        // waits for this rotation and then deletes its successor, or commits first
+        // so the old token is already gone and nothing is rotated.
+        await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
         const claimed = await db.refreshToken.updateMany({
           where: { token: oldRefreshToken, replacedBy: null },
           data: { rotatedAt: new Date() },
