@@ -139,6 +139,14 @@ describe('PasswordRecoveryService', () => {
     expect(prisma.user.updateMany).toHaveBeenCalledOnce();
   });
 
+  it('enforces the registration password rule without using up the link', async () => {
+    await service.request('known@example.org');
+    const token = (email.send.mock.calls[0][0].html as string).match(/token=([a-f0-9]{64})/)?.[1];
+    await expect(service.reset(token!, 'aaaaaaaa')).rejects.toThrow('Password does not meet the requirements');
+    expect(prisma.user.updateMany).not.toHaveBeenCalled();
+    await expect(service.reset(token!, 'A-new-password-123')).resolves.toHaveProperty('message');
+  });
+
   it('lets only one of two concurrent links win', async () => {
     await service.request('known@example.org');
     const token = (email.send.mock.calls[0][0].html as string).match(/token=([a-f0-9]{64})/)?.[1];
