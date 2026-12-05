@@ -157,7 +157,7 @@ here adds messaging.
 | Step | Endpoint | Who | Effect |
 | --- | --- | --- | --- |
 | Create profile | `POST /api/family/profiles` | adult, re-entered password | Creates a child `User`. Display name (1–30 chars) and an avatar chosen from built-in images. Nothing else is collected. |
-| Start family mode | `POST /api/family/devices` | adult, re-entered password | Creates a `ProfileDevice`, revokes this device's adult refresh token and sets the family refresh cookie. |
+| Start family mode | `POST /api/family/devices` | adult, re-entered password | Creates a `ProfileDevice`, revokes this device's adult refresh token and sets the family refresh cookie. In the same transaction it sets `User.accessTokensNotBefore = now()`, and `JwtStrategy` refuses adult access tokens issued before it, so another tab that still holds an adult access token cannot bypass the parent unlock. The guardian's other devices get a new access token from their own refresh cookie; the family device cannot, as its refresh token is revoked. |
 | Pick profile | `POST /api/family/devices/current/select` `{ profileId }` | family device | The server checks `profileId` belongs to the guardian, increments `version` and returns a child access token. |
 | Back to picker | `POST /api/family/devices/current/picker` | child or family device | Increments `version`, sets `activeId = null`. |
 | Parent unlock | `POST /api/family/devices/current/unlock` | family device + adult account password (D2) | Rate limited per device and per guardian (5 per 15 min, then a 15-minute lock). Revokes the device and returns a normal adult session. |
@@ -184,8 +184,11 @@ A child picks any sibling from the picker without the parent (D5).
   built with the same per-user export code. A child cannot export anything.
 - **Deletion.** Deleting a profile deletes the child `User`, and existing
   cascades remove its member-scoped data. Deleting the adult account deletes
-  their profiles (`onDelete: Cascade` on `guardianId`); the UI says so
-  beforehand.
+  their profiles and family devices. `GdprService.deleteAccount()` anonymizes
+  the adult row instead of deleting it, so `onDelete: Cascade` on `guardianId`
+  never fires there: the deletion flow deletes the guardian's profiles and
+  devices explicitly, in the same transaction, and a test covers that flow.
+  The cascade only covers a hard delete of the row. The UI says so beforehand.
 - No conversion of a profile into an independent account in the first slice.
 
 ### 7. Plugin contract
