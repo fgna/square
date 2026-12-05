@@ -1,8 +1,8 @@
 # Design: managed child profiles and safe switching (Square #113)
 
-Status: **proposal for owner approval.** Nothing here is implemented yet.
-Implementation starts only after the decisions in [Open decisions](#open-decisions)
-are made.
+Status: **approved.** The owner accepted the recommendation for every decision
+on 2026-12-05 (see [Decisions](#decisions)). Implementation follows in a separate
+PR.
 
 Related work:
 - #88 password recovery (`passwordChangedAt`).
@@ -83,9 +83,9 @@ model ProfileDevice {           // one per shared device in "family mode"
 Existing independent accounts are never attached or migrated (out of scope by
 the issue).
 
-**Email.** A profile must not need an email address. See decision D1. The
-recommendation is to make `User.email` nullable and keep it unique for
-non-null values, so a profile has no email address and can never be mailed.
+**Email.** A profile must not need an email address (D1). `User.email` becomes
+nullable and stays unique for non-null values, so a profile has no email
+address and can never be mailed.
 
 ### 2. Acting context is minted by the server, never chosen by the client
 
@@ -160,7 +160,7 @@ here adds messaging.
 | Start family mode | `POST /api/family/devices` | adult, re-entered password | Creates a `ProfileDevice`, revokes this device's adult refresh token and sets the family refresh cookie. |
 | Pick profile | `POST /api/family/devices/current/select` `{ profileId }` | family device | The server checks `profileId` belongs to the guardian, increments `version` and returns a child access token. |
 | Back to picker | `POST /api/family/devices/current/picker` | child or family device | Increments `version`, sets `activeId = null`. |
-| Parent unlock | `POST /api/family/devices/current/unlock` | family device + adult password (or PIN, D2) | Rate limited per device and per guardian (5 per 15 min, then a 15-minute lock). Revokes the device and returns a normal adult session. |
+| Parent unlock | `POST /api/family/devices/current/unlock` | family device + adult account password (D2) | Rate limited per device and per guardian (5 per 15 min, then a 15-minute lock). Revokes the device and returns a normal adult session. |
 | Remove a device | `DELETE /api/family/devices/:id` | adult | Revokes that device everywhere it is open. |
 | Deactivate / delete profile | `PATCH` / `DELETE /api/family/profiles/:id` | adult, re-entered password | Deactivation rejects further requests at once. Deletion removes the child user, and its data cascades. |
 
@@ -172,9 +172,11 @@ The web client:
 Plugins that keep browser storage must key it by `CurrentUser().id`. The SDK
 documents this.
 
-Lifetimes (D3): child access tokens last 15 minutes, as today. A family device
-stays valid for 30 days of inactivity, sliding, and can be revoked by the adult
-from any device.
+Lifetimes and limits (D3): child access tokens last 15 minutes, as today. A
+family device stays valid for 30 days of inactivity, sliding, and can be revoked
+by the adult from any device. An adult can have at most 6 profiles.
+
+A child picks any sibling from the picker without the parent (D5).
 
 ### 6. Data, export and deletion
 
@@ -200,7 +202,9 @@ from any device.
 
 ## Enabling
 
-The feature is off unless the instance enables it (D4). With it off:
+The feature is off unless the instance enables it (D4) with the capability
+`managed-profiles`. That capability is not part of "unset = all capabilities",
+so it needs an explicit opt-in. With it off:
 
 - no family endpoints exist (404);
 - the new columns stay at their defaults;
@@ -243,12 +247,14 @@ Multiple guardians, school rosters, subscriptions, learning reports, converting
 profiles to accounts, migrating existing child accounts, messaging, deployment
 and production data migration.
 
-## Open decisions
+## Decisions
 
-| # | Question | Recommendation |
+Accepted by the owner on 2026-12-05.
+
+| # | Question | Decision |
 | --- | --- | --- |
-| D1 | How does a profile exist without an email? | Make `User.email` nullable (unique when set). A placeholder such as `…@managed.invalid` is the alternative: smaller diff, but every mail job and every email-based lookup must then exclude it. |
-| D2 | Parent unlock: account password or a separate parent PIN? | Account password first: nothing new to store or recover. A 4–6 digit PIN (argon2, same limits) can follow. |
+| D1 | How does a profile exist without an email? | `User.email` becomes nullable, unique when set. No placeholder addresses. |
+| D2 | Parent unlock: account password or a separate parent PIN? | The adult's account password. No PIN in the first slice. |
 | D3 | Lifetimes and limits | 30-day sliding family device, 15-minute access tokens, at most 6 profiles per adult. |
-| D4 | How is the feature enabled? | A capability `managed-profiles` that is **excluded** from "unset = all capabilities", so it needs explicit opt-in. An admin setting is the alternative. |
-| D5 | Can a child switch to a sibling without the parent? | Yes, through the picker (the issue asks for sibling switching). Instances that want a lock between siblings can add a per-profile PIN later. |
+| D4 | How is the feature enabled? | Capability `managed-profiles`, excluded from "unset = all capabilities", so explicit opt-in. |
+| D5 | Can a child switch to a sibling without the parent? | Yes, through the picker. A per-profile PIN may follow later. |
