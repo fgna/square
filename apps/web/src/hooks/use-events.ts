@@ -12,9 +12,10 @@ export interface EventListFilter {
   mine?: boolean;
 }
 
-export function useEvents(page = 1, limit = 20, filter: EventListFilter = {}) {
+export function useEvents(page = 1, limit = 20, filter: EventListFilter = {}, enabled = true) {
   return useQuery({
     queryKey: ['events', page, limit, filter],
+    enabled,
     queryFn: async () => {
       const { data } = await apiClient.get<PaginatedEvents>('/events', {
         params: { page, limit, ...filter },
