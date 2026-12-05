@@ -25,6 +25,10 @@ required for the one-time tokens and the per-address request lock.
 - The email links to `/reset-password?token=…`. Tokens are 32 random bytes, kept
   in Redis only as a SHA-256 hash, valid for 20 minutes, and consumed atomically
   (`GETDEL`), so a link works once. A failed delivery deletes the token.
+- Each token is bound to the password at issue time. Any later password change
+  (another reset, or in the profile settings) voids all older links. The new
+  password is written with a compare-and-set on the previous hash, so of two
+  links used at the same moment only one succeeds.
 - `POST /api/auth/password-reset/confirm` `{ token, password }` (8–128
   characters, 10 requests per 15 minutes per IP) sets the new password, deletes
   every refresh token of the member and records `passwordChangedAt`.

@@ -11,6 +11,7 @@ const REQUEST_LOCK_SECONDS = 60;
 const CONFIRMATION = { message: 'If an eligible account exists, a password reset email will be sent.' };
 const INVALID_LINK = 'Invalid or expired reset link';
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+const passwordFingerprint = (passwordHash: string) => hashToken('password:' + passwordHash);
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /**
@@ -54,7 +55,8 @@ export class PasswordRecoveryService {
       if (!user?.isActive || !user.passwordHash) return CONFIRMATION;
       const token = randomBytes(32).toString('hex');
       const tokenKey = 'password-reset:token:' + hashToken(token);
-      await this.redis.set(tokenKey, user.id, 'EX', TTL_SECONDS);
+      // Bound to the password at issue time: any later password change voids the link.
+      await this.redis.set(tokenKey, user.id + ':' + passwordFingerprint(user.passwordHash), 'EX', TTL_SECONDS);
       const link = new URL('/reset-password', baseUrl);
       link.searchParams.set('token', token);
       const href = escapeHtml(link.toString());
@@ -83,22 +85,34 @@ export class PasswordRecoveryService {
     if (!/^[a-f0-9]{64}$/.test(token)) throw new BadRequestException(INVALID_LINK);
     if (password.length < 8 || password.length > 128) throw new BadRequestException('Invalid password length');
     // GETDEL is atomic: at most one request can consume a token.
-    let userId: string | null;
+    let entry: string | null;
     try {
-      userId = await this.redis.call('GETDEL', 'password-reset:token:' + hashToken(token)) as string | null;
+      entry = await this.redis.call('GETDEL', 'password-reset:token:' + hashToken(token)) as string | null;
     } catch {
       throw new ServiceUnavailableException('Password reset temporarily unavailable');
     }
-    if (!userId) throw new BadRequestException(INVALID_LINK);
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { isActive: true } });
-    if (!user?.isActive) throw new BadRequestException(INVALID_LINK);
+    const [userId, fingerprint] = entry?.split(':') ?? [];
+    if (!userId || !fingerprint) throw new BadRequestException(INVALID_LINK);
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { isActive: true, passwordHash: true } });
+    // A password change since the link was issued (another reset, or in settings) voids it.
+    if (!user?.isActive || !user.passwordHash || passwordFingerprint(user.passwordHash) !== fingerprint) {
+      throw new BadRequestException(INVALID_LINK);
+    }
+    const previousHash = user.passwordHash;
     const passwordHash = await argon2.hash(password);
+    // Compare-and-set on the old hash: of two links used at once, only one wins.
     // passwordChangedAt rejects access tokens issued before this reset (see JwtStrategy);
     // deleting refresh tokens ends every signed-in session.
-    await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id: userId }, data: { passwordHash, passwordChangedAt: new Date() } }),
-      this.prisma.refreshToken.deleteMany({ where: { userId } }),
-    ]);
+    const changed = await this.prisma.$transaction(async (db) => {
+      const updated = await db.user.updateMany({
+        where: { id: userId, isActive: true, passwordHash: previousHash },
+        data: { passwordHash, passwordChangedAt: new Date() },
+      });
+      if (updated.count !== 1) return false;
+      await db.refreshToken.deleteMany({ where: { userId } });
+      return true;
+    });
+    if (!changed) throw new BadRequestException(INVALID_LINK);
     return { message: 'Password updated. Please sign in again.' };
   }
 }
