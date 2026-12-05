@@ -1,0 +1,6 @@
+{
+  "title": "Verified public registration",
+  "category": "new",
+  "description": "Administrators can require new members who sign up without an invitation to confirm their email address before the account is created.",
+  "pr": 157
+}
