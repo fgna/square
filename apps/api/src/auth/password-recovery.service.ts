@@ -107,9 +107,14 @@ export class PasswordRecoveryService {
     // passwordChangedAt rejects access tokens issued before this reset (see JwtStrategy);
     // deleting refresh tokens ends every signed-in session.
     const changed = await this.prisma.$transaction(async (db) => {
+      // Take the user-row lock that sign-in and refresh rotation hold while they issue
+      // tokens, and only then read the clock: a token issued by a transaction that held
+      // the lock before us is signed no later than this timestamp, so JwtStrategy rejects it.
+      await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      const changedAt = new Date();
       const updated = await db.user.updateMany({
         where: { id: userId, isActive: true, passwordHash: previousHash },
-        data: { passwordHash, passwordChangedAt: new Date() },
+        data: { passwordHash, passwordChangedAt: changedAt },
       });
       if (updated.count !== 1) return false;
       await db.refreshToken.deleteMany({ where: { userId } });
