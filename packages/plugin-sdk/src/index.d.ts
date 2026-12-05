@@ -51,4 +51,9 @@ export interface PluginManifest {
   /** Supported Core versions, e.g. "^1.0.0". The build stops when it does not match. */
   core: string;
   nav?: PluginNavEntry[];
+  /**
+   * Managed child profiles (#113): true makes the plugin's routes and navigation
+   * available to a child profile. Without it a child gets 403 and no entries.
+   */
+  childProfiles?: boolean;
 }

@@ -31,6 +31,8 @@ export class SearchService {
       this.prisma.user.findMany({
         where: {
           isActive: true,
+          // #113: managed child profiles are never found by search.
+          accountType: 'MEMBER',
           OR: [
             { name: { contains: term, mode: 'insensitive' } },
             { bio: { contains: term, mode: 'insensitive' } },

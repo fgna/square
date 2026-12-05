@@ -33,6 +33,15 @@ describe('instance capabilities', () => {
     expect(disabledApiCapability('/api/events/recordings/r/attachments', independent)).toBeUndefined();
     expect(disabledApiCapability('/api/events', independent)).toBe('events');
   });
+  it('keeps managed profiles off unless they are listed explicitly (#113)', () => {
+    expect(parseCapabilities(undefined).has('managed-profiles')).toBe(false);
+    expect(disabledApiCapability('/api/family/profiles', parseCapabilities(undefined))).toBe('managed-profiles');
+    expect(disabledApiCapability('/api/family/devices/current', parseCapabilities('feed'))).toBe('managed-profiles');
+    const enabled = parseCapabilities('journal,managed-profiles');
+    expect(enabled.has('managed-profiles')).toBe(true);
+    expect(disabledApiCapability('/api/family/profiles', enabled)).toBeUndefined();
+    expect(disabledApiCapability('/api/familyx', parseCapabilities(undefined))).toBeUndefined();
+  });
   it('rejects typos before startup', () => {
     expect(() => parseCapabilities('feed,mesages')).toThrow(/mesages/);
   });

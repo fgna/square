@@ -46,7 +46,8 @@ export class MessagesService {
     }
 
     const other = await this.prisma.user.findUnique({ where: { id: otherUserId } });
-    if (!other) throw new NotFoundException('User not found');
+    // #113: no conversations with managed child profiles.
+    if (!other || other.accountType === 'MANAGED_PROFILE') throw new NotFoundException('User not found');
 
     return this.prisma.conversation.create({
       data: {

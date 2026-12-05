@@ -6,6 +6,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { APP_GUARD } from '@nestjs/core';
 import { CapabilityGuard } from './config/capabilities.guard';
 import { UserThrottlerGuard } from './common/guards/user-throttler.guard';
+import { FamilyModule } from './family/family.module';
 import { onlyWhereDeclared } from './common/throttle-scope';
 import { normalizeRequestId } from './common/request-id';
 import { PrismaModule } from './prisma/prisma.module';
@@ -84,6 +85,7 @@ import { GamificationModule } from './gamification/gamification.module';
     PrismaModule,
     AuthModule,
     UsersModule,
+    FamilyModule,
     PostsModule,
     CoursesModule,
     EventsModule,

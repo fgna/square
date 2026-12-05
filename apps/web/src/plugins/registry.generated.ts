@@ -4,6 +4,6 @@ import type { WebPlugin } from '@community/plugin-sdk/web';
 import plugin0 from './bundled/journal';
 
 // Built-in plugins use Core message keys for their navigation labels.
-export const webPlugins: { id: string; nav: PluginNavEntry[]; plugin: WebPlugin; bundled?: true }[] = [
-  { id: 'journal', nav: [{"path":"","labelKey":"nav.journal","icon":"BookOpen","group":"learning","order":1}], plugin: plugin0, bundled: true },
+export const webPlugins: { id: string; nav: PluginNavEntry[]; plugin: WebPlugin; bundled?: true; childProfiles?: true }[] = [
+  { id: 'journal', nav: [{"path":"","labelKey":"nav.journal","icon":"BookOpen","group":"learning","order":1}], plugin: plugin0, bundled: true, childProfiles: true },
 ];

@@ -97,6 +97,9 @@ function readManifest(dir, coreVersion) {
   if (!ID.test(id ?? '')) fail(`${dir}: id "${id}" must be 2-40 lower case letters, digits or dashes`);
   if (typeof manifest.name !== 'string' || !manifest.name.trim()) fail(`${id}: name missing`);
   parseVersion(manifest.version, `${id}: version`);
+  if (manifest.childProfiles !== undefined && typeof manifest.childProfiles !== 'boolean') {
+    fail(`${id}: childProfiles must be true or false`);
+  }
   if (!satisfies(coreVersion, manifest.core)) {
     fail(`${id}: needs Core ${manifest.core}, this Core is ${coreVersion}`);
   }
@@ -142,7 +145,7 @@ function loadPlugin(dir, coreVersion) {
     }
   }
 
-  return { id, source: 'installed', dir, hasWeb, hasApi, nav, messages };
+  return { id, source: 'installed', dir, hasWeb, hasApi, nav, messages, childProfiles: manifest.childProfiles === true };
 }
 
 /** Built-in plugins: plugin.json in apps/web/src/plugins/bundled/<id>/. */
@@ -161,7 +164,7 @@ function loadBundled(root, coreVersion) {
       const hasApi = existsSync(join(root, 'apps/api/src/plugins/bundled', id, 'index.ts'));
       if (!hasWeb && !hasApi) fail(`${id}: needs index.tsx, an API part or both`);
       const known = new Set([...coreKeys[0]].filter((k) => coreKeys.every((set) => set.has(k))));
-      return { id, source: 'bundled', hasWeb, hasApi, nav: checkNav(id, manifest, hasWeb, known), messages: null };
+      return { id, source: 'bundled', hasWeb, hasApi, nav: checkNav(id, manifest, hasWeb, known), messages: null, childProfiles: manifest.childProfiles === true };
     });
 }
 
@@ -173,8 +176,9 @@ export function renderApiRegistry(plugins) {
     HEADER +
     "import type { ApiPlugin } from '@community/plugin-sdk/api';\n" +
     list.map((p, i) => `import plugin${i} from './${p.source}/${p.id}';\n`).join('') +
-    '\nexport const apiPlugins: { id: string; plugin: ApiPlugin }[] = [' +
-    (list.length ? '\n' + list.map((p, i) => `  { id: '${p.id}', plugin: plugin${i} },\n`).join('') : '') +
+    '\n// childProfiles: the plugin opted in to managed child profiles (#113).\n' +
+    'export const apiPlugins: { id: string; plugin: ApiPlugin; childProfiles?: true }[] = [' +
+    (list.length ? '\n' + list.map((p, i) => `  { id: '${p.id}', plugin: plugin${i}${p.childProfiles ? ', childProfiles: true' : ''} },\n`).join('') : '') +
     '];\n'
   );
 }
@@ -187,9 +191,9 @@ export function renderWebRegistry(plugins) {
     "import type { WebPlugin } from '@community/plugin-sdk/web';\n" +
     list.map((p, i) => `import plugin${i} from './${p.source}/${p.id}';\n`).join('') +
     '\n// Built-in plugins use Core message keys for their navigation labels.\n' +
-    'export const webPlugins: { id: string; nav: PluginNavEntry[]; plugin: WebPlugin; bundled?: true }[] = [' +
+    'export const webPlugins: { id: string; nav: PluginNavEntry[]; plugin: WebPlugin; bundled?: true; childProfiles?: true }[] = [' +
     (list.length
-      ? '\n' + list.map((p, i) => `  { id: '${p.id}', nav: ${JSON.stringify(p.nav)}, plugin: plugin${i}${p.source === 'bundled' ? ', bundled: true' : ''} },\n`).join('')
+      ? '\n' + list.map((p, i) => `  { id: '${p.id}', nav: ${JSON.stringify(p.nav)}, plugin: plugin${i}${p.source === 'bundled' ? ', bundled: true' : ''}${p.childProfiles ? ', childProfiles: true' : ''} },\n`).join('')
       : '') +
     '];\n'
   );

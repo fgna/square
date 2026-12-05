@@ -66,7 +66,8 @@ describe('AnnouncementsService', () => {
   it('notifies every active member except the author in the bell', async () => {
     const { service, prisma } = setup();
     await service.announceDue(now);
-    expect(prisma.user.findMany.mock.calls[0][0].where).toEqual({ isActive: true, id: { not: 'admin1' } });
+    // Managed child profiles (#113) get no announcement.
+    expect(prisma.user.findMany.mock.calls[0][0].where).toEqual({ isActive: true, accountType: 'MEMBER', id: { not: 'admin1' } });
     expect(prisma.notification.createMany).toHaveBeenCalledWith({
       data: [
         { userId: 'u1', actorId: 'admin1', type: 'ANNOUNCEMENT', entityId: 'p1', entityType: 'post' },

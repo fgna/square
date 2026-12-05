@@ -15,10 +15,13 @@ model User {
   gameRewardEvents     GameRewardEvent[]
   gamePurchases        GamePurchase[]
   id            String         @id @default(cuid())
-  email         String         @unique
+  /// Null only for managed child profiles (#113), which have no email address.
+  email         String?        @unique
   passwordHash  String?
   /// Set by password recovery (#88); access tokens issued before it are rejected.
   passwordChangedAt DateTime?
+  // #113: adult access tokens issued before this are refused (set when a device enters family mode).
+  accessTokensNotBefore DateTime?
   name          String
   bio           String?
   avatarUrl     String?
@@ -86,6 +89,39 @@ model User {
   postReports          PostReport[]
   interests            UserInterest[]
   oauthAccounts        OAuthAccount[]
+  /// #113: MANAGED_PROFILE rows are child profiles owned by guardianId. They have no
+  /// email, no password and no login of their own.
+  accountType          AccountType      @default(MEMBER)
+  guardianId           String?
+  guardian             User?            @relation("Guardian", fields: [guardianId], references: [id], onDelete: Cascade)
+  profiles             User[]           @relation("Guardian")
+  profileDevices       ProfileDevice[]
+
+  @@index([guardianId])
+}
+
+enum AccountType {
+  MEMBER
+  MANAGED_PROFILE
+}
+
+/// #113: a shared device in family mode. Its token can only list the guardian's
+/// profiles, pick one, or start the parent unlock.
+model ProfileDevice {
+  id         String    @id @default(cuid())
+  guardianId String
+  guardian   User      @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+  /// SHA-256 of the device token. The token itself lives only in an httpOnly cookie.
+  tokenHash  String    @unique
+  /// Selected child profile; null while the picker is shown.
+  activeId   String?
+  /// Bumped on every switch. Child access tokens carry it and are rejected when stale.
+  version    Int       @default(0)
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  revokedAt  DateTime?
+
+  @@index([guardianId])
 }
 
 enum Role {
