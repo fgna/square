@@ -11,6 +11,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
+import { ProfileContextGuard } from '../family/profile-context.guard';
 import { InvitesModule } from '../invites/invites.module';
 
 @Module({
@@ -36,6 +37,11 @@ import { InvitesModule } from '../invites/invites.module';
     {
       provide: APP_GUARD,
       useClass: RolesGuard,
+    },
+    // #113: after authentication, child access tokens reach only opted-in routes.
+    {
+      provide: APP_GUARD,
+      useClass: ProfileContextGuard,
     },
   ],
   controllers: [AuthController],

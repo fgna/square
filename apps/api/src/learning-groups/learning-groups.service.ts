@@ -164,7 +164,8 @@ export class LearningGroupsService {
       const targetUser = await tx.user.findUnique({
         where: { id: targetUserId },
       });
-      if (!targetUser) {
+      // #113: managed child profiles cannot be invited to groups.
+      if (!targetUser || targetUser.accountType === 'MANAGED_PROFILE') {
         throw new NotFoundException('User not found');
       }
 

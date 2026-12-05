@@ -15,8 +15,10 @@ describe('JwtStrategy password-change invalidation (#88)', () => {
 
   it('keeps existing sessions valid for users who never changed their password', async () => {
     const user = await strategyFor({ ...baseUser, passwordChangedAt: null }).validate({ sub: 'u1', email: 'a', role: 'MEMBER', iat: 1 });
-    expect(user).toEqual(baseUser);
+    // Adults are marked as not managed (#113); internal fields never leak.
+    expect(user).toEqual({ ...baseUser, profile: { managed: false } });
     expect(user).not.toHaveProperty('passwordChangedAt');
+    expect(user).not.toHaveProperty('accountType');
   });
 
   it('rejects tokens issued before or in the same second as the change', async () => {
@@ -28,7 +30,7 @@ describe('JwtStrategy password-change invalidation (#88)', () => {
 
   it('accepts tokens issued after the change', async () => {
     const strategy = strategyFor({ ...baseUser, passwordChangedAt: changedAt });
-    await expect(strategy.validate({ sub: 'u1', email: 'a', role: 'MEMBER', iat: changedSec + 1 })).resolves.toEqual(baseUser);
+    await expect(strategy.validate({ sub: 'u1', email: 'a', role: 'MEMBER', iat: changedSec + 1 })).resolves.toEqual({ ...baseUser, profile: { managed: false } });
   });
 
   it('issuedAfter compares second-resolution iat strictly', () => {

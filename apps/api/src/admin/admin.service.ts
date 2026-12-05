@@ -38,6 +38,8 @@ export class AdminService {
     const skip = (page - 1) * limit;
     const [data, total] = await Promise.all([
       this.prisma.user.findMany({
+        // #113: managed child profiles are not listed; they belong to their guardian's account.
+        where: { accountType: 'MEMBER' },
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
@@ -51,7 +53,7 @@ export class AdminService {
           _count: { select: { posts: true } },
         },
       }),
-      this.prisma.user.count(),
+      this.prisma.user.count({ where: { accountType: 'MEMBER' } }),
     ]);
 
     return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
@@ -59,7 +61,8 @@ export class AdminService {
 
   async updateUserRole(userId: string, role: string, actorId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new NotFoundException('User not found');
+    // #113: managed child profiles are managed by their guardian only.
+    if (!user || user.accountType === 'MANAGED_PROFILE') throw new NotFoundException('User not found');
 
     if (userId === actorId && role !== 'ADMIN') {
       throw new BadRequestException('Cannot demote yourself');
@@ -95,7 +98,8 @@ export class AdminService {
     }
 
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new NotFoundException('User not found');
+    // #113: managed child profiles are managed by their guardian only.
+    if (!user || user.accountType === 'MANAGED_PROFILE') throw new NotFoundException('User not found');
     // Reactivating a deleted account brings none of its data back and it
     // cannot sign in; it would only count as an active member again.
     if (isDeletedAccount(user.email)) {
@@ -135,7 +139,8 @@ export class AdminService {
     }
 
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new NotFoundException('User not found');
+    // #113: managed child profiles are managed by their guardian only.
+    if (!user || user.accountType === 'MANAGED_PROFILE') throw new NotFoundException('User not found');
     if (isDeletedAccount(user.email)) {
       throw new BadRequestException('This account is already deleted');
     }

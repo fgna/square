@@ -11,11 +11,18 @@ type AnyClass = new (...args: any[]) => any;
 
 /** What CurrentUser() returns. */
 export interface PluginMember {
+  /**
+   * The effective identity: in child context the child profile's own id. Store
+   * everything under this id; browser storage too, so siblings never share it.
+   */
   id: string;
   name: string;
-  email: string;
+  /** null for managed child profiles (#113), which have no email address. */
+  email: string | null;
   role: string;
   avatarUrl: string | null;
+  /** managed: true when a child profile is active (#113). The guardian is never exposed. */
+  profile: { managed: boolean };
 }
 
 /** One journal entry: one per member and day. */

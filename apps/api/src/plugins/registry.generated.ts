@@ -2,6 +2,7 @@
 import type { ApiPlugin } from '@community/plugin-sdk/api';
 import plugin0 from './bundled/journal';
 
-export const apiPlugins: { id: string; plugin: ApiPlugin }[] = [
-  { id: 'journal', plugin: plugin0 },
+// childProfiles: the plugin opted in to managed child profiles (#113).
+export const apiPlugins: { id: string; plugin: ApiPlugin; childProfiles?: true }[] = [
+  { id: 'journal', plugin: plugin0, childProfiles: true },
 ];

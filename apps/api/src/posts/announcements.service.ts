@@ -71,7 +71,8 @@ export class AnnouncementsService {
     if (!post) return;
 
     const members = await this.prisma.user.findMany({
-      where: { isActive: true, id: { not: post.authorId } },
+      // #113: managed child profiles get no announcements (no email, no notifications).
+      where: { isActive: true, accountType: 'MEMBER', id: { not: post.authorId } },
       select: { id: true, email: true, name: true, announcementEmails: true },
     });
     if (!members.length) return;

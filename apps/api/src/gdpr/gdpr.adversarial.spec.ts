@@ -28,7 +28,7 @@ const OWN_DATA_MODELS = [
   'journalEntry', 'assessment', 'courseNote', 'progress', 'goal', 'challenge', 'userInterest',
   'bookmark', 'notification', 'eventRsvp', 'pollVote', 'proposalVote', 'reaction', 'testimonialLike',
   'follow', 'learningGroupMember', 'learningGroupInvite', 'oAuthAccount', 'testimonial',
-  'pluginClubRequest', 'pluginClubMember', 'pluginClub',
+  'pluginClubRequest', 'pluginClubMember', 'pluginClub', 'profileDevice',
 ] as const;
 
 function buildMockPrisma() {
@@ -42,6 +42,9 @@ function buildMockPrisma() {
     user: {
       findUnique: vi.fn(),
       update: vi.fn(),
+      // #113: managed child profiles of the account.
+      findMany: vi.fn().mockResolvedValue([]),
+      deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
     refreshToken: {
       deleteMany: vi.fn(),

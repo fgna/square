@@ -32,6 +32,8 @@ function validateMagicBytes(filePath: string, mimetype: string): boolean {
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { diskStorage } = require('multer') as { diskStorage: (opts: any) => any };
 
+import { AllowInChildContext, childContextOf } from '../family/child-context';
+
 @ApiTags('users')
 @ApiBearerAuth()
 @Controller('users')
@@ -50,8 +52,13 @@ export class UsersController {
   }
 
   @Get('me')
+  @AllowInChildContext()
   @ApiOperation({ summary: 'Get current user profile' })
   getMe(@CurrentUser() user: any) {
+    // #113: a child profile sees only who is active; nothing about the adult account.
+    if (childContextOf(user)) {
+      return { id: user.id, name: user.name, avatarUrl: user.avatarUrl, role: user.role, profile: { managed: true } };
+    }
     return this.usersService.getProfile(user.id);
   }
 
