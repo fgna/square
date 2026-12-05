@@ -120,7 +120,7 @@ export class AuthService {
 
     await this.clearLoginAttempts(email);
 
-    const tokens = await this.generateTokens(user.id, user.email, user.role, fingerprint);
+    const tokens = await this.issueForCurrentPassword(user.id, user.email, user.role, user.passwordHash, fingerprint);
 
     return {
       user: {
@@ -227,6 +227,24 @@ export class AuthService {
       token = record.replacedBy;
     }
     return { message: 'Logged out successfully' };
+  }
+
+  /**
+   * Issues a sign-in only if the verified password is still the current one.
+   * The user row is locked for the check and the insert, and a password reset
+   * updates that row before deleting refresh tokens, so a sign-in with the old
+   * password that overlaps a reset either finishes first (and its refresh token
+   * is deleted by the reset) or sees the new hash and is refused.
+   */
+  private async issueForCurrentPassword(userId: string, email: string, role: string, verifiedHash: string, fingerprint?: string) {
+    return this.prisma.$transaction(async (db) => {
+      await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      const current = await db.user.findUnique({ where: { id: userId }, select: { passwordHash: true, isActive: true } });
+      if (!current?.isActive || current.passwordHash !== verifiedHash) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+      return this.generateTokens(userId, email, role, fingerprint, db);
+    });
   }
 
   async generateTokens(userId: string, email: string, role: string, fingerprint?: string, db: { refreshToken: any } = this.prisma) {

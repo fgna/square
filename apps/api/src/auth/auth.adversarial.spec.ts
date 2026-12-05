@@ -23,7 +23,10 @@ import * as argon2 from 'argon2';
 // ── helpers ─────────────────────────────────────────────────────────────────
 
 function buildMockPrisma() {
-  return {
+  const prisma: any = {
+    // Sign-in issues tokens in a transaction that locks the user row (#156).
+    $transaction: vi.fn(async (work: (db: unknown) => unknown) => work(prisma)),
+    $queryRaw: vi.fn().mockResolvedValue([]),
     platformSettings: { findUnique: vi.fn().mockResolvedValue(null) },
     user: {
       findUnique: vi.fn(),
@@ -34,6 +37,13 @@ function buildMockPrisma() {
       deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
       findUnique: vi.fn(),
     },
+  };
+  return prisma as {
+    $transaction: ReturnType<typeof vi.fn>;
+    $queryRaw: ReturnType<typeof vi.fn>;
+    platformSettings: { findUnique: ReturnType<typeof vi.fn> };
+    user: { findUnique: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn> };
+    refreshToken: { create: ReturnType<typeof vi.fn>; deleteMany: ReturnType<typeof vi.fn>; findUnique: ReturnType<typeof vi.fn> };
   };
 }
 
