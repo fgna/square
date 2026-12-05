@@ -335,7 +335,17 @@
     "continueWithLinkedIn": "Weiter mit LinkedIn",
     "orContinueWithEmail": "oder weiter mit E-Mail",
     "frameTagline": "Deine Premium-Lerncommunity",
-    "completingSignIn": "Anmeldung wird abgeschlossen …"
+    "completingSignIn": "Anmeldung wird abgeschlossen …",
+    "forgotPassword": "Passwort vergessen?",
+    "resetRequestTitle": "Passwort zurücksetzen",
+    "resetRequestButton": "Reset-Link senden",
+    "resetRequestDone": "Falls ein berechtigtes Konto existiert, erhältst du eine E-Mail mit einem Link zum Zurücksetzen.",
+    "resetNewPassword": "Neues Passwort",
+    "resetConfirmButton": "Passwort ändern",
+    "resetDone": "Passwort geändert. Du kannst dich jetzt anmelden.",
+    "resetInvalid": "Der Link ist ungültig oder abgelaufen.",
+    "resetError": "Bitte versuche es später erneut.",
+    "backToLogin": "Zur Anmeldung"
   },
   "bookmarks": {
     "title": "Gespeicherte Beiträge",

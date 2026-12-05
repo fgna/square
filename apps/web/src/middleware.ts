@@ -4,7 +4,7 @@ import { isPathEnabled } from './lib/capabilities';
 import { HOME_PATH, HOME_PLUGIN } from './plugins/home.generated';
 import { LAST_PAGE_COOKIE, START_PAGE_COOKIE, resumeTarget, startPageChoice } from './lib/start-page';
 
-const PUBLIC_PATHS = ['/', '/login', '/register', '/api/health'];
+const PUBLIC_PATHS = ['/', '/login', '/register', '/forgot-password', '/reset-password', '/api/health'];
 const AUTH_PATHS = ['/login', '/register'];
 const ADMIN_PATHS = ['/admin'];
 

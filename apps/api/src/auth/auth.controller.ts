@@ -8,6 +8,8 @@ import { OAuthService } from './oauth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { OAuthCallbackDto } from './dto/oauth-callback.dto';
+import { RequestPasswordResetDto, ResetPasswordDto } from './dto/password-recovery.dto';
+import { PasswordRecoveryService } from './password-recovery.service';
 import { IS_PUBLIC_KEY } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 
@@ -21,6 +23,7 @@ export class AuthController {
   constructor(
     private authService: AuthService,
     private oauthService: OAuthService,
+    private passwordRecovery: PasswordRecoveryService,
   ) {}
 
   private getFingerprint(@Request() req: any): string | undefined {
@@ -121,6 +124,24 @@ export class AuthController {
     }
     this.clearRefreshCookie(res);
     return { message: 'Logged out successfully' };
+  }
+
+  @Post('password-reset/request')
+  @SetMetadata(IS_PUBLIC_KEY, true)
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ auth: { limit: 5, ttl: 900_000 } })
+  @ApiOperation({ summary: 'Request a password reset email (same response for every address)' })
+  async requestPasswordReset(@Body() dto: RequestPasswordResetDto) {
+    return this.passwordRecovery.request(dto.email);
+  }
+
+  @Post('password-reset/confirm')
+  @SetMetadata(IS_PUBLIC_KEY, true)
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ auth: { limit: 10, ttl: 900_000 } })
+  @ApiOperation({ summary: 'Set a new password with a single-use reset token' })
+  async confirmPasswordReset(@Body() dto: ResetPasswordDto) {
+    return this.passwordRecovery.reset(dto.token, dto.password);
   }
 
   @Post('oauth/google')
