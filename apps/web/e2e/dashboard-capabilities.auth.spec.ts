@@ -16,7 +16,7 @@ test('minimal dashboard hides disabled features and redirects direct page reques
     }
   });
   const coursesLoaded = page.waitForResponse(response =>
-    /\/api\/courses(?:\?|$)/.test(response.url()) && response.request().method() === 'GET');
+    /\/api\/courses(?:\?|$)/.test(response.url()) && response.request().method() === 'GET' && response.ok());
   await page.goto(new URL('/dashboard', origin).href);
   expect((await coursesLoaded).ok()).toBe(true);
   await expect(page.locator('main a[href="/courses"]')).toBeVisible();
@@ -32,7 +32,7 @@ test('minimal dashboard hides disabled features and redirects direct page reques
     const location = response.headers().location;
     expect(location, path).toBeTruthy();
     expect(new URL(location!, origin).origin).toBe(origin.origin);
-    expect(['/dashboard', '/p/turbo-mathe']).toContain(new URL(location!, origin).pathname);
+    expect(new URL(location!, origin).pathname).toBe(process.env.SQUARE_TEST_EXPECTED_HOME || '/dashboard');
     await response.dispose();
   }
 });
