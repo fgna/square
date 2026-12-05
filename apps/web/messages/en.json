@@ -335,7 +335,17 @@
     "continueWithLinkedIn": "Continue with LinkedIn",
     "orContinueWithEmail": "or continue with email",
     "frameTagline": "Your premium learning community",
-    "completingSignIn": "Completing sign in..."
+    "completingSignIn": "Completing sign in...",
+    "forgotPassword": "Forgot password?",
+    "resetRequestTitle": "Reset password",
+    "resetRequestButton": "Send reset link",
+    "resetRequestDone": "If an eligible account exists, you will receive an email with a reset link.",
+    "resetNewPassword": "New password",
+    "resetConfirmButton": "Change password",
+    "resetDone": "Password changed. You can sign in now.",
+    "resetInvalid": "The link is invalid or has expired.",
+    "resetError": "Please try again later.",
+    "backToLogin": "Back to sign in"
   },
   "bookmarks": {
     "title": "Saved Posts",

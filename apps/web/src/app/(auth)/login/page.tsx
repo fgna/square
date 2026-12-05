@@ -113,6 +113,16 @@ export default function LoginPage() {
           )}
         </div>
 
+        <p className="text-right text-sm">
+          <Link
+            href="/forgot-password"
+            className="hover:underline"
+            style={{ color: 'var(--theme-primary)' }}
+          >
+            {t('forgotPassword')}
+          </Link>
+        </p>
+
         <Button type="submit" className="w-full" disabled={loginLoading}>
           {loginLoading ? (
             <>

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, UnauthorizedException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpsertChallengeDto } from './dto/upsert-challenge.dto';
@@ -153,7 +153,14 @@ export class UsersService {
     }
 
     const passwordHash = await argon2.hash(newPassword);
-    await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+    // Compare-and-set on the hash that was verified: if a password reset (or another
+    // change) landed while this request was hashing, it must not be overwritten with a
+    // password chosen using the old credentials.
+    const updated = await this.prisma.user.updateMany({
+      where: { id: userId, passwordHash: user.passwordHash },
+      data: { passwordHash },
+    });
+    if (updated.count !== 1) throw new ConflictException('Password was changed meanwhile. Please sign in again.');
     return { message: 'Password updated' };
   }
 

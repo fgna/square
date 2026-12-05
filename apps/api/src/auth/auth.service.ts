@@ -120,7 +120,7 @@ export class AuthService {
 
     await this.clearLoginAttempts(email);
 
-    const tokens = await this.generateTokens(user.id, user.email, user.role, fingerprint);
+    const tokens = await this.issueForCurrentPassword(user.id, user.email, user.role, user.passwordHash, fingerprint);
 
     return {
       user: {
@@ -179,6 +179,10 @@ export class AuthService {
     // recorded in the same transaction, so interrupted responses can be retried.
     if (!old.replacedBy) {
       const rotated = await this.prisma.$transaction(async (db) => {
+        // Same user-row lock as sign-in and password reset (#156): a reset either
+        // waits for this rotation and then deletes its successor, or commits first
+        // so the old token is already gone and nothing is rotated.
+        await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
         const claimed = await db.refreshToken.updateMany({
           where: { token: oldRefreshToken, replacedBy: null },
           data: { rotatedAt: new Date() },
@@ -195,24 +199,30 @@ export class AuthService {
     }
 
     // Re-read after the competing transaction commits. Never mint a second
-    // successor for a consumed token.
-    const consumed = await this.prisma.refreshToken.findUnique({ where: { token: oldRefreshToken } });
-    if (!consumed?.replacedBy || !consumed.rotatedAt ||
-        Date.now() - consumed.rotatedAt.getTime() > this.REFRESH_GRACE_MS ||
-        consumed.rotatedAt.getTime() > Date.now()) {
-      throw new UnauthorizedException('Refresh token already used or revoked');
-    }
-    const successor = await this.prisma.refreshToken.findUnique({ where: { token: consumed.replacedBy } });
-    if (!successor || successor.userId !== userId || successor.expiresAt <= new Date()) {
-      throw new UnauthorizedException('Refresh token successor revoked');
-    }
-    return {
-      accessToken: this.jwtService.sign({ sub: userId, email, role }, {
-        expiresIn: process.env.JWT_EXPIRES_IN || '15m',
-        secret: process.env.JWT_SECRET,
-      }),
-      refreshToken: consumed.replacedBy,
-    };
+    // successor for a consumed token. The retry signs an access token, so it takes
+    // the same user-row lock as rotation and password reset (#156): a reset that
+    // committed first has deleted the successor; one that waits stamps
+    // passwordChangedAt after this token was signed, so JwtStrategy rejects it.
+    return this.prisma.$transaction(async (db) => {
+      await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      const consumed = await db.refreshToken.findUnique({ where: { token: oldRefreshToken } });
+      if (!consumed?.replacedBy || !consumed.rotatedAt ||
+          Date.now() - consumed.rotatedAt.getTime() > this.REFRESH_GRACE_MS ||
+          consumed.rotatedAt.getTime() > Date.now()) {
+        throw new UnauthorizedException('Refresh token already used or revoked');
+      }
+      const successor = await db.refreshToken.findUnique({ where: { token: consumed.replacedBy } });
+      if (!successor || successor.userId !== userId || successor.expiresAt <= new Date()) {
+        throw new UnauthorizedException('Refresh token successor revoked');
+      }
+      return {
+        accessToken: this.jwtService.sign({ sub: userId, email, role }, {
+          expiresIn: process.env.JWT_EXPIRES_IN || '15m',
+          secret: process.env.JWT_SECRET,
+        }),
+        refreshToken: consumed.replacedBy,
+      };
+    });
   }
 
   async logout(refreshToken: string) {
@@ -227,6 +237,24 @@ export class AuthService {
       token = record.replacedBy;
     }
     return { message: 'Logged out successfully' };
+  }
+
+  /**
+   * Issues a sign-in only if the verified password is still the current one.
+   * The user row is locked for the check and the insert, and a password reset
+   * updates that row before deleting refresh tokens, so a sign-in with the old
+   * password that overlaps a reset either finishes first (and its refresh token
+   * is deleted by the reset) or sees the new hash and is refused.
+   */
+  private async issueForCurrentPassword(userId: string, email: string, role: string, verifiedHash: string, fingerprint?: string) {
+    return this.prisma.$transaction(async (db) => {
+      await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      const current = await db.user.findUnique({ where: { id: userId }, select: { passwordHash: true, isActive: true } });
+      if (!current?.isActive || current.passwordHash !== verifiedHash) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+      return this.generateTokens(userId, email, role, fingerprint, db);
+    });
   }
 
   async generateTokens(userId: string, email: string, role: string, fingerprint?: string, db: { refreshToken: any } = this.prisma) {

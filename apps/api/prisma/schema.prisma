@@ -17,6 +17,8 @@ model User {
   id            String         @id @default(cuid())
   email         String         @unique
   passwordHash  String?
+  /// Set by password recovery (#88); access tokens issued before it are rejected.
+  passwordChangedAt DateTime?
   name          String
   bio           String?
   avatarUrl     String?
