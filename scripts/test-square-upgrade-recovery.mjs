@@ -77,7 +77,7 @@ try {
   // Explicit canonical snapshots include credentials, content, progress, settings and plugin-owned data.
   const snapshotSql = `SELECT jsonb_build_object(
     'account',(SELECT to_jsonb(u) FROM "User" u WHERE id='upgrade-member'),
-    'post',(SELECT to_jsonb(p)-'publishAt'-'announcedAt' FROM "Post" p WHERE id='upgrade-post'),
+    'post',(SELECT to_jsonb(p)-'publishAt' FROM "Post" p WHERE id='upgrade-post'),
     'course',(SELECT to_jsonb(c)-'coverCredit' FROM "Course" c WHERE id='upgrade-course'),
     'progress',(SELECT to_jsonb(p) FROM "Progress" p WHERE id='upgrade-progress'),
     'settings',(SELECT to_jsonb(s)-'androidAppDownloadEnabled'-'androidAppDownloadUrl'-'joinUrl'-'appIconUrl'-'privacyNoticeEnabled' FROM "PlatformSettings" s WHERE id='default'),
@@ -88,7 +88,12 @@ try {
   const backup = run('docker', ['exec', container, 'pg_dump', '-U', 'square_test', '-d', 'upgrade_test', '-Fc'], { encoding: 'buffer' });
   assert.ok(backup.length > 0);
   migrate(candidateSchema);
-  assert.equal(sql(snapshotSql), snapshot, 'Upgrade changed existing member or instance data');
+  // Columns that later migrations add (with their defaults) are not existing data: compare what was there before.
+  const preUpgrade = JSON.parse(snapshot);
+  const upgraded = JSON.parse(sql(snapshotSql));
+  const existing = Object.fromEntries(Object.entries(upgraded).map(([name, row]) =>
+    [name, row && preUpgrade[name] ? Object.fromEntries(Object.keys(preUpgrade[name]).map(column => [column, row[column]])) : row]));
+  assert.deepEqual(existing, preUpgrade, 'Upgrade changed existing member or instance data');
   assert.equal(sql('SELECT "androidAppDownloadEnabled" = false AND "androidAppDownloadUrl" IS NULL FROM "PlatformSettings" WHERE id=\'default\';'), 't');
   assert.notEqual(sql('SELECT migration_name FROM "_prisma_migrations" ORDER BY migration_name;'), migrationHistory);
   console.log('PASS: real baseline-to-candidate Prisma upgrade preserves accounts/content/progress/settings/extension data');
