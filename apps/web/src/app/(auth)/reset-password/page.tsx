@@ -16,18 +16,22 @@ function ResetForm() {
   const [password, setPassword] = useState('');
   const [done, setDone] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'invalid' | 'weak' | null>(null);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!token) return;
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
+      setError('weak');
+      return;
+    }
     setPending(true);
-    setError(false);
+    setError(null);
     try {
       await apiClient.post('/auth/password-reset/confirm', { token, password });
       setDone(true);
       window.history.replaceState(null, '', '/reset-password');
     } catch {
-      setError(true);
+      setError('invalid');
     } finally {
       setPending(false);
     }
@@ -39,7 +43,8 @@ function ResetForm() {
         <form onSubmit={submit} className="space-y-4">
           <Label htmlFor="newPassword">{t('resetNewPassword')}</Label>
           <Input id="newPassword" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} maxLength={128}/>
-          {error && <p role="alert">{t('resetInvalid')}</p>}
+          <p className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>{t('passwordComplexity')}</p>
+          {error && <p role="alert">{error === 'weak' ? t('passwordComplexity') : t('resetInvalid')}</p>}
           <Button type="submit" disabled={pending} className="w-full">{t('resetConfirmButton')}</Button>
         </form>
       ) : <p role="alert">{t('resetInvalid')}</p>}

@@ -5,6 +5,7 @@ import type Redis from 'ioredis';
 import { REDIS_CLIENT } from '../redis/redis.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
+import { PASSWORD_COMPLEXITY } from './dto/password-recovery.dto';
 
 const TTL_SECONDS = 20 * 60;
 const REQUEST_LOCK_SECONDS = 60;
@@ -83,7 +84,9 @@ export class PasswordRecoveryService {
 
   async reset(token: string, password: string) {
     if (!/^[a-f0-9]{64}$/.test(token)) throw new BadRequestException(INVALID_LINK);
-    if (password.length < 8 || password.length > 128) throw new BadRequestException('Invalid password length');
+    if (password.length < 8 || password.length > 128 || !PASSWORD_COMPLEXITY.test(password)) {
+      throw new BadRequestException('Password does not meet the requirements');
+    }
     // GETDEL is atomic: at most one request can consume a token.
     let entry: string | null;
     try {
