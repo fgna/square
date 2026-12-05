@@ -6,6 +6,7 @@ describe('PasswordRecoveryService', () => {
   const prisma = {
     user: { findUnique: vi.fn(), updateMany: vi.fn() },
     refreshToken: { deleteMany: vi.fn() },
+    $queryRaw: vi.fn(async (_sql: TemplateStringsArray, ..._values: unknown[]) => [] as unknown[]),
     $transaction: vi.fn(async (work: (db: any) => unknown) => work(prisma)),
   };
   const email = { isConfigured: true, send: vi.fn() };
@@ -57,6 +58,23 @@ describe('PasswordRecoveryService', () => {
     expect(update.data.passwordChangedAt.getTime()).toBeGreaterThanOrEqual(before);
     expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
     await expect(service.reset(token!, 'A-new-password-123')).rejects.toThrow();
+  });
+
+  it('locks the user row before reading the clock for passwordChangedAt', async () => {
+    await service.request('known@example.org');
+    const token = (email.send.mock.calls[0][0].html as string).match(/token=([a-f0-9]{64})/)![1];
+    let lockedAt = 0;
+    prisma.$queryRaw.mockImplementationOnce(async (sql: TemplateStringsArray) => {
+      expect(sql.join('?')).toContain('FOR UPDATE');
+      // A competing sign-in holds the lock across a second boundary.
+      await new Promise(resolve => setTimeout(resolve, 20));
+      lockedAt = Date.now();
+      return [];
+    });
+    await service.reset(token, 'A-new-password-123');
+    const update = prisma.user.updateMany.mock.calls[0][0];
+    expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(prisma.user.updateMany.mock.invocationCallOrder[0]);
+    expect(update.data.passwordChangedAt.getTime()).toBeGreaterThanOrEqual(lockedAt);
   });
 
   it('rate limits repeated requests for the same email', async () => {
