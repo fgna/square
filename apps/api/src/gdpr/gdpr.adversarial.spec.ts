@@ -204,6 +204,23 @@ describe('GdprService — adversarial', () => {
       );
     });
 
+    it('deleteAccount deletes the guardian\'s managed profiles and family devices in the same transaction (#113)', async () => {
+      // The guardian row is anonymised, not deleted, so onDelete: Cascade never fires here.
+      prisma.user.findUnique.mockResolvedValue({ id: 'u1', isActive: true });
+      prisma.user.update.mockResolvedValue({ id: 'u1', isActive: false });
+      prisma.refreshToken.deleteMany.mockResolvedValue({ count: 0 });
+
+      await service.deleteAccount('u1');
+
+      expect(prisma.profileDevice.deleteMany).toHaveBeenCalledWith({ where: { guardianId: 'u1' } });
+      expect(prisma.user.deleteMany).toHaveBeenCalledWith({ where: { guardianId: 'u1', accountType: 'MANAGED_PROFILE' } });
+      const ops = prisma.$transaction.mock.calls[0][0] as unknown[];
+      expect(ops).toContain(prisma.user.deleteMany.mock.results[0].value);
+      expect(ops).toContain(prisma.profileDevice.deleteMany.mock.results[0].value);
+      // The profiles' clubs are locked with the guardian's.
+      expect(String(prisma.$queryRaw.mock.calls[0][0].join('?'))).toMatch(/"guardianId"/);
+    });
+
     it('deleteAccount on non-existent user throws NotFoundException', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
 
