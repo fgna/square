@@ -8,7 +8,10 @@ import { REDIS_CLIENT } from '../redis/redis.module';
 import { ConflictException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 
-const mockPrisma = {
+const mockPrisma: any = {
+  // Sign-in issues tokens in a transaction that locks the user row (#156).
+  $transaction: vi.fn(async (work: (db: unknown) => unknown) => work(mockPrisma)),
+  $queryRaw: vi.fn().mockResolvedValue([]),
   platformSettings: {
     findUnique: vi.fn(),
   },
@@ -125,6 +128,16 @@ describe('AuthService', () => {
   });
 
   describe('login', () => {
+    it('refuses to issue a session when the password changed during sign-in (#156)', async () => {
+      const passwordHash = await argon2.hash('Password123');
+      mockPrisma.user.findUnique
+        .mockResolvedValueOnce({ id: 'user-1', email: 'test@example.com', name: 'T', role: 'MEMBER', isActive: true, passwordHash })
+        .mockResolvedValueOnce({ isActive: true, passwordHash: 'replaced-by-a-reset' });
+      await expect(service.login({ email: 'test@example.com', password: 'Password123' })).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(mockPrisma.$queryRaw).toHaveBeenCalledOnce();
+      expect(mockPrisma.refreshToken.create).not.toHaveBeenCalled();
+    });
+
     it('should return tokens for valid credentials', async () => {
       const passwordHash = await argon2.hash('password123');
       mockPrisma.user.findUnique.mockResolvedValue({

@@ -29,6 +29,10 @@ required for the one-time tokens and the per-address request lock.
   (another reset, or in the profile settings) voids all older links. The new
   password is written with a compare-and-set on the previous hash, so of two
   links used at the same moment only one succeeds.
+- A sign-in locks the member's row while it re-checks the password hash and
+  stores its refresh token. A sign-in with the old password that overlaps a
+  reset therefore either finishes first, and the reset deletes its token, or
+  it sees the new hash and is refused.
 - `POST /api/auth/password-reset/confirm` `{ token, password }` (8–128
   characters, 10 requests per 15 minutes per IP) sets the new password, deletes
   every refresh token of the member and records `passwordChangedAt`.
