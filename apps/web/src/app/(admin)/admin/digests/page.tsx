@@ -214,7 +214,7 @@ function TemplateFormDialog({
             size="sm"
             onClick={handleSubmit}
             disabled={!name.trim() || !subject.trim() || mutation.isPending}
-            style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+            style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
           >
             {mutation.isPending ? t('saving') : isEdit ? t('saveChanges') : t('createTemplate')}
           </Button>
@@ -336,7 +336,7 @@ export default function AdminDigestsPage() {
         />
         <Button
           size="sm"
-          style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+          style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
           onClick={() => { setEditTemplate(null); setFormOpen(true); }}
         >
           <Plus size={14} className="mr-1" />
@@ -378,7 +378,7 @@ export default function AdminDigestsPage() {
           </p>
           <Button
             size="sm"
-            style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+            style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
             onClick={() => setFormOpen(true)}
           >
             <Plus size={14} className="mr-1" />

@@ -129,7 +129,7 @@ export function MediaDock() {
                 onClick={toggle}
                 aria-label={playing ? t('pause') : t('play')}
                 className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full"
-                style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+                style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
               >
                 {playing ? <Pause size={16} /> : <Play size={16} />}
               </button>

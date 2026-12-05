@@ -50,7 +50,7 @@ export function ClickToLoadVideo({ embedUrl, title }: { embedUrl: string; title:
             type="button"
             onClick={() => setLoaded(true)}
             className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium"
-            style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+            style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
           >
             <Play size={16} />
             {t('load')}

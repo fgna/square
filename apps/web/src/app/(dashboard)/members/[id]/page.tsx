@@ -124,7 +124,7 @@ export default function MemberProfilePage() {
               style={
                 member.isFollowing
                   ? { borderColor: 'var(--theme-border)', color: 'var(--theme-text-muted)' }
-                  : { background: 'var(--theme-primary)', color: 'var(--theme-background)' }
+                  : { background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }
               }
             >
               {member.isFollowing

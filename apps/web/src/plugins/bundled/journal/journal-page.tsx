@@ -326,7 +326,7 @@ export function JournalPage() {
                     <Trash2 size={14} className="mr-1" /> {t('delete')}
                   </Button>
                 )}
-                <Button size="sm" onClick={handleSave} disabled={!hasContent(content) || upsertMutation.isPending} style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}>
+                <Button size="sm" onClick={handleSave} disabled={!hasContent(content) || upsertMutation.isPending} style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}>
                   {upsertMutation.isPending ? t('saving') : t('save')}
                 </Button>
               </div>

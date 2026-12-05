@@ -138,7 +138,7 @@ export function NotificationBell() {
           {count > 0 && (
             <span
               className="absolute top-1 right-1 min-w-[16px] h-4 rounded-full flex items-center justify-center text-[10px] font-bold px-0.5"
-              style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+              style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
             >
               {count > 99 ? '99+' : count}
             </span>

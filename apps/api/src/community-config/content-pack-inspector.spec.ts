@@ -37,6 +37,13 @@ describe('inspectCommunityContentPack', () => {
     const root = await fixture({ ...manifest, assessment: undefined });
     expect((await inspectCommunityContentPack(root)).files).toEqual([]);
   });
+  it('inspects inline branding colors without looking for a branding file', async () => {
+    const branding = { theme: 'corporate-light', colors: { primary: '#245A81' } };
+    const root = await fixture({ ...manifest, branding }, 'assessment/data.json');
+    const result = await inspectCommunityContentPack(root);
+    expect(result.manifest.branding).toEqual(branding);
+    expect(result.files.map((f) => f.path)).toEqual(['assessment/data.json']);
+  });
   it('rejects missing file and traversal', async () => {
     const root = await fixture(manifest);
     await expect(inspectCommunityContentPack(root)).rejects.toThrow();

@@ -101,7 +101,7 @@ function CreateCourseDialog({ open, onClose }: { open: boolean; onClose: () => v
             size="sm"
             onClick={handleCreate}
             disabled={create.isPending}
-            style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+            style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
           >
             {create.isPending ? t('creating') : t('create')}
           </Button>
@@ -143,7 +143,7 @@ export default function AdminCoursesPage() {
         <PageHeader title={t('management')} description={t('count', {count: data?.total ?? 0})} icon={BookOpen} />
         <Button
           size="sm"
-          style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+          style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
           onClick={() => setCreateOpen(true)}
         >
           {t('new')}

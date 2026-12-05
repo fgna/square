@@ -198,7 +198,7 @@ export default function CourseDetailPage() {
                 <Button
                   onClick={() => updateProgress.mutate(activeLessonData.id)}
                   disabled={updateProgress.isPending}
-                  style={{ background: 'var(--theme-primary)', color: 'var(--theme-background)' }}
+                  style={{ background: 'var(--theme-primary)', color: 'var(--theme-on-primary, var(--theme-background))' }}
                 >
                   <CheckCircle size={14} className="mr-2" />
                   {t('markComplete')}
