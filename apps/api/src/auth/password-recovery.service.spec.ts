@@ -4,9 +4,9 @@ import { PasswordRecoveryService, trustedResetOrigin } from './password-recovery
 describe('PasswordRecoveryService', () => {
   const cache = new Map<string, string>();
   const prisma = {
-    user: { findUnique: vi.fn(), update: vi.fn() },
+    user: { findUnique: vi.fn(), updateMany: vi.fn() },
     refreshToken: { deleteMany: vi.fn() },
-    $transaction: vi.fn(),
+    $transaction: vi.fn(async (work: (db: any) => unknown) => work(prisma)),
   };
   const email = { isConfigured: true, send: vi.fn() };
   const redis = {
@@ -32,7 +32,7 @@ describe('PasswordRecoveryService', () => {
     email.isConfigured = true;
     email.send.mockResolvedValue(true);
     prisma.user.findUnique.mockResolvedValue({ id: 'user-1', isActive: true, passwordHash: 'old' });
-    prisma.$transaction.mockResolvedValue([]);
+    prisma.user.updateMany.mockResolvedValue({ count: 1 });
   });
 
   it('returns the same confirmation for known and unknown emails', async () => {
@@ -51,8 +51,8 @@ describe('PasswordRecoveryService', () => {
     const before = Date.now();
     await expect(service.reset(token!, 'A-new-password-123')).resolves.toHaveProperty('message');
     expect(prisma.$transaction).toHaveBeenCalledOnce();
-    const update = prisma.user.update.mock.calls[0][0];
-    expect(update.where).toEqual({ id: 'user-1' });
+    const update = prisma.user.updateMany.mock.calls[0][0];
+    expect(update.where).toEqual({ id: 'user-1', isActive: true, passwordHash: 'old' });
     expect(update.data.passwordHash).not.toBe('A-new-password-123');
     expect(update.data.passwordChangedAt.getTime()).toBeGreaterThanOrEqual(before);
     expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
@@ -124,6 +124,27 @@ describe('PasswordRecoveryService', () => {
     process.env.NEXT_PUBLIC_APP_URL = 'https://app.example.org';
     await service.request('known@example.org');
     expect(email.send.mock.calls[0][0].html).toContain('https://app.example.org/reset-password?token=');
+  });
+
+  it('voids older links once the password changed (#156 review)', async () => {
+    await service.request('known@example.org');
+    const first = (email.send.mock.calls[0][0].html as string).match(/token=([a-f0-9]{64})/)?.[1];
+    cache.delete([...cache.keys()].find(k => k.startsWith('password-reset:request:'))!); // a minute later
+    await service.request('known@example.org');
+    const second = (email.send.mock.calls[1][0].html as string).match(/token=([a-f0-9]{64})/)?.[1];
+    await service.reset(second!, 'A-new-password-123');
+    // The stored hash is now the new one.
+    prisma.user.findUnique.mockResolvedValue({ id: 'user-1', isActive: true, passwordHash: 'new-hash' });
+    await expect(service.reset(first!, 'Attacker-pass-123')).rejects.toThrow('Invalid or expired reset link');
+    expect(prisma.user.updateMany).toHaveBeenCalledOnce();
+  });
+
+  it('lets only one of two concurrent links win', async () => {
+    await service.request('known@example.org');
+    const token = (email.send.mock.calls[0][0].html as string).match(/token=([a-f0-9]{64})/)?.[1];
+    prisma.user.updateMany.mockResolvedValueOnce({ count: 0 }); // the hash changed under us
+    await expect(service.reset(token!, 'A-new-password-123')).rejects.toThrow('Invalid or expired reset link');
+    expect(prisma.refreshToken.deleteMany).not.toHaveBeenCalled();
   });
 });
 
