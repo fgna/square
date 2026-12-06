@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Post } from '@community/shared';
-import { CommentList } from './comment-list';
+import { CommentList, toThreads } from './comment-list';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api-client', () => ({ default: api }));
@@ -17,7 +17,7 @@ function listedPost(): Post {
 
 function renderList(p: Post) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  render(
+  return render(
     <QueryClientProvider client={client}>
       <CommentList post={p} />
     </QueryClientProvider>,
@@ -53,7 +53,7 @@ describe('CommentList', () => {
     });
 
     await userEvent.type(screen.getByPlaceholderText('Write a comment...'), 'Sehe ich auch so');
-    await userEvent.click(screen.getByRole('button'));
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
 
     expect(api.post).toHaveBeenCalledWith('/posts/post-1/comments', { content: 'Sehe ich auch so' });
     expect(await screen.findByText('Sehe ich auch so')).toBeInTheDocument();
@@ -63,5 +63,71 @@ describe('CommentList', () => {
     api.get.mockRejectedValue(new Error('down'));
     renderList(listedPost());
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+  it('shows replies under their comment', async () => {
+    api.get.mockResolvedValue({
+      data: {
+        id: 'post-1',
+        comments: [
+          { id: 'c1', content: 'Guter Punkt!', createdAt: new Date().toISOString(), author },
+          { id: 'c2', content: 'Zweiter Gedanke', createdAt: new Date().toISOString(), author },
+          { id: 'r1', parentId: 'c1', content: 'Danke dir', createdAt: new Date().toISOString(), author: { ...author, id: 'u3', name: 'Carl' } },
+        ],
+      },
+    });
+    const { container } = renderList(listedPost());
+    await screen.findByText('Danke dir');
+    const text = container.textContent ?? '';
+    expect(text.indexOf('Guter Punkt!')).toBeLessThan(text.indexOf('Danke dir'));
+    expect(text.indexOf('Danke dir')).toBeLessThan(text.indexOf('Zweiter Gedanke'));
+  });
+
+  it('answers a comment as a reply in its thread', async () => {
+    renderList(listedPost());
+    await screen.findByText('Guter Punkt!');
+    await userEvent.click(screen.getByRole('button', { name: 'Reply' }));
+    const field = screen.getByLabelText('Write a reply...');
+    expect(field).toHaveValue('@Bea Beispiel ');
+    await userEvent.type(field, 'stimmt');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Send' })[0]);
+    expect(api.post).toHaveBeenCalledWith('/posts/post-1/comments', { content: '@Bea Beispiel stimmt', parentId: 'c1' });
+  });
+
+  it('puts a reply to a reply into the same thread with the name it answers', async () => {
+    api.get.mockResolvedValue({
+      data: {
+        id: 'post-1',
+        comments: [
+          { id: 'c1', content: 'Guter Punkt!', createdAt: new Date().toISOString(), author },
+          { id: 'r1', parentId: 'c1', content: 'Danke dir', createdAt: new Date().toISOString(), author: { ...author, id: 'u3', name: 'Carl' } },
+        ],
+      },
+    });
+    renderList(listedPost());
+    await screen.findByText('Danke dir');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Reply' })[1]);
+    const field = screen.getByLabelText('Write a reply...');
+    expect(field).toHaveValue('@Carl ');
+    await userEvent.type(field, 'genau');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Send' })[0]);
+    expect(api.post).toHaveBeenCalledWith('/posts/post-1/comments', { content: '@Carl genau', parentId: 'c1' });
+  });
+
+  it('closes the reply field on cancel without sending', async () => {
+    renderList(listedPost());
+    await screen.findByText('Guter Punkt!');
+    await userEvent.click(screen.getByRole('button', { name: 'Reply' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByLabelText('Write a reply...')).not.toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+});
+
+describe('toThreads', () => {
+  const c = (id: string, parentId?: string) => ({ id, parentId, content: id, author, createdAt: '', updatedAt: '' }) as never;
+
+  it('keeps a reply whose comment is missing at the top level', () => {
+    const threads = toThreads([c('a'), c('r', 'gone')]);
+    expect(threads.map((t) => t.comment.id)).toEqual(['a', 'r']);
   });
 });

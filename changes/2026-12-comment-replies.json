@@ -1,0 +1,7 @@
+{
+  "title": "Reply to comments",
+  "category": "new",
+  "audience": "community members",
+  "description": "Every comment under a post now has a Reply button. Replies sit indented under the comment they answer, one level deep; a reply to a reply joins the same thread and starts with the name it answers. The person answered is notified. Existing comments stay as they are.",
+  "pr": 164
+}

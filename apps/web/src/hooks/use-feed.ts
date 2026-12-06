@@ -57,8 +57,10 @@ export function useCreatePost() {
 export function useCreateComment(postId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (content: string) => {
-      const { data } = await apiClient.post(`/posts/${postId}/comments`, { content });
+    // A string is a top-level comment; with parentId it is a reply.
+    mutationFn: async (input: string | { content: string; parentId?: string }) => {
+      const body = typeof input === 'string' ? { content: input } : input;
+      const { data } = await apiClient.post(`/posts/${postId}/comments`, body);
       return data;
     },
     onSuccess: () => {
