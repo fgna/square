@@ -27,6 +27,8 @@ export interface Comment {
   postId: string;
   authorId: string;
   author: Author;
+  /** Set on a reply: the top-level comment of its thread. */
+  parentId?: string | null;
   createdAt: string;
   updatedAt: string;
 }

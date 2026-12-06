@@ -634,7 +634,11 @@
     "comments": {
       "placeholder": "Kommentar schreiben …",
       "loading": "Kommentare werden geladen …",
-      "loadError": "Die Kommentare konnten nicht geladen werden. Lade die Seite neu."
+      "loadError": "Die Kommentare konnten nicht geladen werden. Lade die Seite neu.",
+      "reply": "Antworten",
+      "replyPlaceholder": "Antwort schreiben …",
+      "cancelReply": "Abbrechen",
+      "send": "Senden"
     },
     "reactions": {
       "LIKE": "Gefällt mir",
