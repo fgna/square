@@ -15,6 +15,7 @@ import { getInitials } from '@community/shared';
 import { RichTextEditor } from './rich-text-editor';
 import { chipStyle } from '@/lib/chip-style';
 import { PostAttachmentsPicker, type PendingAttachment } from './post-attachments-picker';
+import { uploadLessonImage } from '@/hooks/use-course-editor';
 
 type PostType = 'DISCUSSION' | 'QUESTION' | 'ANNOUNCEMENT' | 'INTRODUCTION' | 'SUCCESS_STORY' | 'TOPIC_SUGGESTION';
 
@@ -247,6 +248,7 @@ export function CreatePost({ initialType, initialFocused }: CreatePostProps = {}
                 onChange={handleRichChange}
                 placeholder={t('placeholder')}
                 compact={!focused}
+                {...(isAdmin && { onUploadImage: uploadLessonImage, photoSearchApi: '/courses/covers' })}
               />
             </div>
           ) : (

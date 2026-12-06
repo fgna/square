@@ -33,7 +33,8 @@ interface RichTextEditorProps {
   compact?: boolean;
   /**
    * Enables images: uploads the picked file and returns its URL. Left out
-   * (as in the feed), the editor offers no image button.
+   * (as for members in the feed), the editor offers no image button, but
+   * keeps the images already in the content.
    */
   onUploadImage?: (file: File) => Promise<string>;
   /**
@@ -313,7 +314,8 @@ export function RichTextEditor({ content, onChange, placeholder, compact, onUplo
       StarterKit.configure({
         heading: { levels: [2, 3] },
       }),
-      ...(onUploadImage ? [Image.configure({ HTMLAttributes: { class: 'rounded-lg max-w-full' } })] : []),
+      // Without the extension, editing would silently drop images already there.
+      ...(onUploadImage || /<img\b/i.test(content) ? [Image.configure({ HTMLAttributes: { class: 'rounded-lg max-w-full' } })] : []),
       Placeholder.configure({
         placeholder: placeholder || t('write'),
       }),

@@ -85,8 +85,8 @@ export function useToggleReaction(postId: string) {
 export function useUpdatePost() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ postId, content }: { postId: string; content: string }) => {
-      const { data } = await apiClient.put(`/posts/${postId}`, { content });
+    mutationFn: async ({ postId, content, categoryIds }: { postId: string; content: string; categoryIds?: string[] }) => {
+      const { data } = await apiClient.put(`/posts/${postId}`, categoryIds ? { content, categoryIds } : { content });
       return data;
     },
     onSuccess: (_data, { postId }) => {
