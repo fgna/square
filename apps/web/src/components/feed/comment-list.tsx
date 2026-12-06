@@ -4,20 +4,28 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Send } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useCreateComment } from '@/hooks/use-feed';
+import { useCreateComment, usePost } from '@/hooks/use-feed';
 import { getInitials } from '@community/shared';
 import { useFormatters } from '@/lib/use-formatters';
-import type { Post } from '@community/shared';
+import type { Comment, Post } from '@community/shared';
 
 interface CommentListProps {
   post: Post;
 }
 
+/**
+ * The comments under a post, oldest first, with a field for one more. The
+ * feed list carries only the number of comments, so they are loaded here
+ * (GET /posts/:id) when the list is opened; a new comment reloads it.
+ */
 export function CommentList({ post }: CommentListProps) {
   const t = useTranslations('feed');
   const { timeAgo } = useFormatters();
   const [comment, setComment] = useState('');
   const createComment = useCreateComment(post.id);
+  const full = usePost(post.id);
+  const comments: Comment[] = full.data?.comments ?? post.comments ?? [];
+  const expected = post._count?.comments ?? 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,7 +36,13 @@ export function CommentList({ post }: CommentListProps) {
 
   return (
     <div className="space-y-3 pt-2">
-      {(post.comments || []).map((c) => (
+      {full.isPending && expected > 0 && comments.length === 0 && (
+        <p role="status" className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>{t('comments.loading')}</p>
+      )}
+      {full.isError && expected > 0 && comments.length === 0 && (
+        <p role="alert" className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>{t('comments.loadError')}</p>
+      )}
+      {comments.map((c) => (
         <div key={c.id} className="flex gap-2.5">
           <Avatar className="h-7 w-7 flex-shrink-0">
             <AvatarImage src={c.author.avatarUrl || undefined} />
