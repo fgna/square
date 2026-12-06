@@ -1,0 +1,7 @@
+{
+  "title": "Comments under a post are visible in the forum",
+  "category": "fixed",
+  "audience": "community members",
+  "description": "Opening the comments of a post in the forum showed only the field for a new comment, because the forum list carries just the number of comments. The comments are now loaded when the list is opened, oldest first, and a new comment appears right away.",
+  "pr": 163
+}

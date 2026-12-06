@@ -632,7 +632,9 @@
       "unbookmark": "Lesezeichen entfernen"
     },
     "comments": {
-      "placeholder": "Kommentar schreiben …"
+      "placeholder": "Kommentar schreiben …",
+      "loading": "Kommentare werden geladen …",
+      "loadError": "Die Kommentare konnten nicht geladen werden. Lade die Seite neu."
     },
     "reactions": {
       "LIKE": "Gefällt mir",

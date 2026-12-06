@@ -632,7 +632,9 @@
       "unbookmark": "Remove bookmark"
     },
     "comments": {
-      "placeholder": "Write a comment..."
+      "placeholder": "Write a comment...",
+      "loading": "Loading comments …",
+      "loadError": "The comments could not be loaded. Please reload the page."
     },
     "reactions": {
       "LIKE": "Like",
