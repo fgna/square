@@ -80,7 +80,7 @@ export class PostsController {
     @Body() dto: UpdatePostDto,
     @CurrentUser() user: any,
   ) {
-    return this.postsService.update(id, dto.content, user.id, user.role);
+    return this.postsService.update(id, dto.content, user.id, user.role, dto.categoryIds);
   }
 
   @Post(':id/attachments')

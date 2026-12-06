@@ -38,3 +38,19 @@ describe('normalizeLinkUrl', () => {
     expect(normalizeLinkUrl('  ')).toBeNull();
   });
 });
+
+describe('RichTextEditor images', () => {
+  it('keeps images already in a post when it is edited without image uploads', () => {
+    const { container } = render(
+      <RichTextEditor content={'<p>Hallo</p><img src="/uploads/images/a.png" alt="Bild">'} onChange={vi.fn()} />,
+    );
+    // Without the image extension the editor would drop the image from the document.
+    expect(container.querySelector('img[src="/uploads/images/a.png"]')).not.toBeNull();
+    expect(screen.queryByTitle('Insert image')).not.toBeInTheDocument();
+  });
+
+  it('offers an image button only with uploads', () => {
+    render(<RichTextEditor content="<p></p>" onChange={vi.fn()} onUploadImage={vi.fn()} />);
+    expect(screen.getByTitle('Insert image')).toBeInTheDocument();
+  });
+});

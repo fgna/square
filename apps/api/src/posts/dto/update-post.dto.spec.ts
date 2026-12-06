@@ -20,6 +20,13 @@ describe('UpdatePostDto', () => {
     expect(await check({ content: 'x'.repeat(10001) })).not.toHaveLength(0);
   });
 
+  it('takes categories optionally, as a list of ids', async () => {
+    expect(await check({ content: 'Text', categoryIds: ['cat-1', 'cat-2'] })).toHaveLength(0);
+    expect(await check({ content: 'Text', categoryIds: [] })).toHaveLength(0);
+    expect(await check({ content: 'Text', categoryIds: 'cat-1' })).not.toHaveLength(0);
+    expect(await check({ content: 'Text', categoryIds: [1] })).not.toHaveLength(0);
+  });
+
   it('rejects a missing or non-string content', async () => {
     expect(await check({})).not.toHaveLength(0);
     expect(await check({ content: 42 })).not.toHaveLength(0);

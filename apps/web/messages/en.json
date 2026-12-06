@@ -653,7 +653,8 @@
     },
     "edit": {
       "label": "Edit post",
-      "save": "Save"
+      "save": "Save",
+      "failed": "Saving did not fully work. Reload the page and check the post."
     },
     "forum": {
       "tabsLabel": "Filter posts",

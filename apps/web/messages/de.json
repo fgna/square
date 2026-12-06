@@ -653,7 +653,8 @@
     },
     "edit": {
       "label": "Beitrag bearbeiten",
-      "save": "Speichern"
+      "save": "Speichern",
+      "failed": "Speichern hat nicht ganz geklappt. Lade die Seite neu und prüf den Beitrag."
     },
     "forum": {
       "tabsLabel": "Beiträge filtern",

@@ -1,0 +1,7 @@
+{
+  "title": "Posts can be changed completely after publishing or scheduling",
+  "category": "improved",
+  "audience": "community administrators and members",
+  "description": "Editing a post now also changes its topics. Administrators can insert images in the feed editor, when writing and when editing, and add or remove audio and video on an existing or scheduled post; the changes apply on Save. Images already in a post are kept when anyone edits it.",
+  "pr": 162
+}

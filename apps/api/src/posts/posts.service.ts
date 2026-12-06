@@ -297,7 +297,7 @@ export class PostsService {
     return due.length;
   }
 
-  async update(id: string, content: string, userId: string, userRole: string) {
+  async update(id: string, content: string, userId: string, userRole: string, categoryIds?: string[]) {
     const post = await this.prisma.post.findUnique({ where: { id } });
     if (!post) throw new NotFoundException('Post not found');
     if (post.authorId !== userId && userRole !== 'ADMIN') {
@@ -311,7 +311,15 @@ export class PostsService {
     return withAttachmentLinks(
       await this.prisma.post.update({
         where: { id },
-        data: { content: sanitized },
+        data: {
+          content: sanitized,
+          ...(categoryIds && {
+            categories: {
+              deleteMany: {},
+              create: [...new Set(categoryIds)].map((categoryId) => ({ categoryId })),
+            },
+          }),
+        },
         select: postSelect,
       }),
     );
