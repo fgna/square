@@ -1,0 +1,7 @@
+{
+  "title": "Announcement e-mails invite members to listen or watch",
+  "category": "improved",
+  "audience": "community members",
+  "description": "When an announcement carries an audio message, the button in the e-mail now says \"Jetzt anhören\", and \"Jetzt ansehen\" for a video, so members see that one click starts it. Other announcements keep \"Zur Ankündigung\". Audio and video are still never attached to the e-mail.",
+  "pr": 161
+}
