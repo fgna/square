@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   // Preferences) is Next.js's developer overlay. It never appears in
   // production, but testers took it for part of the app.
   devIndicators: false,
+  // Preserve the configured public redirect origin, including loopback IPs.
+  // Next.js otherwise normalizes middleware redirect URLs to localhost.
+  skipMiddlewareUrlNormalize: true,
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname, '../../'),
   transpilePackages: ['@community/shared', '@community/themes', '@community/ui'],
