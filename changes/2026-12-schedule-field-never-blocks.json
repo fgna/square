@@ -1,0 +1,7 @@
+{
+  "title": "A date the browser rejects no longer blocks posting",
+  "category": "fixed",
+  "audience": "admins",
+  "description": "When the browser considered the \"Publish later\" date invalid or half-typed (seen in Safari), the post could neither be scheduled nor published, and \"Publish now instead\" was not offered. The app now checks the date itself, explains what is wrong, and offers \"Publish now instead\" as soon as the date field was touched.",
+  "pr": 165
+}
