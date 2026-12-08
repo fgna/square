@@ -22,6 +22,20 @@ type PostType = 'DISCUSSION' | 'QUESTION' | 'ANNOUNCEMENT' | 'INTRODUCTION' | 'S
 // CreatePollDto requires at least 3 characters.
 const POLL_QUESTION_MIN = 3;
 
+const pad = (n: number) => String(n).padStart(2, '0');
+/** Times offered for "publish later": every quarter of an hour. */
+export const SCHEDULE_TIMES = Array.from({ length: 96 }, (_, i) => `${pad(Math.floor(i / 4))}:${pad((i % 4) * 15)}`);
+
+/** The first quarter of an hour that is at least an hour away, as local date and time. */
+export function defaultSchedule(now = new Date()): { date: string; time: string } {
+  const d = new Date(now.getTime() + 60 * 60 * 1000);
+  d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0);
+  return {
+    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+  };
+}
+
 type PostTypeLabel = 'discussion' | 'question' | 'announcement' | 'introduction' | 'successStory' | 'topicSuggestion';
 const POST_TYPES: { value: PostType; label: PostTypeLabel; icon: React.ElementType }[] = [
   { value: 'DISCUSSION', label: 'discussion', icon: MessageSquare },
@@ -65,20 +79,24 @@ export function CreatePost({ initialType, initialFocused }: CreatePostProps = {}
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
-  // Admins may publish later (datetime-local value in the browser's time zone).
-  const [publishAt, setPublishAt] = useState('');
-  // The browser keeps a half-typed date to itself (the value stays ''), so the
-  // field is tracked as "touched" to offer "publish now" and is remounted to
-  // empty it. The form is noValidate: a date the browser dislikes must never
-  // block posting without a way out.
+  // Admins may publish later. Scheduling is switched on explicitly and starts
+  // with a real date and time: Safari shows today's date as a grey placeholder
+  // in an empty date field, so typing only the time looked complete while the
+  // field was empty and invalid. The time is a list, as Safari's calendar
+  // offers no time to click. The form is noValidate; the app checks the date.
   const scheduleRef = useRef<HTMLInputElement>(null);
-  const [scheduleTouched, setScheduleTouched] = useState(false);
-  const [scheduleKey, setScheduleKey] = useState(0);
-  const clearSchedule = () => {
-    setPublishAt('');
-    setScheduleTouched(false);
-    setScheduleKey((k) => k + 1);
+  const [scheduling, setScheduling] = useState(false);
+  const [scheduleDate, setScheduleDate] = useState('');
+  const [scheduleTime, setScheduleTime] = useState('');
+  // Local date and time in the browser's time zone, '' while not scheduling.
+  const publishAt = scheduling && scheduleDate && scheduleTime ? `${scheduleDate}T${scheduleTime}` : '';
+  const startSchedule = () => {
+    const first = defaultSchedule();
+    setScheduleDate(first.date);
+    setScheduleTime(first.time);
+    setScheduling(true);
   };
+  const clearSchedule = () => setScheduling(false);
   const queryClient = useQueryClient();
   const createPost = useCreatePost();
 
@@ -145,7 +163,7 @@ export function CreatePost({ initialType, initialFocused }: CreatePostProps = {}
     }
 
     // A half-typed date must not turn "publish later" into "publish now".
-    if (scheduleRef.current?.validity.badInput || (publishAt && Number.isNaN(new Date(publishAt).getTime()))) {
+    if (scheduling && (!publishAt || scheduleRef.current?.validity.badInput || Number.isNaN(new Date(publishAt).getTime()))) {
       setSubmitError(t('schedule.incomplete'));
       return;
     }
@@ -281,24 +299,40 @@ export function CreatePost({ initialType, initialFocused }: CreatePostProps = {}
 
           {focused && isAdmin && <PostAttachmentsPicker value={attachments} onChange={setAttachments} />}
           {focused && isAdmin && (
-            <label className="flex flex-wrap items-center gap-2 text-xs" style={{ color: 'var(--theme-text-muted)' }}>
-              <Clock size={13} />
-              {t('schedule.label')}
-              <Input
-                key={scheduleKey}
-                ref={scheduleRef}
-                type="datetime-local"
-                value={publishAt}
-                onChange={(e) => setPublishAt(e.target.value)}
-                onInput={() => setScheduleTouched(true)}
-                onKeyDown={() => setScheduleTouched(true)}
-                className="h-8 w-auto text-xs"
-                aria-label={t('schedule.label')}
-              />
-              {(publishAt || scheduleTouched) && (
+            scheduling ? (
+              <div className="flex flex-wrap items-center gap-2 text-xs" style={{ color: 'var(--theme-text-muted)' }}>
+                <Clock size={13} />
+                {t('schedule.label')}
+                <Input
+                  ref={scheduleRef}
+                  type="date"
+                  value={scheduleDate}
+                  onChange={(e) => setScheduleDate(e.target.value)}
+                  className="h-8 w-auto text-xs"
+                  aria-label={t('schedule.date')}
+                />
+                <select
+                  value={scheduleTime}
+                  onChange={(e) => setScheduleTime(e.target.value)}
+                  aria-label={t('schedule.time')}
+                  className="h-8 rounded-lg border px-2 text-xs"
+                  style={{ background: 'rgba(255,255,255,0.04)', borderColor: 'var(--theme-border)', color: 'var(--theme-text)' }}
+                >
+                  {SCHEDULE_TIMES.map((time) => <option key={time} value={time}>{time}</option>)}
+                </select>
                 <button type="button" onClick={clearSchedule} className="underline">{t('schedule.clear')}</button>
-              )}
-            </label>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={startSchedule}
+                className="flex items-center gap-2 text-xs hover:underline"
+                style={{ color: 'var(--theme-text-muted)' }}
+              >
+                <Clock size={13} />
+                {t('schedule.label')}
+              </button>
+            )
           )}
           {focused && showPoll && (
             <div

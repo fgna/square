@@ -708,6 +708,8 @@
       "submit": "Planen",
       "inPast": "Wähle einen Zeitpunkt in der Zukunft.",
       "incomplete": "Das Datum ist unvollständig oder ungültig. Ergänze es oder wähle „Doch sofort veröffentlichen“.",
+      "date": "Datum",
+      "time": "Uhrzeit",
       "heading": "Geplante Beiträge",
       "for": "Geplant für {date}",
       "publishNow": "Jetzt veröffentlichen",

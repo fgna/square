@@ -708,6 +708,8 @@
       "submit": "Schedule",
       "inPast": "Choose a time in the future.",
       "incomplete": "The date is incomplete or invalid. Complete it or choose “Publish now instead”.",
+      "date": "Date",
+      "time": "Time",
       "heading": "Scheduled posts",
       "for": "Scheduled for {date}",
       "publishNow": "Publish now",
