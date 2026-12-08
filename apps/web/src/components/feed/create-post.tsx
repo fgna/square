@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Send, Loader2, BarChart3, Plus, X, Type, PenLine, HelpCircle, Megaphone, Hand, MessageSquare, Tag, Trophy, MoreHorizontal, AlertCircle, Lightbulb, Clock } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -67,6 +67,18 @@ export function CreatePost({ initialType, initialFocused }: CreatePostProps = {}
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
   // Admins may publish later (datetime-local value in the browser's time zone).
   const [publishAt, setPublishAt] = useState('');
+  // The browser keeps a half-typed date to itself (the value stays ''), so the
+  // field is tracked as "touched" to offer "publish now" and is remounted to
+  // empty it. The form is noValidate: a date the browser dislikes must never
+  // block posting without a way out.
+  const scheduleRef = useRef<HTMLInputElement>(null);
+  const [scheduleTouched, setScheduleTouched] = useState(false);
+  const [scheduleKey, setScheduleKey] = useState(0);
+  const clearSchedule = () => {
+    setPublishAt('');
+    setScheduleTouched(false);
+    setScheduleKey((k) => k + 1);
+  };
   const queryClient = useQueryClient();
   const createPost = useCreatePost();
 
@@ -95,7 +107,7 @@ export function CreatePost({ initialType, initialFocused }: CreatePostProps = {}
     setShowMobileMore(false);
     setMobileFormat(false);
     setAttachments([]);
-    setPublishAt('');
+    clearSchedule();
     setEditorMode(window.matchMedia('(max-width: 767px)').matches ? 'plain' : 'rich');
     setPoll({ question: '', options: ['', ''] });
   };
@@ -132,6 +144,11 @@ export function CreatePost({ initialType, initialFocused }: CreatePostProps = {}
       }
     }
 
+    // A half-typed date must not turn "publish later" into "publish now".
+    if (scheduleRef.current?.validity.badInput || (publishAt && Number.isNaN(new Date(publishAt).getTime()))) {
+      setSubmitError(t('schedule.incomplete'));
+      return;
+    }
     const scheduledAt = publishAt ? new Date(publishAt) : null;
     if (scheduledAt && !(scheduledAt.getTime() > Date.now())) {
       setSubmitError(t('schedule.inPast'));
@@ -226,7 +243,7 @@ export function CreatePost({ initialType, initialFocused }: CreatePostProps = {}
           <AvatarImage src={user?.avatarUrl || undefined} />
           <AvatarFallback className="text-xs">{getInitials(user?.name || 'U')}</AvatarFallback>
         </Avatar>
-        <form onSubmit={handleSubmit} className="min-w-0 flex-1 space-y-3">
+        <form onSubmit={handleSubmit} noValidate className="min-w-0 flex-1 space-y-3">
           {submitError && (
             <div
               role="alert"
@@ -268,14 +285,18 @@ export function CreatePost({ initialType, initialFocused }: CreatePostProps = {}
               <Clock size={13} />
               {t('schedule.label')}
               <Input
+                key={scheduleKey}
+                ref={scheduleRef}
                 type="datetime-local"
                 value={publishAt}
                 onChange={(e) => setPublishAt(e.target.value)}
+                onInput={() => setScheduleTouched(true)}
+                onKeyDown={() => setScheduleTouched(true)}
                 className="h-8 w-auto text-xs"
                 aria-label={t('schedule.label')}
               />
-              {publishAt && (
-                <button type="button" onClick={() => setPublishAt('')} className="underline">{t('schedule.clear')}</button>
+              {(publishAt || scheduleTouched) && (
+                <button type="button" onClick={clearSchedule} className="underline">{t('schedule.clear')}</button>
               )}
             </label>
           )}

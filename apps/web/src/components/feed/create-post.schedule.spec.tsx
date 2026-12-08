@@ -47,6 +47,34 @@ describe('Scheduling a post', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('offers "publish now" once the date field was touched, even with a half-typed date', async () => {
+    renderComposer();
+    fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'Monday Motivator' } });
+    expect(screen.queryByRole('button', { name: 'Publish now instead' })).not.toBeInTheDocument();
+    // A browser keeps a half-typed date to itself: input fires, the value stays ''.
+    fireEvent.keyDown(screen.getByLabelText('Publish later'), { key: '0' });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish now instead' }));
+    expect(screen.queryByRole('button', { name: 'Publish now instead' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: /Post/ }).at(-1)!);
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    expect(create.mock.calls[0][0].publishAt).toBeUndefined();
+  });
+
+  it('does not publish at once while the browser reports a half-typed date', async () => {
+    renderComposer();
+    fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'Monday Motivator' } });
+    const field = screen.getByLabelText('Publish later') as HTMLInputElement;
+    Object.defineProperty(field, 'validity', { value: { badInput: true, valid: false } });
+    fireEvent.click(screen.getAllByRole('button', { name: /Post/ }).at(-1)!);
+    expect(await screen.findByText(/date is incomplete or invalid/)).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('lets the app, not the browser, check the form', () => {
+    renderComposer();
+    expect(document.querySelector('form')).toHaveAttribute('novalidate');
+  });
+
   it('is not offered to members', () => {
     auth.user.role = 'MEMBER';
     renderComposer();
