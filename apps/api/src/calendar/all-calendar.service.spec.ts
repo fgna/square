@@ -42,7 +42,7 @@ describe('all-events subscription', () => {
   });
 
   it('exports every materialized occurrence without RSVP filtering, retaining UTC and stable IDs', async () => {
-    events.findMany.mockResolvedValue([event, { ...event, id: 'e2', startsAt: new Date('2026-03-30T05:45:00Z') }]);
+    events.findMany.mockResolvedValue([event, { ...event, id: 'e2', startsAt: new Date('2026-03-30T05:45:00Z'), endsAt: new Date('2026-03-30T06:45:00Z') }]);
     const first = await service.getFeed(token, 'https://app');
     expect(events.findMany.mock.calls[0][0]).not.toHaveProperty('where');
     expect(first).toContain('UID:event-e1@community-platform');
@@ -65,8 +65,10 @@ describe('all-events subscription', () => {
   });
 
   it('redacts both bearer feed paths from logs', () => {
-    expect(calendarSafePath('/api/calendar/all/' + token + '/feed.ics?x=1')).toBe('/api/calendar/all/[redacted]/feed.ics');
+    expect(calendarSafePath('/api/calendar/all/' + token + '/feed.ics?x=1')).toBe('/api/calendar/[redacted]/feed.ics');
     expect(calendarSafePath('/api/calendar/' + token + '/feed.ics')).toBe('/api/calendar/[redacted]/feed.ics');
+    expect(calendarSafePath('/api/calendar/all/' + token + '/feed.ics/')).toBe('/api/calendar/[redacted]/feed.ics');
+    expect(calendarSafePath('/api/calendar/all/' + token + '/feed%2Eics')).toBe('/api/calendar/[redacted]/feed.ics');
     expect(calendarSafePath('/api/events')).toBe('/api/events');
   });
 });

@@ -1,4 +1,10 @@
 /** Calendar subscription paths contain bearer credentials, never log them. */
 export function calendarSafePath(path: string): string {
-  return path.replace(/(\/calendar\/(?:all\/)?)[^/?]+\/feed\.ics(?:\?[^#]*)?/gi, '$1[redacted]/feed.ics');
+  const pathname = path.split('?')[0];
+  let decoded = pathname;
+  try { decoded = decodeURIComponent(pathname); } catch { /* malformed URL */ }
+  if (/\/calendar\/(?:all\/)?[^/]+\/feed\.ics\/?$/i.test(decoded)) {
+    return '/api/calendar/[redacted]/feed.ics';
+  }
+  return path;
 }

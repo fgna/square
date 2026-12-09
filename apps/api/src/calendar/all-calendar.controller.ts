@@ -34,6 +34,7 @@ export class AllCalendarController {
   @Delete('subscription')
   @ApiBearerAuth()
   @HttpCode(204)
+  @Header('Cache-Control', 'no-store')
   async revoke(@CurrentUser() user: { id: string }) {
     await this.service.revoke(user.id);
   }

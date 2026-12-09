@@ -8,30 +8,37 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import apiClient from '@/lib/api-client';
+import { useAuthStore } from '@/store/auth.store';
 
 type Links = { url: string | null; webcalUrl: string | null };
-const key = ['calendar', 'all-subscription'];
 const endpoint = '/calendar/all/subscription';
 
 export function AllCalendarFeedCard() {
   const t = useTranslations('settings.calendarFeed');
   const client = useQueryClient();
+  const userId = useAuthStore(state => state.user?.id);
+  const key = ['calendar', 'all-subscription', userId];
   const [copied, setCopied] = useState(false);
   const query = useQuery({
     queryKey: key,
     queryFn: () => apiClient.get(endpoint).then(r => r.data as Links),
+    enabled: Boolean(userId),
     staleTime: 0,
+    gcTime: 0,
   });
   const enable = useMutation({
+    onMutate: () => client.cancelQueries({ queryKey: key }),
     mutationFn: () => apiClient.post(endpoint).then(r => r.data as Links),
     onSuccess: data => { client.setQueryData(key, data); setCopied(false); },
   });
   const revoke = useMutation({
+    onMutate: () => client.cancelQueries({ queryKey: key }),
     mutationFn: () => apiClient.delete(endpoint),
     onSuccess: () => { client.setQueryData(key, { url: null, webcalUrl: null }); setCopied(false); },
   });
   const busy = enable.isPending || revoke.isPending;
-  const url = query.data?.url;
+  const url = userId ? query.data?.url : null;
+  if (!userId) return null;
   const copy = async () => {
     if (!url) return;
     try {

@@ -59,6 +59,7 @@ import { GamificationModule } from './gamification/gamification.module';
         },
         // Redact sensitive headers from request logs
         redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers["x-refresh-token"]'],
+        autoLogging: { ignore: req => calendarSafePath(req.url ?? '') !== (req.url ?? '') },
         customSuccessMessage: (req, res) => `${req.method} ${calendarSafePath(req.url ?? '')} ${res.statusCode}`,
         customErrorMessage: (req, res) => `${req.method} ${calendarSafePath(req.url ?? '')} ${res.statusCode}`,
         serializers: {
