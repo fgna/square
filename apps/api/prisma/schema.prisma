@@ -60,6 +60,7 @@ model User {
   // never derived from the user id — anyone holding it can read this user's
   // event list.
   calendarToken    String?        @unique
+  allCalendarSubscription AllCalendarSubscription?
   testimonials     Testimonial[]
   testimonialLikes    TestimonialLike[]
   testimonialComments TestimonialComment[]
@@ -1114,4 +1115,11 @@ model GameEquipment {
   variant String @default("red")
   updatedAt DateTime @updatedAt
   @@id([userId, slot])
+}
+
+// Separate opt-in credential: existing RSVP-only links never gain wider access.
+model AllCalendarSubscription {
+  userId String @id
+  token String @unique
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

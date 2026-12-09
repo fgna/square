@@ -37,6 +37,7 @@ import { BillingModule } from './billing/billing.module';
 import { AiCoachModule } from './ai-coach/ai-coach.module';
 import { RedisModule } from './redis/redis.module';
 import { CalendarModule } from './calendar/calendar.module';
+import { calendarSafePath } from './calendar/calendar-log-path';
 import { PluginsModule } from './plugins/plugins.module';
 import { GamificationModule } from './gamification/gamification.module';
 
@@ -58,8 +59,10 @@ import { GamificationModule } from './gamification/gamification.module';
         },
         // Redact sensitive headers from request logs
         redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers["x-refresh-token"]'],
+        customSuccessMessage: (req, res) => `${req.method} ${calendarSafePath(req.url ?? '')} ${res.statusCode}`,
+        customErrorMessage: (req, res) => `${req.method} ${calendarSafePath(req.url ?? '')} ${res.statusCode}`,
         serializers: {
-          req: (req: any) => ({ id: req.id, method: req.method, url: req.url }),
+          req: (req: any) => ({ id: req.id, method: req.method, url: calendarSafePath(req.url ?? '') }),
           res: (res: any) => ({ statusCode: res.statusCode }),
         },
       },

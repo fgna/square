@@ -105,7 +105,7 @@ describe('feed contents', () => {
   });
 
   it('only the token holder’s own attended events are queried', async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Alice' });
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Alice', isActive: true });
 
     await service.getFeedByToken('tok', 'http://app');
 
@@ -117,7 +117,7 @@ describe('feed contents', () => {
   });
 
   it('declined and withdrawn events are absent — that is how cancellation propagates', async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Alice' });
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Alice', isActive: true });
     prisma.eventRsvp.findMany.mockResolvedValue([]);
 
     const ics = await service.getFeedByToken('tok', 'http://app');
@@ -127,7 +127,7 @@ describe('feed contents', () => {
   });
 
   it('a GOING event is CONFIRMED', async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Alice' });
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Alice', isActive: true });
     prisma.eventRsvp.findMany.mockResolvedValue([rsvp()]);
 
     const ics = await service.getFeedByToken('tok', 'http://app');
@@ -137,7 +137,7 @@ describe('feed contents', () => {
   });
 
   it('a MAYBE event is TENTATIVE', async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Alice' });
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Alice', isActive: true });
     prisma.eventRsvp.findMany.mockResolvedValue([rsvp({ status: 'MAYBE' })]);
 
     const ics = await service.getFeedByToken('tok', 'http://app');
@@ -146,7 +146,7 @@ describe('feed contents', () => {
   });
 
   it('the UID is stable per event so edits update instead of duplicating', async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Alice' });
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Alice', isActive: true });
     prisma.eventRsvp.findMany.mockResolvedValue([rsvp()]);
 
     const first = await service.getFeedByToken('tok', 'http://app');
@@ -158,7 +158,7 @@ describe('feed contents', () => {
   });
 
   it('a virtual event uses its meeting URL as the location', async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Alice' });
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Alice', isActive: true });
     prisma.eventRsvp.findMany.mockResolvedValue([
       rsvp({ event: { ...rsvp().event, isVirtual: true, meetingUrl: 'https://meet.example.com/x' } }),
     ]);
@@ -169,7 +169,7 @@ describe('feed contents', () => {
   });
 
   it('is published as a subscribable calendar, not a one-off invitation', async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Alice' });
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Alice', isActive: true });
 
     const ics = await service.getFeedByToken('tok', 'http://app');
 
