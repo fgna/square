@@ -58,6 +58,8 @@ export class GdprService {
         courseProgress: { include: { course: { select: { id: true, title: true } } } },
         eventRsvps: { include: { event: { select: { id: true, title: true, startsAt: true } } } },
         cookieConsents: { take: 10, orderBy: { createdAt: 'desc' } },
+        // The member's own journal; for a child profile (#113) it is most of what they wrote.
+        journalEntries: { orderBy: { date: 'desc' }, select: { date: true, content: true, moods: true, createdAt: true, updatedAt: true } },
       },
     });
 

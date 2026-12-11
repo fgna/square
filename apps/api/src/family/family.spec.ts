@@ -225,3 +225,48 @@ describe('FamilyService (#113)', () => {
     await expect(service.unlock(token, 'Parent-pass-1')).rejects.toMatchObject({ status: 503 });
   });
 });
+
+describe('family controllers (#113 review)', () => {
+  const cookieCalls = () => ({ cookie: vi.fn(), clearCookie: vi.fn() });
+
+  it('family mode starts under /api/auth, where the browser sends the refresh cookie, and revokes it there', async () => {
+    const { FamilyStartController } = await import('./family.controller');
+    const { PATH_METADATA } = await import('@nestjs/common/constants');
+    expect(Reflect.getMetadata(PATH_METADATA, FamilyStartController)).toBe('auth/family-device');
+    const family: any = { startFamilyDevice: vi.fn(async () => ({ token: 't'.repeat(43), deviceId: 'd1' })) };
+    const auth: any = { logout: vi.fn(async () => ({})) };
+    const res = cookieCalls();
+    const req: any = { cookies: { refresh_token: 'adult-refresh' } };
+    await new FamilyStartController(family, auth).start('g1', { password: 'pw' } as any, req, res as any);
+    expect(auth.logout).toHaveBeenCalledWith('adult-refresh');
+    expect(res.clearCookie).toHaveBeenCalledWith('refresh_token', expect.objectContaining({ path: '/api/auth' }));
+    expect(res.cookie).toHaveBeenCalledWith('family_device', 't'.repeat(43), expect.objectContaining({ path: '/api/family', httpOnly: true }));
+  });
+
+  it('renews the family cookie on device activity, so 30 days count from the last use', async () => {
+    const { FamilyController } = await import('./family.controller');
+    const token = 'A'.repeat(43);
+    const family: any = {
+      deviceState: vi.fn(async () => ({ activeId: null, profiles: [] })),
+      select: vi.fn(async () => ({ accessToken: 'x' })),
+      refresh: vi.fn(async () => ({ accessToken: 'y' })),
+      picker: vi.fn(async () => ({ picker: true })),
+    };
+    const controller = new FamilyController(family);
+    for (const call of [
+      (res: any) => controller.current({ cookies: { family_device: token } } as any, res),
+      (res: any) => controller.select({ cookies: { family_device: token } } as any, { profileId: 'c1' } as any, res),
+      (res: any) => controller.refresh({ cookies: { family_device: token } } as any, res),
+      (res: any) => controller.picker({ cookies: { family_device: token } } as any, res),
+    ]) {
+      const res = cookieCalls();
+      await call(res);
+      expect(res.cookie).toHaveBeenCalledWith('family_device', token, expect.objectContaining({ maxAge: DEVICE_IDLE_LIMIT_MS, path: '/api/family' }));
+    }
+    // A request the device did not answer leaves the cookie alone.
+    family.refresh.mockRejectedValueOnce(new UnauthorizedException());
+    const res = cookieCalls();
+    await expect(controller.refresh({ cookies: { family_device: token } } as any, res as any)).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(res.cookie).not.toHaveBeenCalled();
+  });
+});

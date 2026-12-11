@@ -25,7 +25,8 @@ const ROUTES: Record<Capability, RegExp[]> = {
   recordings: [/^\/api\/events\/(?:recordings(?:\/|$)|[^/]+\/recordings(?:\/|$))/],
   // Clubs have no Core routes: plugins reach them through ctx.data.clubs, which checks the switch.
   clubs: [],
-  'managed-profiles': [/^\/api\/family(?:\/|$)/],
+  // Family mode starts under /api/auth, the only path the browser sends the adult refresh cookie to.
+  'managed-profiles': [/^\/api\/family(?:\/|$)/, /^\/api\/auth\/family-device(?:\/|$)/],
 };
 
 export function parseCapabilities(value: string | undefined): ReadonlySet<Capability> {

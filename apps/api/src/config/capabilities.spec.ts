@@ -41,6 +41,10 @@ describe('instance capabilities', () => {
     expect(enabled.has('managed-profiles')).toBe(true);
     expect(disabledApiCapability('/api/family/profiles', enabled)).toBeUndefined();
     expect(disabledApiCapability('/api/familyx', parseCapabilities(undefined))).toBeUndefined();
+    // Family mode starts under /api/auth (where the refresh cookie is sent); it is gated the same way.
+    expect(disabledApiCapability('/api/auth/family-device', parseCapabilities(undefined))).toBe('managed-profiles');
+    expect(disabledApiCapability('/api/auth/family-device', enabled)).toBeUndefined();
+    expect(disabledApiCapability('/api/auth/login', parseCapabilities(undefined))).toBeUndefined();
   });
   it('rejects typos before startup', () => {
     expect(() => parseCapabilities('feed,mesages')).toThrow(/mesages/);
