@@ -17,6 +17,11 @@ export function clearAccessToken(): void {
   _accessToken = null;
 }
 
+/** True while a managed child profile is active on this family device (#113). */
+export function isChildSession(): boolean {
+  return useAuthStore.getState().user?.profile?.managed === true;
+}
+
 export const apiClient: AxiosInstance = axios.create({
   baseURL: `${API_URL}/api`,
   headers: {
@@ -60,7 +65,9 @@ apiClient.interceptors.response.use(
 
     // Public authentication failures are credentials errors, not expired sessions.
     // Never attempt cookie refresh or redirect while signing in or registering.
-    const isPublicAuthRequest = /\/auth\/(login|register|register\/verify|oauth\/google|oauth\/linkedin|password-reset\/request|password-reset\/confirm)(?:\?|$)/.test(originalRequest?.url ?? '');
+    const isPublicAuthRequest = /\/auth\/(login|register|register\/verify|oauth\/google|oauth\/linkedin|password-reset\/request|password-reset\/confirm)(?:\?|$)/.test(originalRequest?.url ?? '') ||
+      // The family device's own routes (#113) answer for the device cookie, not for a session.
+      /\/family\/devices\/current(?:\/(?:select|picker|unlock))?(?:\?|$)/.test(originalRequest?.url ?? '');
     if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isPublicAuthRequest) {
       // Don't attempt refresh on the refresh endpoint itself (prevents infinite loop)
       if (originalRequest.url?.includes('/auth/refresh')) {
@@ -87,6 +94,8 @@ apiClient.interceptors.response.use(
       originalRequest._retry = true;
 
       const { clearAuth } = useAuthStore.getState();
+      // A child profile (#113) has no refresh cookie: the family device mints its next token.
+      const childSession = isChildSession();
 
       // The auth store may not have rehydrated when the first protected request
       // returns 401 after a hard reload. The httpOnly cookie is the authority;
@@ -96,7 +105,7 @@ apiClient.interceptors.response.use(
       try {
         // The httpOnly refresh_token cookie is sent automatically via withCredentials.
         const response = await axios.post(
-          `${API_URL}/api/auth/refresh`,
+          childSession ? `${API_URL}/api/family/devices/current/refresh` : `${API_URL}/api/auth/refresh`,
           {},
           { withCredentials: true },
         );
@@ -117,7 +126,8 @@ apiClient.interceptors.response.use(
           clearAccessToken();
           clearAuth();
           if (typeof window !== 'undefined') {
-            window.location.href = '/login';
+            // A child whose profile was switched, paused or removed goes back to the picker.
+            window.location.href = childSession ? '/profiles' : '/login';
           }
         }
         return Promise.reject(refreshError);

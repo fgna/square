@@ -131,6 +131,32 @@ describe('api-client', () => {
         { withCredentials: true },
       );
     });
+    it('refreshes a child profile through the family device, not the adult cookie (#113)', async () => {
+      const axios = (await import('axios')).default;
+      const { useAuthStore } = await import('@/store/auth.store');
+      vi.mocked(useAuthStore.getState).mockReturnValue({ isAuthenticated: true, clearAuth: vi.fn(), user: { profile: { managed: true } } } as any);
+      const mod = await import('./api-client');
+      const calls = vi.mocked(mod.default.interceptors.response.use).mock.calls as any;
+      const errorHandler = calls[calls.length - 1][1];
+      vi.mocked(axios.post).mockResolvedValueOnce({ data: { accessToken: 'child-2' } });
+      // The retry itself needs a real client; only the refresh target matters here.
+      await errorHandler({ response: { status: 401 }, config: { url: '/p/journal/2026-12-01', headers: {} } }).catch(() => undefined);
+      expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/api/family/devices/current/refresh'), {}, { withCredentials: true });
+      expect(axios.post).not.toHaveBeenCalledWith(expect.stringContaining('/api/auth/refresh'), expect.anything(), expect.anything());
+    });
+
+    it('treats the family device routes as public: no refresh on their 401 (#113)', async () => {
+      const axios = (await import('axios')).default;
+      const mod = await import('./api-client');
+      const calls = vi.mocked(mod.default.interceptors.response.use).mock.calls as any;
+      const errorHandler = calls[calls.length - 1][1];
+      for (const url of ['/family/devices/current', '/family/devices/current/select', '/family/devices/current/unlock']) {
+        const error = { response: { status: 401 }, config: { url, headers: {} } };
+        await expect(errorHandler(error)).rejects.toBe(error);
+      }
+      expect(axios.post).not.toHaveBeenCalled();
+    });
+
     async function refreshFailure(refreshError: unknown) {
       const axios = (await import('axios')).default;
       const { useAuthStore } = await import('@/store/auth.store');
