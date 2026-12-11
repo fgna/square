@@ -11,6 +11,7 @@ import { ContentPackService } from './data/content-pack.service';
 import { LearningGroupsModule } from '../learning-groups/learning-groups.module';
 import { LearningGroupsService } from '../learning-groups/learning-groups.service';
 import { instanceCapabilities } from '../config/capabilities';
+import { AllowInChildContext } from '../family/child-context';
 
 /** The Core services behind the SDK's data and contentPack, available app-wide. */
 @Global()
@@ -40,7 +41,7 @@ function late<T extends object>(name: string, get: () => T | undefined): T {
  */
 @Module({})
 export class PluginsModule {
-  static register(plugins = apiPlugins): DynamicModule {
+  static register(plugins: { id: string; plugin: (typeof apiPlugins)[number]['plugin']; childProfiles?: true }[] = apiPlugins): DynamicModule {
     const services: { journal?: PluginJournalEntries; tasks?: PluginTaskAttempts; contentPack?: PluginContentPack; groups?: PluginLearningGroups; clubs?: ClubStore } = {};
     const data = { journal: late('data.journal', () => services.journal), tasks: late('data.tasks', () => services.tasks), groups: late('data.groups', () => services.groups) };
     const contentPack = late('contentPack', () => services.contentPack);
@@ -80,9 +81,11 @@ export class PluginsModule {
         records: (userId, clubId, query) => on().records(pluginId, userId, clubId, query),
       };
     };
-    const mounted = plugins.map(({ id, plugin }) => {
+    const mounted = plugins.map(({ id, plugin, childProfiles }) => {
       const ctx: PluginApiContext = { pluginId: id, Roles, CurrentUser, data: { ...data, groups: guardedGroups, clubs: clubsFor(id) }, contentPack };
       const { controllers = [], providers = [] } = plugin.register(ctx);
+      // #113: only plugins that opt in are reachable with a child access token.
+      if (childProfiles) for (const controller of controllers) AllowInChildContext()(controller);
       // One module class per plugin, so the router can give each its prefix.
       const module = class {};
       Object.defineProperty(module, 'name', { value: `Plugin_${id.replace(/-/g, '_')}` });

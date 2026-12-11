@@ -52,6 +52,8 @@ export class JournalReminderService {
     const users = await this.prisma.user.findMany({
       where: {
         isActive: true,
+        // #113: managed child profiles have no email address.
+        accountType: 'MEMBER',
         OR: [{ journalReminder: null }, { journalReminder: { not: 'off' } }],
         AND: [{ OR: [{ lastJournalReminderAt: null }, { lastJournalReminderAt: { lt: new Date(now.getTime() - 20 * HOUR) } }] }],
       },

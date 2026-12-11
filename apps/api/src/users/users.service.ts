@@ -18,7 +18,8 @@ export class UsersService {
     const skip = (page - 1) * limit;
     const [data, total] = await Promise.all([
       this.prisma.user.findMany({
-        where: { isActive: true },
+        // #113: managed child profiles are never listed.
+        where: { isActive: true, accountType: 'MEMBER' },
         skip,
         take: limit,
         select: {
@@ -34,7 +35,7 @@ export class UsersService {
         },
         orderBy: { createdAt: 'desc' },
       }),
-      this.prisma.user.count({ where: { isActive: true } }),
+      this.prisma.user.count({ where: { isActive: true, accountType: 'MEMBER' } }),
     ]);
 
     return {
@@ -165,8 +166,9 @@ export class UsersService {
   }
 
   async findOneWithFollow(id: string, requesterId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id },
+    // #113: a managed child profile has no public profile page.
+    const user = await this.prisma.user.findFirst({
+      where: { id, accountType: 'MEMBER' },
       select: {
         id: true,
         name: true,
@@ -193,6 +195,9 @@ export class UsersService {
 
   async follow(followerId: string, followingId: string) {
     if (followerId === followingId) return { message: 'Cannot follow yourself' };
+    // #113: nobody can follow a managed child profile.
+    const target = await this.prisma.user.findFirst({ where: { id: followingId, accountType: 'MEMBER' }, select: { id: true } });
+    if (!target) throw new NotFoundException('User not found');
 
     await this.prisma.follow.upsert({
       where: { followerId_followingId: { followerId, followingId } },

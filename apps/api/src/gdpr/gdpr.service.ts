@@ -58,6 +58,8 @@ export class GdprService {
         courseProgress: { include: { course: { select: { id: true, title: true } } } },
         eventRsvps: { include: { event: { select: { id: true, title: true, startsAt: true } } } },
         cookieConsents: { take: 10, orderBy: { createdAt: 'desc' } },
+        // The member's own journal; for a child profile (#113) it is most of what they wrote.
+        journalEntries: { orderBy: { date: 'desc' }, select: { date: true, content: true, moods: true, createdAt: true, updatedAt: true } },
       },
     });
 
@@ -65,9 +67,20 @@ export class GdprService {
 
     const { passwordHash, ...userData } = user;
 
+    // #113: the guardian's export carries one section per managed child profile,
+    // built with this same export. A profile has no export of its own.
+    const children = await this.prisma.user.findMany({
+      where: { guardianId: userId, accountType: 'MANAGED_PROFILE' },
+      select: { id: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    const profiles = [];
+    for (const child of children) profiles.push((await this.exportUserData(child.id)).user);
+
     return {
       exportedAt: new Date().toISOString(),
       user: userData,
+      ...(profiles.length && { profiles }),
     };
   }
 
@@ -91,7 +104,8 @@ export class GdprService {
       // before membership or request, as club changes and club records do. Otherwise deleting the
       // last member and then the empty club (which cascades to other children's requests) could
       // deadlock with a record being written, or with another child's account deletion.
-      this.prisma.$queryRaw`SELECT "id" FROM "PluginClub" WHERE "id" IN (SELECT "clubId" FROM "PluginClubMember" WHERE "userId" = ${userId} UNION SELECT "clubId" FROM "PluginClubRequest" WHERE "userId" = ${userId}) ORDER BY "id" FOR UPDATE`,
+      // The guardian's managed child profiles (#113) are deleted below, so their clubs are locked too.
+      this.prisma.$queryRaw`SELECT "id" FROM "PluginClub" WHERE "id" IN (SELECT "clubId" FROM "PluginClubMember" WHERE "userId" = ${userId} OR "userId" IN (SELECT "id" FROM "User" WHERE "guardianId" = ${userId}) UNION SELECT "clubId" FROM "PluginClubRequest" WHERE "userId" = ${userId} OR "userId" IN (SELECT "id" FROM "User" WHERE "guardianId" = ${userId})) ORDER BY "id" FOR UPDATE`,
       // Private to the member
       this.prisma.journalEntry.deleteMany(mine),
       this.prisma.assessment.deleteMany(mine), // answers cascade
@@ -113,6 +127,10 @@ export class GdprService {
       // Plugin clubs: memberships and requests go; contributions stay with the club, unattributed.
       this.prisma.pluginClubRequest.deleteMany(mine),
       this.prisma.pluginClubMember.deleteMany(mine),
+      // #113: the guardian's child profiles and family devices go with the account;
+      // each profile's own data cascades with its user row.
+      this.prisma.profileDevice.deleteMany({ where: { guardianId: userId } }),
+      this.prisma.user.deleteMany({ where: { guardianId: userId, accountType: 'MANAGED_PROFILE' } }),
       this.prisma.pluginClub.deleteMany({ where: { members: { none: {} } } }),
       this.prisma.oAuthAccount.deleteMany(mine),
       this.prisma.refreshToken.deleteMany(mine),

@@ -3,7 +3,13 @@
  * complete legacy product. Explicit lists are allowlists, including an empty list.
  */
 export const CAPABILITIES = ['feed', 'messages', 'events', 'courses', 'journal', 'assessments', 'testimonials', 'recordings', 'gamification', 'learning-groups', 'clubs'] as const;
-export type Capability = (typeof CAPABILITIES)[number];
+/**
+ * Capabilities that are never part of "unset = all capabilities": an instance
+ * must list them explicitly. managed-profiles: guardian-owned child profiles (#113).
+ */
+export const OPT_IN_CAPABILITIES = ['managed-profiles'] as const;
+export type Capability = (typeof CAPABILITIES)[number] | (typeof OPT_IN_CAPABILITIES)[number];
+const KNOWN: readonly Capability[] = [...CAPABILITIES, ...OPT_IN_CAPABILITIES];
 
 const DEPENDENCIES: Partial<Record<Capability, Capability[]>> = {};
 const ROUTES: Record<Capability, RegExp[]> = {
@@ -19,13 +25,15 @@ const ROUTES: Record<Capability, RegExp[]> = {
   recordings: [/^\/api\/events\/(?:recordings(?:\/|$)|[^/]+\/recordings(?:\/|$))/],
   // Clubs have no Core routes: plugins reach them through ctx.data.clubs, which checks the switch.
   clubs: [],
+  // Family mode starts under /api/auth, the only path the browser sends the adult refresh cookie to.
+  'managed-profiles': [/^\/api\/family(?:\/|$)/, /^\/api\/auth\/family-device(?:\/|$)/],
 };
 
 export function parseCapabilities(value: string | undefined): ReadonlySet<Capability> {
   if (value === undefined) return new Set(CAPABILITIES);
   const names = value.split(',').map((s) => s.trim()).filter(Boolean);
-  const unknown = names.filter((name) => !CAPABILITIES.includes(name as Capability));
-  if (unknown.length) throw new Error('Unknown SQUARE_CAPABILITIES: ' + unknown.join(', ') + '. Allowed: ' + CAPABILITIES.join(', '));
+  const unknown = names.filter((name) => !KNOWN.includes(name as Capability));
+  if (unknown.length) throw new Error('Unknown SQUARE_CAPABILITIES: ' + unknown.join(', ') + '. Allowed: ' + KNOWN.join(', '));
   const enabled = new Set(names as Capability[]);
   for (const name of enabled) {
     for (const required of DEPENDENCIES[name] ?? []) {
@@ -41,6 +49,6 @@ export function disabledApiCapability(path: string, enabled: ReadonlySet<Capabil
   if (ROUTES.recordings.some((pattern) => pattern.test(pathname))) {
     return enabled.has('recordings') ? undefined : 'recordings';
   }
-  return CAPABILITIES.find((name) => !enabled.has(name) && ROUTES[name].some((pattern) => pattern.test(pathname)));
+  return KNOWN.find((name) => !enabled.has(name) && ROUTES[name].some((pattern) => pattern.test(pathname)));
 }
 export const instanceCapabilities = parseCapabilities(process.env.SQUARE_CAPABILITIES);

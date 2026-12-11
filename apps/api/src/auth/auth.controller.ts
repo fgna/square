@@ -13,10 +13,7 @@ import { PasswordRecoveryService } from './password-recovery.service';
 import { VerifyRegistrationDto } from './dto/verify-registration.dto';
 import { IS_PUBLIC_KEY } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
-
-const REFRESH_COOKIE = 'refresh_token';
-const REFRESH_COOKIE_PATH = '/api/auth';
-const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+import { REFRESH_COOKIE, clearRefreshCookie, setRefreshCookie } from './refresh-cookie';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -35,22 +32,11 @@ export class AuthController {
   }
 
   private setRefreshCookie(res: Response, token: string): void {
-    res.cookie(REFRESH_COOKIE, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: REFRESH_COOKIE_MAX_AGE_MS,
-      path: REFRESH_COOKIE_PATH,
-    });
+    setRefreshCookie(res, token);
   }
 
   private clearRefreshCookie(res: Response): void {
-    res.clearCookie(REFRESH_COOKIE, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: REFRESH_COOKIE_PATH,
-    });
+    clearRefreshCookie(res);
   }
 
   @Post('register')

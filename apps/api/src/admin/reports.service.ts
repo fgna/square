@@ -57,7 +57,8 @@ export class ReportsService {
   }
 
   async exportMembersCsv(from?: Date, to?: Date): Promise<string> {
-    const where: any = {};
+    // #113: the member export lists members; managed child profiles belong to their guardian.
+    const where: any = { accountType: 'MEMBER' };
     if (from || to) {
       where.createdAt = {};
       if (from) where.createdAt.gte = from;

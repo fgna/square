@@ -188,6 +188,20 @@ export class AuthService {
     };
   }
 
+  /**
+   * #113 parent unlock: a normal adult session for a member whose password the
+   * caller has just verified. Same issuing path as sign-in, so a password reset
+   * that lands meanwhile still wins.
+   */
+  async sessionForVerifiedPassword(
+    user: { id: string; email: string; name: string; role: string; avatarUrl: string | null; membershipTier: string; passwordHash: string },
+    fingerprint?: string,
+  ) {
+    const tokens = await this.issueForCurrentPassword(user.id, user.email, user.role, user.passwordHash, fingerprint);
+    const { passwordHash: _hash, ...visible } = user;
+    return { user: visible, ...tokens };
+  }
+
   private async checkLoginAttempts(email: string): Promise<void> {
     try {
       const val = await this.redis.get(`login_attempts:${email}`);

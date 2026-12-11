@@ -28,7 +28,7 @@ const OWN_DATA_MODELS = [
   'journalEntry', 'assessment', 'courseNote', 'progress', 'goal', 'challenge', 'userInterest',
   'bookmark', 'notification', 'eventRsvp', 'pollVote', 'proposalVote', 'reaction', 'testimonialLike',
   'follow', 'learningGroupMember', 'learningGroupInvite', 'oAuthAccount', 'testimonial',
-  'pluginClubRequest', 'pluginClubMember', 'pluginClub',
+  'pluginClubRequest', 'pluginClubMember', 'pluginClub', 'profileDevice',
 ] as const;
 
 function buildMockPrisma() {
@@ -42,6 +42,9 @@ function buildMockPrisma() {
     user: {
       findUnique: vi.fn(),
       update: vi.fn(),
+      // #113: managed child profiles of the account.
+      findMany: vi.fn().mockResolvedValue([]),
+      deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
     refreshToken: {
       deleteMany: vi.fn(),
@@ -199,6 +202,23 @@ describe('GdprService — adversarial', () => {
       expect(prisma.user.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ isActive: false, calendarToken: null }) }),
       );
+    });
+
+    it('deleteAccount deletes the guardian\'s managed profiles and family devices in the same transaction (#113)', async () => {
+      // The guardian row is anonymised, not deleted, so onDelete: Cascade never fires here.
+      prisma.user.findUnique.mockResolvedValue({ id: 'u1', isActive: true });
+      prisma.user.update.mockResolvedValue({ id: 'u1', isActive: false });
+      prisma.refreshToken.deleteMany.mockResolvedValue({ count: 0 });
+
+      await service.deleteAccount('u1');
+
+      expect(prisma.profileDevice.deleteMany).toHaveBeenCalledWith({ where: { guardianId: 'u1' } });
+      expect(prisma.user.deleteMany).toHaveBeenCalledWith({ where: { guardianId: 'u1', accountType: 'MANAGED_PROFILE' } });
+      const ops = prisma.$transaction.mock.calls[0][0] as unknown[];
+      expect(ops).toContain(prisma.user.deleteMany.mock.results[0].value);
+      expect(ops).toContain(prisma.profileDevice.deleteMany.mock.results[0].value);
+      // The profiles' clubs are locked with the guardian's.
+      expect(String(prisma.$queryRaw.mock.calls[0][0].join('?'))).toMatch(/"guardianId"/);
     });
 
     it('deleteAccount on non-existent user throws NotFoundException', async () => {

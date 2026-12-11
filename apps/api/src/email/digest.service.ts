@@ -37,6 +37,8 @@ export class DigestService {
       where: {
         emailDigest: frequency,
         isActive: true,
+        // #113: managed child profiles have no email address.
+        accountType: 'MEMBER',
         OR: [{ lastDigestAt: null }, { lastDigestAt: { lt: notSince } }],
       },
       select: { id: true, email: true, name: true, lastDigestAt: true },
