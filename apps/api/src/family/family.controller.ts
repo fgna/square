@@ -21,16 +21,55 @@ function familyCookie(res: Response, token: string | null) {
 const deviceToken = (req: Request) => (req as Request & { cookies?: Record<string, string> }).cookies?.[FAMILY_COOKIE];
 
 /**
+ * The device stays a family device for 30 days after its last use (sliding, like lastSeenAt): every request
+ * the device answered successfully sets the cookie again with a fresh lifetime.
+ */
+function renewFamilyCookie(req: Request, res: Response) {
+  const token = deviceToken(req);
+  if (token) familyCookie(res, token);
+}
+
+/**
  * Managed child profiles (#113). Routes under /api/family exist only when the
  * instance lists the managed-profiles capability (CapabilityGuard answers 404).
  *
  * Adult routes need a normal member session and are denied in child context.
  * Device routes are authenticated by the httpOnly family cookie instead.
  */
+/**
+ * Starting family mode lives under /api/auth because the browser sends the
+ * adult refresh cookie (path /api/auth) only there: this device's refresh
+ * session is revoked in the database, not only removed from the browser.
+ * Covered by the managed-profiles capability like /api/family.
+ */
+@ApiTags('family')
+@Controller('auth/family-device')
+export class FamilyStartController {
+  constructor(private family: FamilyService, private auth: AuthService) {}
+
+  @Post()
+  @Throttle({ auth: { limit: 10, ttl: 900_000 } })
+  @ApiOperation({ summary: 'Turn this device into a family device' })
+  async start(
+    @CurrentUser('id') guardianId: string,
+    @Body() dto: FamilyPasswordDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { token, deviceId } = await this.family.startFamilyDevice(guardianId, dto.password);
+    // The adult session ends on this device: only the family cookie remains.
+    const refresh = (req as Request & { cookies?: Record<string, string> }).cookies?.[REFRESH_COOKIE];
+    if (refresh) await this.auth.logout(refresh);
+    clearRefreshCookie(res);
+    familyCookie(res, token);
+    return { deviceId };
+  }
+}
+
 @ApiTags('family')
 @Controller('family')
 export class FamilyController {
-  constructor(private family: FamilyService, private auth: AuthService) {}
+  constructor(private family: FamilyService) {}
 
   @Get('profiles')
   @ApiOperation({ summary: 'List my child profiles' })
@@ -59,24 +98,6 @@ export class FamilyController {
     return this.family.deleteProfile(guardianId, id, dto.password);
   }
 
-  @Post('devices')
-  @Throttle({ auth: { limit: 10, ttl: 900_000 } })
-  @ApiOperation({ summary: 'Turn this device into a family device' })
-  async startFamilyDevice(
-    @CurrentUser('id') guardianId: string,
-    @Body() dto: FamilyPasswordDto,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const { token, deviceId } = await this.family.startFamilyDevice(guardianId, dto.password);
-    // The adult session ends on this device: only the family cookie remains.
-    const refresh = (req as Request & { cookies?: Record<string, string> }).cookies?.[REFRESH_COOKIE];
-    if (refresh) await this.auth.logout(refresh);
-    clearRefreshCookie(res);
-    familyCookie(res, token);
-    return { deviceId };
-  }
-
   @Get('devices')
   @ApiOperation({ summary: 'List my family devices' })
   listDevices(@CurrentUser('id') guardianId: string) {
@@ -95,8 +116,10 @@ export class FamilyController {
   @Public()
   @AllowInChildContext()
   @ApiOperation({ summary: 'Profiles to pick on this family device' })
-  current(@Req() req: Request) {
-    return this.family.deviceState(deviceToken(req));
+  async current(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const state = await this.family.deviceState(deviceToken(req));
+    renewFamilyCookie(req, res);
+    return state;
   }
 
   @Post('devices/current/select')
@@ -105,8 +128,10 @@ export class FamilyController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ auth: { limit: 60, ttl: 900_000 } })
   @ApiOperation({ summary: 'Pick a profile on this family device' })
-  select(@Req() req: Request, @Body() dto: SelectProfileDto) {
-    return this.family.select(deviceToken(req), dto.profileId);
+  async select(@Req() req: Request, @Body() dto: SelectProfileDto, @Res({ passthrough: true }) res: Response) {
+    const session = await this.family.select(deviceToken(req), dto.profileId);
+    renewFamilyCookie(req, res);
+    return session;
   }
 
   @Post('devices/current/refresh')
@@ -114,8 +139,10 @@ export class FamilyController {
   @AllowInChildContext()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'New access token for the active profile' })
-  refresh(@Req() req: Request) {
-    return this.family.refresh(deviceToken(req));
+  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const session = await this.family.refresh(deviceToken(req));
+    renewFamilyCookie(req, res);
+    return session;
   }
 
   @Post('devices/current/picker')
@@ -123,8 +150,10 @@ export class FamilyController {
   @AllowInChildContext()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Back to the profile picker' })
-  picker(@Req() req: Request) {
-    return this.family.picker(deviceToken(req));
+  async picker(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const result = await this.family.picker(deviceToken(req));
+    renewFamilyCookie(req, res);
+    return result;
   }
 
   @Post('devices/current/unlock')

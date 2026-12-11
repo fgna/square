@@ -96,5 +96,8 @@ describe('export and deletion include the guardian\'s profiles (#113)', () => {
     expect(result.user).not.toHaveProperty('passwordHash');
     expect(result.profiles).toEqual([{ id: 'c1', name: 'Ada' }]);
     expect(prisma.user.findMany.mock.calls[0][0].where).toEqual({ guardianId: 'g1', accountType: 'MANAGED_PROFILE' });
+    // The child's journal is part of its section (it is most of what a child writes).
+    const include = prisma.user.findUnique.mock.calls.find((c: any) => c[0].where.id === 'c1')[0].include;
+    expect(include.journalEntries).toMatchObject({ select: { date: true, content: true, moods: true } });
   });
 });
