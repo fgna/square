@@ -113,7 +113,8 @@ export function forgetSession(): void {
 
 /** The adult hands this browser to the children: family mode starts and the adult session ends. */
 export async function startFamilyMode(password: string): Promise<void> {
-  await apiClient.post('/family/devices', { password });
+  // Under /api/auth: the browser sends the refresh cookie there, so the server revokes this device's adult session.
+  await apiClient.post('/auth/family-device', { password });
   forgetSession();
   window.location.href = PICKER_PATH;
 }
