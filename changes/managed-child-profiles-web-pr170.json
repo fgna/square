@@ -1,0 +1,7 @@
+{
+  "title": "Managed child profiles (web)",
+  "category": "new",
+  "audience": "parents and community administrators",
+  "description": "Where an instance enables the managed-profiles capability, parents get a Family page to create child profiles and start family mode on a device. Children pick their animal avatar in a profile picker and see a simplified area with only the features enabled for them; switching back to the parent needs the account password.",
+  "pr": 170
+}
