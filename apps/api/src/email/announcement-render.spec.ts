@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { announcementText, renderAnnouncement } from './announcement-render';
+import { announcementText, buttonLabel, renderAnnouncement } from './announcement-render';
 
 const base = {
   platformName: 'GrowthLeaders',
@@ -42,6 +42,19 @@ describe('announcement e-mail', () => {
     expect(html).toContain('Mit Video');
     expect(html).not.toContain('<video');
     expect(html).not.toContain('<audio');
+  });
+
+  it('invites to listen or watch when the post carries audio or video', () => {
+    expect(renderAnnouncement({ ...base, content: 'Titel', attachmentTypes: ['audio/mpeg'] }).html)
+      .toContain('>Jetzt anhören</a>');
+    expect(renderAnnouncement({ ...base, content: 'Titel', attachmentTypes: ['video/mp4'] }).html)
+      .toContain('>Jetzt ansehen</a>');
+    expect(renderAnnouncement({ ...base, content: 'Titel' }).html).toContain('>Zur Ankündigung</a>');
+  });
+
+  it('prefers listening when a post carries audio and video', () => {
+    expect(buttonLabel(['video/mp4', 'audio/mpeg'])).toBe('Jetzt anhören');
+    expect(buttonLabel(['image/png', 'application/pdf'])).toBe('Zur Ankündigung');
   });
 
   it('has a subject even for an empty post', () => {

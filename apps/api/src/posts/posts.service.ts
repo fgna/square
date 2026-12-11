@@ -193,6 +193,7 @@ export class PostsService {
           select: {
             id: true,
             content: true,
+            parentId: true,
             createdAt: true,
             updatedAt: true,
             author: {
@@ -297,7 +298,7 @@ export class PostsService {
     return due.length;
   }
 
-  async update(id: string, content: string, userId: string, userRole: string) {
+  async update(id: string, content: string, userId: string, userRole: string, categoryIds?: string[]) {
     const post = await this.prisma.post.findUnique({ where: { id } });
     if (!post) throw new NotFoundException('Post not found');
     if (post.authorId !== userId && userRole !== 'ADMIN') {
@@ -311,7 +312,15 @@ export class PostsService {
     return withAttachmentLinks(
       await this.prisma.post.update({
         where: { id },
-        data: { content: sanitized },
+        data: {
+          content: sanitized,
+          ...(categoryIds && {
+            categories: {
+              deleteMany: {},
+              create: [...new Set(categoryIds)].map((categoryId) => ({ categoryId })),
+            },
+          }),
+        },
         select: postSelect,
       }),
     );
@@ -396,11 +405,24 @@ export class PostsService {
     const post = await this.prisma.post.findUnique({ where: { id: postId, isHidden: false } });
     if (!post) throw new NotFoundException('Post not found');
 
+    // Replies are one level deep: a reply to a reply joins the thread of the
+    // comment it answers, so the thread always hangs off a top-level comment.
+    let parent: { id: string; authorId: string } | null = null;
+    if (dto.parentId) {
+      const target = await this.prisma.comment.findUnique({
+        where: { id: dto.parentId },
+        select: { id: true, postId: true, parentId: true, authorId: true },
+      });
+      if (!target || target.postId !== postId) throw new NotFoundException('Comment not found');
+      parent = { id: target.parentId ?? target.id, authorId: target.authorId };
+    }
+
     const comment = await this.prisma.comment.create({
-      data: { content: dto.content, postId, authorId },
+      data: { content: dto.content, postId, authorId, parentId: parent?.id ?? null },
       select: {
         id: true,
         content: true,
+        parentId: true,
         createdAt: true,
         postId: true,
         authorId: true,
@@ -409,6 +431,10 @@ export class PostsService {
     });
 
     this.notifications.create(post.authorId, authorId, 'COMMENT', postId, 'post').catch((err) => this.logger.error('Failed to create comment notification', err));
+    if (parent && parent.authorId !== post.authorId) {
+      // The person answered hears of it too (once, if they also wrote the post).
+      this.notifications.create(parent.authorId, authorId, 'COMMENT', postId, 'post').catch((err) => this.logger.error('Failed to create reply notification', err));
+    }
 
     return comment;
   }

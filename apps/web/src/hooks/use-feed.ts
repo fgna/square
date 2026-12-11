@@ -2,9 +2,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import type { PaginatedPosts } from '@community/shared';
 
-export function useFeed(page = 1, limit = 20, type?: string, prioritize?: string) {
+export function useFeed(page = 1, limit = 20, type?: string, prioritize?: string, enabled = true) {
   return useQuery({
     queryKey: ['feed', page, limit, type, prioritize],
+    enabled,
     queryFn: async () => {
       const params: Record<string, any> = { page, limit };
       if (type) params.type = type;
@@ -57,8 +58,10 @@ export function useCreatePost() {
 export function useCreateComment(postId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (content: string) => {
-      const { data } = await apiClient.post(`/posts/${postId}/comments`, { content });
+    // A string is a top-level comment; with parentId it is a reply.
+    mutationFn: async (input: string | { content: string; parentId?: string }) => {
+      const body = typeof input === 'string' ? { content: input } : input;
+      const { data } = await apiClient.post(`/posts/${postId}/comments`, body);
       return data;
     },
     onSuccess: () => {
@@ -85,8 +88,8 @@ export function useToggleReaction(postId: string) {
 export function useUpdatePost() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ postId, content }: { postId: string; content: string }) => {
-      const { data } = await apiClient.put(`/posts/${postId}`, { content });
+    mutationFn: async ({ postId, content, categoryIds }: { postId: string; content: string; categoryIds?: string[] }) => {
+      const { data } = await apiClient.put(`/posts/${postId}`, categoryIds ? { content, categoryIds } : { content });
       return data;
     },
     onSuccess: (_data, { postId }) => {

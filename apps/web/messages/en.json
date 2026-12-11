@@ -632,7 +632,13 @@
       "unbookmark": "Remove bookmark"
     },
     "comments": {
-      "placeholder": "Write a comment..."
+      "placeholder": "Write a comment...",
+      "loading": "Loading comments …",
+      "loadError": "The comments could not be loaded. Please reload the page.",
+      "reply": "Reply",
+      "replyPlaceholder": "Write a reply...",
+      "cancelReply": "Cancel",
+      "send": "Send"
     },
     "reactions": {
       "LIKE": "Like",
@@ -653,7 +659,8 @@
     },
     "edit": {
       "label": "Edit post",
-      "save": "Save"
+      "save": "Save",
+      "failed": "Saving did not fully work. Reload the page and check the post."
     },
     "forum": {
       "tabsLabel": "Filter posts",
@@ -700,6 +707,9 @@
       "clear": "Publish now instead",
       "submit": "Schedule",
       "inPast": "Choose a time in the future.",
+      "incomplete": "The date is incomplete or invalid. Complete it or choose “Publish now instead”.",
+      "date": "Date",
+      "time": "Time",
       "heading": "Scheduled posts",
       "for": "Scheduled for {date}",
       "publishNow": "Publish now",

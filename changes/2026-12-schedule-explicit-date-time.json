@@ -1,0 +1,7 @@
+{
+  "title": "Scheduling a post starts with a real date and a time to pick",
+  "category": "fixed",
+  "audience": "admins",
+  "description": "In Safari an empty \"Publish later\" field showed today's date as a grey placeholder. Typing only the time looked complete, but the field was empty for the browser, so the post could not be scheduled. \"Publish later\" is now a button that opens a date already filled in and a list of times in quarter-hour steps, so nothing has to be typed and the time can be clicked.",
+  "pr": 166
+}

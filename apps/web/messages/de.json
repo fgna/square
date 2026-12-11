@@ -632,7 +632,13 @@
       "unbookmark": "Lesezeichen entfernen"
     },
     "comments": {
-      "placeholder": "Kommentar schreiben …"
+      "placeholder": "Kommentar schreiben …",
+      "loading": "Kommentare werden geladen …",
+      "loadError": "Die Kommentare konnten nicht geladen werden. Lade die Seite neu.",
+      "reply": "Antworten",
+      "replyPlaceholder": "Antwort schreiben …",
+      "cancelReply": "Abbrechen",
+      "send": "Senden"
     },
     "reactions": {
       "LIKE": "Gefällt mir",
@@ -653,7 +659,8 @@
     },
     "edit": {
       "label": "Beitrag bearbeiten",
-      "save": "Speichern"
+      "save": "Speichern",
+      "failed": "Speichern hat nicht ganz geklappt. Lade die Seite neu und prüf den Beitrag."
     },
     "forum": {
       "tabsLabel": "Beiträge filtern",
@@ -700,6 +707,9 @@
       "clear": "Doch sofort veröffentlichen",
       "submit": "Planen",
       "inPast": "Wähle einen Zeitpunkt in der Zukunft.",
+      "incomplete": "Das Datum ist unvollständig oder ungültig. Ergänze es oder wähle „Doch sofort veröffentlichen“.",
+      "date": "Datum",
+      "time": "Uhrzeit",
       "heading": "Geplante Beiträge",
       "for": "Geplant für {date}",
       "publishNow": "Jetzt veröffentlichen",

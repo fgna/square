@@ -16,15 +16,19 @@ import { MyGoals } from '@/components/dashboard/my-goals';
 import { EventProposalsSection } from '@/components/event-proposals/event-proposals-section';
 import { WelcomeVideoCard } from '@/components/onboarding/welcome-video';
 import { MonthOverview } from '@/components/dashboard/month-overview';
+import { enabledCapabilities } from '@/lib/capabilities';
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const showFeed = enabledCapabilities.has('feed');
+  const showEvents = enabledCapabilities.has('events');
+  const showCourses = enabledCapabilities.has('courses');
   const t = useTranslations('dashboard');
   const tc = useTranslations('common');
-  const { data: feedData, isLoading: feedLoading, isError: feedError } = useFeed(1, 3);
-  const { data: coursesData, isError: coursesError } = useCourses(1, 1);
+  const { data: feedData, isLoading: feedLoading, isError: feedError } = useFeed(1, 3, undefined, undefined, showFeed);
+  const { data: coursesData, isError: coursesError } = useCourses(1, 1, showCourses);
   // The API returns only events that have not ended, soonest first.
-  const { data: eventsData, isError: eventsError } = useEvents(1, 1, { when: 'upcoming' });
+  const { data: eventsData, isError: eventsError } = useEvents(1, 1, { when: 'upcoming' }, showEvents);
   const { data: membersData, isError: membersError } = useMembers(1, 1);
 
 
@@ -43,10 +47,12 @@ export default function DashboardPage() {
       </div>
 
       {/* One place for events: the next 30 days, then open date polls. */}
-      <MonthOverview />
-      <EventProposalsSection compact />
+      {showEvents && <>
+        <MonthOverview />
+        <EventProposalsSection compact />
+      </>}
 
-      <div className="space-y-4">
+      {showFeed && <div className="space-y-4">
         {/* Recent posts */}
         <div className="space-y-4">
           <h3 className="text-lg font-semibold" style={{ color: 'var(--theme-text)' }}>
@@ -67,7 +73,7 @@ export default function DashboardPage() {
           )}
         </div>
 
-      </div>
+      </div>}
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -78,27 +84,27 @@ export default function DashboardPage() {
           href="/members"
           description={membersError ? t('failedPosts') : t('totalMembersDesc')}
         />
-        <StatsCard
+        {showFeed && <StatsCard
           title={t('communityPosts')}
           value={feedError ? '!' : (feedData?.total ?? '—')}
           icon={MessageCircle}
           href="/feed"
           description={feedError ? t('failedPosts') : t('communityPostsDesc')}
-        />
-        <StatsCard
+        />}
+        {showCourses && <StatsCard
           title={t('availableCourses')}
           value={coursesError ? '!' : (coursesData?.total ?? '—')}
           icon={BookOpen}
           href="/courses"
           description={coursesError ? t('failedPosts') : t('availableCoursesDesc')}
-        />
-        <StatsCard
+        />}
+        {showEvents && <StatsCard
           title={t('upcomingEventsCard')}
           value={eventsError ? '!' : (eventsData?.distinctTotal ?? eventsData?.total ?? '—')}
           icon={Calendar}
           href="/events"
           description={eventsError ? t('failedEvents') : t('upcomingEventsCardDesc')}
-        />
+        />}
       </div>
     </div>
   );

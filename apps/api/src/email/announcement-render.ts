@@ -50,6 +50,13 @@ function carries(types: string[]): string | null {
   return null;
 }
 
+/** The button says what one click leads to: listening, watching or reading. */
+export function buttonLabel(types: string[]): string {
+  if (types.some((t) => t.startsWith('audio/'))) return 'Jetzt anhören';
+  if (types.some((t) => t.startsWith('video/'))) return 'Jetzt ansehen';
+  return 'Zur Ankündigung';
+}
+
 /**
  * The e-mail members get when an admin publishes an announcement. Only a
  * short excerpt and a link: audio and video stay behind the platform's signed
@@ -86,7 +93,7 @@ export function renderAnnouncement(m: AnnouncementMail): { subject: string; html
         </td></tr>
 
         <tr><td style="padding: 0 32px 32px; background: rgba(17,24,39,0.7); border-radius: 0 0 12px 12px;">
-          <a href="${escapeHtml(link)}" style="display: inline-block; padding: 12px 24px; background: ${ACCENT}; color: #090d16; font-weight: 600; font-size: 14px; border-radius: 8px; text-decoration: none;">Zur Ankündigung</a>
+          <a href="${escapeHtml(link)}" style="display: inline-block; padding: 12px 24px; background: ${ACCENT}; color: #090d16; font-weight: 600; font-size: 14px; border-radius: 8px; text-decoration: none;">${buttonLabel(m.attachmentTypes)}</a>
         </td></tr>
 
         <tr><td style="padding: 24px 32px; text-align: center;">

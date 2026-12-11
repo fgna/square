@@ -115,6 +115,24 @@ describe('PostsService — adversarial', () => {
       const result = await service.update('post-hidden', 'admin edit', 'admin-id', 'ADMIN');
       expect(result).toBeDefined();
     });
+
+    it('update() leaves categories alone unless new ones are given', async () => {
+      const post = { id: 'p1', authorId: 'author-1', isHidden: false };
+      prisma.post.findUnique.mockResolvedValue(post);
+      prisma.post.update.mockResolvedValue({ ...post, content: 'x' });
+
+      await service.update('p1', 'x', 'author-1', 'MEMBER');
+      expect(prisma.post.update.mock.calls.at(-1)[0].data).not.toHaveProperty('categories');
+
+      await service.update('p1', 'x', 'author-1', 'MEMBER', ['c1', 'c2', 'c1']);
+      expect(prisma.post.update.mock.calls.at(-1)[0].data.categories).toEqual({
+        deleteMany: {},
+        create: [{ categoryId: 'c1' }, { categoryId: 'c2' }],
+      });
+
+      await service.update('p1', 'x', 'author-1', 'MEMBER', []);
+      expect(prisma.post.update.mock.calls.at(-1)[0].data.categories).toEqual({ deleteMany: {}, create: [] });
+    });
   });
 
   // ── INVARIANT: reaction toggle is race-condition-safe ───────────────────

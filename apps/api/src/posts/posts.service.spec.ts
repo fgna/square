@@ -23,6 +23,7 @@ const mockPrisma = {
   },
   comment: {
     create: vi.fn(),
+    findUnique: vi.fn(),
   },
   reaction: {
     findUnique: vi.fn(),
@@ -205,6 +206,50 @@ describe('PostsService', () => {
       mockPrisma.post.findUnique.mockResolvedValue({ id: 'p1', authorId: 'member-1' });
 
       await expect(service.report('p1', 'member-1', 'Spam')).rejects.toThrow('You cannot report your own post');
+    });
+  });
+  describe('addComment replies', () => {
+    beforeEach(() => {
+      mockPrisma.post.findUnique.mockResolvedValue({ id: 'p1', authorId: 'author' });
+      mockPrisma.comment.create.mockImplementation(async ({ data }) => ({ id: 'new', ...data }));
+    });
+
+    it('keeps a comment without parentId at the top level', async () => {
+      await service.addComment('p1', { content: 'Hi' }, 'u1');
+      expect(mockPrisma.comment.findUnique).not.toHaveBeenCalled();
+      expect(mockPrisma.comment.create.mock.calls[0][0].data.parentId).toBeNull();
+    });
+
+    it('attaches a reply to the comment it answers and tells its writer', async () => {
+      mockPrisma.comment.findUnique.mockResolvedValue({ id: 'c1', postId: 'p1', parentId: null, authorId: 'bea' });
+      await service.addComment('p1', { content: 'Danke', parentId: 'c1' }, 'u1');
+      expect(mockPrisma.comment.create.mock.calls[0][0].data.parentId).toBe('c1');
+      expect(mockNotifications.create).toHaveBeenCalledWith('author', 'u1', 'COMMENT', 'p1', 'post');
+      expect(mockNotifications.create).toHaveBeenCalledWith('bea', 'u1', 'COMMENT', 'p1', 'post');
+    });
+
+    it('puts a reply to a reply into the same thread', async () => {
+      mockPrisma.comment.findUnique.mockResolvedValue({ id: 'r1', postId: 'p1', parentId: 'c1', authorId: 'carl' });
+      await service.addComment('p1', { content: '@Carl genau', parentId: 'r1' }, 'u1');
+      expect(mockPrisma.comment.create.mock.calls[0][0].data.parentId).toBe('c1');
+      expect(mockNotifications.create).toHaveBeenCalledWith('carl', 'u1', 'COMMENT', 'p1', 'post');
+    });
+
+    it('notifies the post author only once when they wrote the answered comment', async () => {
+      mockPrisma.comment.findUnique.mockResolvedValue({ id: 'c1', postId: 'p1', parentId: null, authorId: 'author' });
+      await service.addComment('p1', { content: 'Danke', parentId: 'c1' }, 'u1');
+      expect(mockNotifications.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a parent comment from another post', async () => {
+      mockPrisma.comment.findUnique.mockResolvedValue({ id: 'c9', postId: 'other', parentId: null, authorId: 'bea' });
+      await expect(service.addComment('p1', { content: 'x', parentId: 'c9' }, 'u1')).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.comment.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a parent comment that does not exist', async () => {
+      mockPrisma.comment.findUnique.mockResolvedValue(null);
+      await expect(service.addComment('p1', { content: 'x', parentId: 'gone' }, 'u1')).rejects.toThrow(NotFoundException);
     });
   });
 });
