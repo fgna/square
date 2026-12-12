@@ -19,7 +19,7 @@ function escapeIcs(text: string): string {
     .replace(/\\/g, '\\\\')
     .replace(/;/g, '\\;')
     .replace(/,/g, '\\,')
-    .replace(/\n/g, '\\n');
+    .replace(/\r\n|\r|\n/g, '\\n');
 }
 
 export interface IcsInviteOptions {
@@ -97,6 +97,7 @@ export function generateIcs(event: IcsEvent, options: IcsInviteOptions = {}): st
 export interface CalendarFeedEvent extends IcsEvent {
   /** GOING renders as CONFIRMED, MAYBE as TENTATIVE. */
   tentative?: boolean;
+  updatedAt?: Date;
 }
 
 /**
@@ -128,7 +129,8 @@ export function generateCalendarFeed(
     lines.push(
       'BEGIN:VEVENT',
       `UID:${event.uid}`,
-      `DTSTAMP:${formatDate(new Date())}`,
+      `DTSTAMP:${formatDate(event.updatedAt ?? new Date())}`,
+      ...(event.updatedAt ? [`LAST-MODIFIED:${formatDate(event.updatedAt)}`] : []),
       `DTSTART:${formatDate(event.startsAt)}`,
       `DTEND:${formatDate(event.endsAt)}`,
       `SUMMARY:${escapeIcs(event.title)}`,
@@ -147,5 +149,21 @@ export function generateCalendarFeed(
   }
 
   lines.push('END:VCALENDAR');
-  return lines.join('\r\n');
+  return lines.map(foldCalendarLine).join('\r\n') + '\r\n';
+}
+
+/** Fold at 75 UTF-8 octets without splitting a Unicode code point. */
+function foldCalendarLine(line: string): string {
+  let result = '';
+  let bytes = 0;
+  for (const char of line) {
+    const width = Buffer.byteLength(char, 'utf8');
+    if (bytes + width > 75) {
+      result += '\r\n ';
+      bytes = 1;
+    }
+    result += char;
+    bytes += width;
+  }
+  return result;
 }
