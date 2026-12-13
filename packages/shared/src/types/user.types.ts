@@ -27,6 +27,8 @@ export interface AuthUser {
   role: Role;
   avatarUrl?: string | null;
   membershipTier?: string;
+  /** #113: true while a managed child profile is active on a family device. */
+  profile?: { managed: boolean };
 }
 
 export interface TokenPair {

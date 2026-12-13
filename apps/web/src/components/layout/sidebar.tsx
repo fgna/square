@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Home, MessageCircle, GraduationCap, Calendar, Users, Shield, LogOut, ChevronRight, X, Play, Compass, Star, BookOpen, BarChart3, UsersRound, Bookmark, Bot, ClipboardList, Heart, Lightbulb, ListChecks, MessageSquare, NotebookPen, Sparkles, Target, Trophy } from 'lucide-react';
+import { Home, MessageCircle, GraduationCap, Calendar, Users, Shield, LogOut, ChevronRight, X, Play, Compass, Baby, Star, BookOpen, BarChart3, UsersRound, Bookmark, Bot, ClipboardList, Heart, Lightbulb, ListChecks, MessageSquare, NotebookPen, Sparkles, Target, Trophy } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getInitials } from '@community/shared';
@@ -61,7 +61,14 @@ export const navGroups: NavGroupDef[] = [
       { href: '/recordings', labelKey: 'recordings', icon: Play },
     ],
   },
-  { id: 'more', items: [{ href: '/explore', labelKey: 'explore', icon: Compass }] },
+  {
+    id: 'more',
+    items: [
+      { href: '/explore', labelKey: 'explore', icon: Compass },
+      // Child profiles (#113); shown only where the instance enables managed-profiles.
+      { href: '/family', labelKey: 'family', icon: Baby },
+    ],
+  },
   // Settings live in the avatar menu (top right); listing them here as well was a duplicate.
 ];
 

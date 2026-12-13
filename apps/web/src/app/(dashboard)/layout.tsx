@@ -9,12 +9,17 @@ import { OnboardingWizard, onboardingAllowedOn } from '@/components/onboarding/o
 import { useProfileSync } from '@/hooks/use-profile-sync';
 import { MediaDock } from '@/components/media/media-dock';
 import { useRememberPage } from '@/hooks/use-remember-page';
+import { ChildShell } from '@/components/family/child-shell';
+import { useAuthStore } from '@/store/auth.store';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
   useProfileSync();
   useRememberPage(pathname);
+  // #113: a managed child profile gets its own small frame.
+  const managed = useAuthStore((s) => s.user?.profile?.managed === true);
+  if (managed) return <ChildShell>{children}</ChildShell>;
 
   return (
     <div className="min-h-screen" style={{ background: 'var(--theme-background)' }}>

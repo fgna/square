@@ -24,6 +24,17 @@ describe('capability routing', () => {
   });
 });
 
+describe('managed profiles web capability (#113)', () => {
+  it('stays off unless listed explicitly, like the API', () => {
+    expect(parseCapabilities(undefined).has('managed-profiles')).toBe(false);
+    expect(isPathEnabled('/family', parseCapabilities(undefined))).toBe(false);
+    expect(isPathEnabled('/profiles', parseCapabilities(undefined))).toBe(false);
+    const on = parseCapabilities('journal,managed-profiles');
+    expect(isPathEnabled('/family', on)).toBe(true);
+    expect(isPathEnabled('/profiles', on)).toBe(true);
+  });
+});
+
 describe('learning group web capability', () => {
   it('accepts the learning-groups capability shared with the API', () => {
     expect(parseCapabilities('courses,learning-groups').has('learning-groups')).toBe(true);
