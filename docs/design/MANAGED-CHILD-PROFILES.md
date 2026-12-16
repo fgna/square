@@ -122,6 +122,13 @@ Check 3 handles switching. Selecting another profile increments `version` and
 sets `activeId` in one update. Any request still in flight with the previous
 child's token then fails with 401 instead of writing under the wrong child.
 
+That 401 must not be retried transparently under another identity. The web
+client's refresh interceptor replays a request only if the refreshed token
+belongs to the same profile as the tab that sent it. If the device now serves
+a different profile, the request and any queued requests are rejected, the
+in-memory session is cleared, and the tab returns to the profile picker. The
+multi-tab delayed-write test goes through the real interceptor (#173).
+
 ### 3. Child context is default-deny
 
 A new global `ProfileContextGuard` runs after authentication. In child context
