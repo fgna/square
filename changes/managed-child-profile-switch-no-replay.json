@@ -1,0 +1,7 @@
+{
+  "title": "Child profiles: no writes under the wrong profile after a switch",
+  "category": "fixed",
+  "audience": "parents",
+  "description": "If a family device switched to another child while an older tab was still open, that tab's pending entry could be saved to the newly selected child after the silent session refresh. Such a request is now dropped and the old tab returns to the profile picker.",
+  "pr": null
+}
