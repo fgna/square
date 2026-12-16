@@ -1026,6 +1026,9 @@
     "saved": "Gespeichert ✓",
     "loading": "Wird geladen …",
     "calendarFeed": {
+      "loadError": "Kalender-Link konnte nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "openFallback": "Falls sich keine Kalender-App öffnet, kopiere den Link und füge ihn in deiner Kalender-App als Abo hinzu.",
       "title": "Kalender-Abo",
       "subtitle": "Einmal abonnieren, und jede Veranstaltung, zu der du zusagst, erscheint in deinem Kalender. Sagst du ab, verschwindet sie wieder – ganz ohne Eintragen oder Löschen von Hand.",
       "add": "In meinen Kalender",
