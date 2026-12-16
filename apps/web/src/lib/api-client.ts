@@ -96,6 +96,9 @@ apiClient.interceptors.response.use(
       const { clearAuth } = useAuthStore.getState();
       // A child profile (#113) has no refresh cookie: the family device mints its next token.
       const childSession = isChildSession();
+      // The profile this tab acts as. A refresh must never hand its pending
+      // request to another profile that the device has switched to since (#113).
+      const tabProfileId = childSession ? useAuthStore.getState().user?.id : undefined;
 
       // The auth store may not have rehydrated when the first protected request
       // returns 401 after a hard reload. The httpOnly cookie is the authority;
@@ -109,6 +112,19 @@ apiClient.interceptors.response.use(
           {},
           { withCredentials: true },
         );
+
+        if (childSession && (!tabProfileId || response.data.profile?.id !== tabProfileId)) {
+          // The device now serves a different profile: do not replay this tab's
+          // writes under that identity. Drop them and return to the picker.
+          const switched = new Error('The active profile changed on this device');
+          processQueue(switched, null);
+          clearAccessToken();
+          clearAuth();
+          if (typeof window !== 'undefined') {
+            window.location.href = '/profiles';
+          }
+          return Promise.reject(switched);
+        }
 
         const newAccessToken: string = response.data.accessToken;
         setAccessToken(newAccessToken);

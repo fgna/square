@@ -134,15 +134,44 @@ describe('api-client', () => {
     it('refreshes a child profile through the family device, not the adult cookie (#113)', async () => {
       const axios = (await import('axios')).default;
       const { useAuthStore } = await import('@/store/auth.store');
-      vi.mocked(useAuthStore.getState).mockReturnValue({ isAuthenticated: true, clearAuth: vi.fn(), user: { profile: { managed: true } } } as any);
+      vi.mocked(useAuthStore.getState).mockReturnValue({ isAuthenticated: true, clearAuth: vi.fn(), user: { id: 'child-a', profile: { managed: true } } } as any);
       const mod = await import('./api-client');
       const calls = vi.mocked(mod.default.interceptors.response.use).mock.calls as any;
       const errorHandler = calls[calls.length - 1][1];
-      vi.mocked(axios.post).mockResolvedValueOnce({ data: { accessToken: 'child-2' } });
+      vi.mocked(axios.post).mockResolvedValueOnce({ data: { accessToken: 'child-2', profile: { id: 'child-a', managed: true } } });
       // The retry itself needs a real client; only the refresh target matters here.
       await errorHandler({ response: { status: 401 }, config: { url: '/p/journal/2026-12-01', headers: {} } }).catch(() => undefined);
       expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/api/family/devices/current/refresh'), {}, { withCredentials: true });
       expect(axios.post).not.toHaveBeenCalledWith(expect.stringContaining('/api/auth/refresh'), expect.anything(), expect.anything());
+    });
+
+    it('never replays a child write under another profile after a device switch (#113)', async () => {
+      const axios = (await import('axios')).default;
+      const { useAuthStore } = await import('@/store/auth.store');
+      const clearAuth = vi.fn();
+      // This tab still acts as child A; the device has switched to child B meanwhile.
+      vi.mocked(useAuthStore.getState).mockReturnValue({ isAuthenticated: true, clearAuth, user: { id: 'child-a', profile: { managed: true } } } as any);
+      const mod = await import('./api-client');
+      const calls = vi.mocked(mod.default.interceptors.response.use).mock.calls as any;
+      const errorHandler = calls[calls.length - 1][1];
+      vi.mocked(axios.post).mockResolvedValueOnce({ data: { accessToken: 'child-b-token', profile: { id: 'child-b', managed: true } } });
+      const request = { url: '/p/journal/2026-12-01', method: 'post', headers: {} as Record<string, string> };
+      await expect(errorHandler({ response: { status: 401 }, config: request })).rejects.toThrow('The active profile changed on this device');
+      expect(request.headers.Authorization).toBeUndefined();
+      expect(clearAuth).toHaveBeenCalled();
+    });
+
+    it('does not replay a child write when the refresh names no profile (#113)', async () => {
+      const axios = (await import('axios')).default;
+      const { useAuthStore } = await import('@/store/auth.store');
+      vi.mocked(useAuthStore.getState).mockReturnValue({ isAuthenticated: true, clearAuth: vi.fn(), user: { id: 'child-a', profile: { managed: true } } } as any);
+      const mod = await import('./api-client');
+      const calls = vi.mocked(mod.default.interceptors.response.use).mock.calls as any;
+      const errorHandler = calls[calls.length - 1][1];
+      vi.mocked(axios.post).mockResolvedValueOnce({ data: { accessToken: 'unknown-token' } });
+      const request = { url: '/p/activity', method: 'post', headers: {} as Record<string, string> };
+      await expect(errorHandler({ response: { status: 401 }, config: request })).rejects.toThrow('The active profile changed on this device');
+      expect(request.headers.Authorization).toBeUndefined();
     });
 
     it('treats the family device routes as public: no refresh on their 401 (#113)', async () => {
