@@ -1026,6 +1026,9 @@
     "saved": "Saved ✓",
     "loading": "Loading…",
     "calendarFeed": {
+      "loadError": "Could not load the calendar link.",
+      "retry": "Retry",
+      "openFallback": "If no calendar app opens, copy the link and add it as a subscription in your calendar app.",
       "title": "Calendar Subscription",
       "subtitle": "Subscribe once and every event you RSVP to appears in your own calendar. Withdraw your RSVP and it disappears again — no need to add or remove anything by hand.",
       "add": "Add to my calendar",
