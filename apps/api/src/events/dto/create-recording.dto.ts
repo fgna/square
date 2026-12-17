@@ -13,11 +13,16 @@ export class CreateRecordingDto {
   @MaxLength(2000)
   description?: string;
 
-  /** A link (Vimeo, YouTube, Loom, cloud folder) or a video uploaded to the platform (/uploads/videos/<id>.mp4). */
+  /**
+   * A link (Vimeo, YouTube, Loom, cloud folder) or a video uploaded to the
+   * platform (/uploads/videos/<id>.mp4). Optional: a recording can consist of
+   * files alone, attached after it is created.
+   */
+  @IsOptional()
   @IsString()
   @ValidateIf((dto: CreateRecordingDto) => !isHostedVideo(dto.url))
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
-  url: string;
+  url?: string;
 
   @IsOptional()
   @IsInt()

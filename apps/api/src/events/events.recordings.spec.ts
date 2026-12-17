@@ -144,3 +144,22 @@ describe('recording files are removed from disk', () => {
     expect(existsSync(join(dir, 'outside.txt'))).toBe(true);
   });
 });
+
+describe('recordings without a video (files only)', () => {
+  it('stores no link when none is given', async () => {
+    const prisma: any = {
+      event: { findUnique: vi.fn().mockResolvedValue({ id: 'e1' }) },
+      recording: { create: vi.fn((a) => ({ id: 'r1', ...a.data })) },
+    };
+    const service = new EventsService(prisma, { send: vi.fn() } as any);
+
+    await service.createRecording('e1', { title: 'Werkstatt Dezember' });
+
+    expect(prisma.recording.create.mock.calls[0][0].data).toEqual({ title: 'Werkstatt Dezember', url: null, eventId: 'e1' });
+  });
+
+  it('offers neither player nor link', () => {
+    expect(recordingVideo(null, false)).toEqual({ url: null, embedUrl: null, fileUrl: null });
+    expect(recordingVideo(null, true)).toEqual({ url: null, embedUrl: null, fileUrl: null });
+  });
+});

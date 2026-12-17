@@ -149,9 +149,9 @@ export function RecordingsPage() {
                 <HostedVideo src={recording.fileUrl} title={recording.title} />
               ) : recording.embedUrl ? (
                 <ClickToLoadVideo embedUrl={recording.embedUrl} title={recording.title} />
-              ) : (
+              ) : recording.url ? (
                 <a
-                  href={recording.url ?? undefined}
+                  href={recording.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={recording.title}
@@ -180,7 +180,7 @@ export function RecordingsPage() {
                     </span>
                   )}
                 </a>
-              )}
+              ) : null /* only files, no video */}
 
               {/* Info */}
               <div className="p-4 space-y-2">
