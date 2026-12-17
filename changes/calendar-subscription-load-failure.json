@@ -1,0 +1,7 @@
+{
+  "title": "Calendar subscription: visible errors and a retry",
+  "category": "fixed",
+  "audience": "members",
+  "description": "If the calendar link could not be loaded, the subscription button silently did nothing. The settings page now shows an error with a retry, explains how to add the link manually if no calendar app opens, and selects the link when copying is not allowed.",
+  "pr": 172
+}
