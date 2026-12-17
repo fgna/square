@@ -29,10 +29,10 @@ export class UploadsController {
   @Post('file')
   @UseInterceptors(FileInterceptor('file', { storage: undefined, limits: { fileSize: 50 * 1024 * 1024 } }))
   uploadFile(
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: { id: string; role: string },
     @UploadedFile() file: Express.Multer.File,
   ) {
-    return this.uploads.uploadFile(user.id, file);
+    return this.uploads.uploadFile(user.id, file, user.role);
   }
 
   @Delete(':key(*)')

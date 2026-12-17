@@ -1,0 +1,7 @@
+{
+  "title": "Interactive HTML pages as lesson and recording files",
+  "category": "new",
+  "audience": "admins",
+  "description": "Admins can attach an HTML page, such as an interactive workbook or an exported artifact, to a lesson or a recording. Members open it through a signed link in its own tab as an isolated page: its buttons, timers and printing work, but it cannot access the member's session or the platform's data. Members cannot upload HTML. Uploaded files must also be named like their type.",
+  "pr": 0
+}

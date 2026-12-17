@@ -9,6 +9,7 @@ import { join } from 'path';
 import * as fs from 'fs';
 import { AppModule } from './app.module';
 import { protectLessonAttachments } from './uploads/attachment-links';
+import { setUploadHeaders } from './uploads/sandboxed-files';
 import { PrismaService } from './prisma/prisma.service';
 import { GlobalExceptionFilter } from './common/filters/http-exception.filter';
 
@@ -62,7 +63,8 @@ async function bootstrap() {
   fs.mkdirSync(join(uploadsDir, 'avatars'), { recursive: true });
   // Lesson attachments need a signed link; everything else stays public.
   app.use('/uploads', protectLessonAttachments(app.get(PrismaService)));
-  app.useStaticAssets(uploadsDir, { prefix: '/uploads' });
+  // HTML and anything else a browser could run opens as an isolated page.
+  app.useStaticAssets(uploadsDir, { prefix: '/uploads', setHeaders: setUploadHeaders });
 
   // Security
   app.use(

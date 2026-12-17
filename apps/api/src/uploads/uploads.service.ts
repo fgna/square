@@ -20,7 +20,15 @@ const FILE_TYPES = [
   'audio/wav',
   'audio/x-wav',
   'audio/wave',
+  // Interactive pages (exported artifacts, workbooks) for lessons and
+  // recordings: admins only, served as an isolated page (sandboxed-files.ts).
+  'text/html',
 ];
+
+// The stored name keeps its extension and the static route serves by
+// extension, so a file must also be named like one of the allowed types.
+const FILE_EXTENSIONS = /\.(pdf|docx?|xlsx?|pptx?|mp3|m4a|wav|html?)$/i;
+const HTML_FILE = /\.html?$/i;
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
@@ -92,9 +100,13 @@ export class UploadsService {
     return this.processUpload(userId, file);
   }
 
-  async uploadFile(userId: string, file: Express.Multer.File) {
-    if (!FILE_TYPES.includes(file.mimetype)) {
-      throw new BadRequestException('Invalid file type. Allowed: pdf, doc, docx, xls, xlsx, ppt, pptx, mp3, m4a, wav');
+  async uploadFile(userId: string, file: Express.Multer.File, role?: string) {
+    const name = decodeUploadFilename(file.originalname);
+    if (!FILE_TYPES.includes(file.mimetype) || !FILE_EXTENSIONS.test(name)) {
+      throw new BadRequestException('Invalid file type. Allowed: pdf, doc, docx, xls, xlsx, ppt, pptx, mp3, m4a, wav, html');
+    }
+    if ((file.mimetype === 'text/html' || HTML_FILE.test(name)) && role !== 'ADMIN') {
+      throw new ForbiddenException('Only admins can upload HTML pages');
     }
     if (file.size > MAX_FILE_SIZE) {
       throw new BadRequestException('File too large. Maximum 50MB');
