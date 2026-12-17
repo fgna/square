@@ -15,6 +15,10 @@ export function isViewableInBrowser(mimeType: string): boolean {
   return mimeType === 'application/pdf' || mimeType.startsWith('audio/');
 }
 
+function isHtmlPage(mimeType: string): boolean {
+  return mimeType === 'text/html';
+}
+
 /**
  * A file the admin made view-only: shown in place, without a download link.
  * This discourages downloading but cannot prevent it — whatever a browser
@@ -148,7 +152,8 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                   href={file.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  download={file.filename}
+                  // An interactive HTML page opens in its own tab; "download" would save it instead.
+                  download={isHtmlPage(file.mimeType) ? undefined : file.filename}
                   className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-white/5"
                   style={{ border: '1px solid var(--theme-border)', color: 'var(--theme-text)' }}
                 >
@@ -157,7 +162,9 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                   <span className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>
                     {formatFileSize(file.size)}
                   </span>
-                  <Download size={14} style={{ color: 'var(--theme-text-muted)' }} />
+                  {isHtmlPage(file.mimeType)
+                    ? <ExternalLink size={14} style={{ color: 'var(--theme-text-muted)' }} />
+                    : <Download size={14} style={{ color: 'var(--theme-text-muted)' }} />}
                 </a>
               </li>
             ))}

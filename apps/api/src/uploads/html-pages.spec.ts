@@ -3,6 +3,7 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { UploadsService } from './uploads.service';
 import { setUploadHeaders, UPLOAD_SANDBOX_POLICY } from './sandboxed-files';
 import { protectLessonAttachments } from './attachment-links';
+import { imageExtension } from './image-extension';
 
 function service() {
   const prisma: any = { upload: { create: vi.fn(async ({ data }: any) => ({ id: 'u1', ...data })) } };
@@ -32,6 +33,19 @@ describe('HTML pages as attachments', () => {
     const { uploads } = service();
     const svg = { ...page('drawing.svg', 'application/pdf'), buffer: Buffer.from('%PDF<svg onload=alert(1)>') } as Express.Multer.File;
     await expect(uploads.uploadFile('m1', svg, 'MEMBER')).rejects.toThrow(BadRequestException);
+  });
+
+  it('stores a picture under the extension of its checked type, never the sent name', async () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]);
+    for (const [name, stored] of [['x.html', 'x.png'], ['photo.png.svg', 'photo.png.png'], ['image', 'image.png'], ['Bild.PNG', 'Bild.png']]) {
+      const { uploads } = service();
+      const file = { originalname: name, mimetype: 'image/png', size: 6, buffer: png } as Express.Multer.File;
+      const result = await uploads.uploadImage('m1', file);
+      expect(result.key.endsWith(`-${stored}`)).toBe(true);
+    }
+    // Avatars (users.controller.ts) are named the same way.
+    expect(imageExtension('image/jpeg')).toBe('.jpg');
+    expect(() => imageExtension('image/svg+xml')).toThrow();
   });
 
   it('opens HTML (and anything else a browser runs) as an isolated page', () => {

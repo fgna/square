@@ -1,7 +1,7 @@
 import { Controller, Get, Patch, Post, Put, Delete, Body, Param, Query, UseInterceptors, UploadedFile, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery, ApiConsumes } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { extname, join } from 'path';
+import { join } from 'path';
 import { readFileSync, unlinkSync } from 'fs';
 import { UsersService } from './users.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -13,6 +13,7 @@ import { UpsertChallengeDto } from './dto/upsert-challenge.dto';
 import { UpdateInterestsDto } from './dto/update-interests.dto';
 import { SetPasswordDto } from './dto/set-password.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { imageExtension } from '../uploads/image-extension';
 
 const IMAGE_MAGIC_BYTES: Record<string, number[][]> = {
   'image/jpeg': [[0xFF, 0xD8, 0xFF]],
@@ -85,7 +86,8 @@ export class UsersController {
       },
       filename: (req: any, file: any, cb: any) => {
         const userId = req.user?.id ?? 'unknown';
-        cb(null, `${userId}-${Date.now()}${extname(file.originalname)}`);
+        // Runs after fileFilter: the extension follows the checked type, never the sent name.
+        cb(null, `${userId}-${Date.now()}${imageExtension(file.mimetype)}`);
       },
     }),
     fileFilter: (_req: any, file: any, cb: any) => {

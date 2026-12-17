@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { S3Service } from './s3.service';
 import { randomUUID } from 'crypto';
 import { decodeUploadFilename } from './decode-filename';
+import { withImageExtension } from './image-extension';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 const FILE_TYPES = [
@@ -97,7 +98,7 @@ export class UploadsService {
     }
     this.validateMagicBytes(file);
     this.validateExtension(file.originalname);
-    return this.processUpload(userId, file);
+    return this.processUpload(userId, file, (name) => withImageExtension(name, file.mimetype));
   }
 
   async uploadFile(userId: string, file: Express.Multer.File, role?: string) {
@@ -116,9 +117,9 @@ export class UploadsService {
     return this.processUpload(userId, file);
   }
 
-  private async processUpload(userId: string, file: Express.Multer.File) {
+  private async processUpload(userId: string, file: Express.Multer.File, storedName = (name: string) => name) {
     const originalName = decodeUploadFilename(file.originalname);
-    const sanitized = originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const sanitized = storedName(originalName).replace(/[^a-zA-Z0-9._-]/g, '_');
     const key = `uploads/${userId}/${randomUUID()}-${sanitized}`;
     const url = await this.s3.upload(key, file.buffer, file.mimetype);
 

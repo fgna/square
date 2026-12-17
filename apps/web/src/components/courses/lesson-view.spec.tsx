@@ -50,6 +50,24 @@ describe('LessonView', () => {
     expect(link).toHaveTextContent('244 KB');
   });
 
+  it('opens an interactive HTML page in its own tab instead of downloading it', () => {
+    render(
+      <LessonView
+        lesson={lesson({
+          attachments: [
+            { id: 'a1', lessonId: 'l1', filename: 'Werkstatt.html', url: 'http://api/w.html?sig=1', mimeType: 'text/html', size: 4000, order: 1 },
+            { id: 'a2', lessonId: 'l1', filename: 'Worksheet.pdf', url: 'http://api/w.pdf', mimeType: 'application/pdf', size: 4000, order: 2 },
+          ],
+        })}
+      />,
+    );
+
+    const page = screen.getByRole('link', { name: /Werkstatt\.html/ });
+    expect(page).toHaveAttribute('target', '_blank');
+    expect(page).not.toHaveAttribute('download');
+    expect(screen.getByRole('link', { name: /Worksheet\.pdf/ })).toHaveAttribute('download', 'Worksheet.pdf');
+  });
+
   it('shows only the opening date for a drip lesson that has not opened', () => {
     render(<LessonView lesson={lesson({ locked: true, availableAt: '2026-09-28T10:00:00.000Z' })} />);
 
