@@ -3,5 +3,5 @@
   "category": "new",
   "audience": "admins",
   "description": "Admin → Digests has a field for the next weekly digest: words about what happened in the community this week. It appears right under the greeting of the next weekly digest only, never in the daily digest, and the field clears itself once that digest went out, so nothing has to be deleted by hand. The template stays the fixed layout for both digests. The test send and the preview show the text without clearing it.",
-  "pr": 0
+  "pr": 177
 }
