@@ -1443,6 +1443,13 @@
     "packReadOnly": "These prompts and categories belong to the external content pack and cannot be edited here."
   },
   "adminDigestsUI": {
+    "weeklyNoteTitle": "Text for the next weekly digest",
+    "weeklyNoteHint": "Appears only in the next weekly digest ({day} at {time}), right under the greeting. The field is cleared automatically afterwards. The daily digest does not show it.",
+    "weeklyNotePlaceholder": "What happened in the community this week, what you want to point out …",
+    "weeklyNoteSave": "Save text",
+    "weeklyNoteSaved": "Saved. The text goes out with the next weekly digest.",
+    "weeklyNoteCleared": "Saved. The next weekly digest goes out without your own text.",
+    "weeklyNoteFailed": "Saving did not work.",
     "sendTest": "Send test to me",
     "testSent": "Test digest sent to {to}.",
     "testFailed": "Could not send the test digest (check e-mail settings).",

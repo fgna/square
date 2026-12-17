@@ -1,0 +1,41 @@
+import { describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import AdminDigestsPage from './page';
+
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
+vi.mock('@/lib/api-client', () => ({ default: api }));
+
+function renderPage(note: string) {
+  api.get.mockImplementation(async (url: string) => ({
+    data: url === '/digest-templates' ? []
+      : url === '/digest-templates/weekly-note' ? { note }
+      : url === '/digest-templates/schedule' ? { daily: { hour: 8, minute: 0 }, weekly: { day: 5, hour: 15, minute: 0 }, timeZone: 'Europe/Berlin' }
+      : {},
+  }));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AdminDigestsPage />
+    </QueryClientProvider>,
+  );
+}
+
+describe('Text for the next weekly digest', () => {
+  it('shows the saved text and when it goes out', async () => {
+    renderPage('Danke für diese Woche');
+    expect(await screen.findByDisplayValue('Danke für diese Woche')).toBeInTheDocument();
+    expect(await screen.findByText(/next weekly digest \(Fridays at 15:00\)/)).toBeInTheDocument();
+  });
+
+  it('saves a new text', async () => {
+    api.put.mockResolvedValue({ data: { note: 'Neu' } });
+    renderPage('');
+    const box = await screen.findByLabelText('Text for the next weekly digest');
+    const save = screen.getByRole('button', { name: 'Save text' });
+    expect(save).toBeDisabled();
+    fireEvent.change(box, { target: { value: 'Neu' } });
+    fireEvent.click(save);
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/digest-templates/weekly-note', { note: 'Neu' }));
+    expect(await screen.findByText('Saved. The text goes out with the next weekly digest.')).toBeInTheDocument();
+  });
+});

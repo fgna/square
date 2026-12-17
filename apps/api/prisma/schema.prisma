@@ -558,6 +558,9 @@ model PlatformSettings {
   journalReminders    Boolean @default(false)
   /// Default time of that reminder in PLATFORM_TIME_ZONE ("HH:MM").
   journalReminderTime String  @default("16:30")
+  /// The admin's words for the next weekly digest only; the daily digest never shows
+  /// them, and they are cleared once that weekly digest went out.
+  weeklyDigestNote String @default("")
   updatedAt    DateTime @updatedAt
 }
 

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Header, Query, StreamableFile } from '@nestjs/common';
+import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Header, Query, StreamableFile } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { DigestTemplateService } from './digest-template.service';
 import { CreateDigestTemplateDto } from './dto/create-digest-template.dto';
@@ -8,6 +8,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { DigestService } from '../email/digest.service';
 import { digestSchedule } from '../email/digest-render';
 import { UnsplashCovers } from '../events/cover-image';
+import { WeeklyDigestNoteDto } from './dto/weekly-digest-note.dto';
 
 @ApiTags('digest-templates')
 @ApiBearerAuth()
@@ -39,6 +40,21 @@ export class DigestTemplateController {
   @ApiOperation({ summary: 'When daily and weekly digests are sent (DIGEST_DAILY_TIME, DIGEST_WEEKLY)' })
   schedule() {
     return digestSchedule();
+  }
+
+  // Before ':id': the admin's words for the next weekly digest only.
+  @Get('weekly-note')
+  @Roles('ADMIN')
+  @ApiOperation({ summary: 'Text for the next weekly digest; cleared after it is sent (Admin only)' })
+  async weeklyNote() {
+    return { note: await this.digests.weeklyNote() };
+  }
+
+  @Put('weekly-note')
+  @Roles('ADMIN')
+  @ApiOperation({ summary: 'Set the text for the next weekly digest; empty removes it (Admin only)' })
+  setWeeklyNote(@Body() dto: WeeklyDigestNoteDto) {
+    return this.digests.setWeeklyNote(dto.note);
   }
 
   @Post(':id/test')

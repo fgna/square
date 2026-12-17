@@ -73,6 +73,7 @@ export class DigestTemplateService {
   async renderPreview(id: string): Promise<string> {
     const template = await this.findOne(id);
     const day = 24 * 60 * 60 * 1000;
+    const settings = await this.prisma.platformSettings.findFirst();
     const { html } = renderDigest(
       {
         subject: template.subject,
@@ -85,7 +86,9 @@ export class DigestTemplateService {
       },
       {
         userName: 'Alex',
-        platformName: (await this.prisma.platformSettings.findFirst())?.platformName || 'Community',
+        platformName: settings?.platformName || 'Community',
+        // The preview shows the weekly digest, with this week's note if there is one.
+        weeklyNote: settings?.weeklyDigestNote ?? '',
         frequency: 'WEEKLY',
         appUrl: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
         newPosts: 3,

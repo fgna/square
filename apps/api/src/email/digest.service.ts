@@ -45,10 +45,14 @@ export class DigestService {
     });
     if (users.length === 0) return 0;
 
-    const [look, shared] = await Promise.all([this.activeLook(), this.sharedContent(periodStart, now)]);
+    const [look, shared, note] = await Promise.all([
+      this.activeLook(),
+      this.sharedContent(periodStart, now),
+      frequency === 'WEEKLY' ? this.weeklyNote() : Promise.resolve(''),
+    ]);
     let sent = 0;
     for (const user of users) {
-      const content = await this.contentFor(user, frequency, periodStart, shared);
+      const content = { ...(await this.contentFor(user, frequency, periodStart, shared)), weeklyNote: note };
       const { subject, html } = renderDigest(look, content);
       if (await this.email.send({ to: user.email, subject, html })) sent++;
     }
@@ -57,6 +61,11 @@ export class DigestService {
       where: { id: { in: users.map((u) => u.id) } },
       data: { lastDigestAt: now },
     });
+    // The note was for this week: clear it once it reached members, unless the
+    // admin changed it while the digest was going out.
+    if (note && sent > 0) {
+      await this.prisma.platformSettings.updateMany({ where: { weeklyDigestNote: note }, data: { weeklyDigestNote: '' } });
+    }
     this.logger.log(`${frequency} digest: sent ${sent}/${users.length} emails`);
     return sent;
   }
@@ -70,8 +79,12 @@ export class DigestService {
     const template = templateId
       ? await this.prisma.digestTemplate.findUnique({ where: { id: templateId } })
       : await this.prisma.digestTemplate.findFirst({ where: { isActive: true } });
-    const content = await this.contentFor(user, 'WEEKLY', periodStart, await this.sharedContent(periodStart, now));
+    const content = {
+      ...(await this.contentFor(user, 'WEEKLY', periodStart, await this.sharedContent(periodStart, now))),
+      weeklyNote: await this.weeklyNote(),
+    };
     const { subject, html } = renderDigest(template && this.look(template), content);
+    // A test never clears the note: it is still meant for the members.
     const sent = await this.email.send({ to: user.email, subject: `[Test] ${subject}`, html });
     return { sent, to: user.email };
   }
@@ -159,6 +172,22 @@ export class DigestService {
       appUrl: process.env.NEXT_PUBLIC_APP_URL || process.env.API_URL || 'http://localhost:3000',
       unreadNotifications,
     };
+  }
+
+  /** The admin's words for the next weekly digest ('' when none). */
+  async weeklyNote(): Promise<string> {
+    const settings = await this.prisma.platformSettings.findFirst({ select: { weeklyDigestNote: true } });
+    return settings?.weeklyDigestNote?.trim() ?? '';
+  }
+
+  async setWeeklyNote(note: string): Promise<{ note: string }> {
+    const value = note.trim();
+    await this.prisma.platformSettings.upsert({
+      where: { id: 'default' },
+      update: { weeklyDigestNote: value },
+      create: { id: 'default', weeklyDigestNote: value },
+    });
+    return { note: value };
   }
 
   private async getPlatformName(): Promise<string> {

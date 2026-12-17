@@ -38,6 +38,8 @@ export interface DigestContent {
   upcomingEventCount: number;
   newCourses: { title: string }[];
   unreadNotifications: number;
+  /** The admin's words for this week (weekly digest only), shown right under the greeting. Plain text. */
+  weeklyNote?: string | null;
 }
 
 export const DEFAULT_DIGEST_SECTIONS = ['new_posts', 'upcoming_events', 'community_stats'];
@@ -137,6 +139,7 @@ export function renderDigest(look: DigestLook | null, c: DigestContent): { subje
   const cadence = c.frequency === 'DAILY' ? 'täglich' : 'wöchentlich';
   const subject = look?.subject?.trim() || `${c.platformName}: ${heading.replace(/^Deine /, 'deine ')}`;
   const intro = look?.headerHtml?.trim() ?? '';
+  const note = c.frequency === 'WEEKLY' ? c.weeklyNote?.trim() ?? '' : '';
   const closing = look?.footerHtml?.trim() ?? '';
 
   const html = `
@@ -156,6 +159,7 @@ export function renderDigest(look: DigestLook | null, c: DigestContent): { subje
 
         <tr><td style="padding: 24px 32px 16px; background: rgba(17,24,39,0.7);">
           <div style="font-size: 16px; color: #f3f4f6;">Hallo ${escapeHtml(firstName(c.userName))},</div>
+          ${note ? paragraphs(note, 'font-size: 14px; line-height: 1.6; color: #e5e7eb; margin: 12px 0 0;') : ''}
           ${intro ? paragraphs(intro, 'font-size: 14px; line-height: 1.6; color: #e5e7eb; margin: 12px 0 0;') : ''}
         </td></tr>
 
