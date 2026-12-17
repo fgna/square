@@ -45,27 +45,29 @@ export class DigestService {
     });
     if (users.length === 0) return 0;
 
-    const [look, shared, note] = await Promise.all([
+    const [look, shared, storedNote] = await Promise.all([
       this.activeLook(),
       this.sharedContent(periodStart, now),
-      frequency === 'WEEKLY' ? this.weeklyNote() : Promise.resolve(''),
+      frequency === 'WEEKLY' ? this.storedWeeklyNote() : Promise.resolve(''),
     ]);
+    const note = storedNote.trim();
     let sent = 0;
     for (const user of users) {
       const content = { ...(await this.contentFor(user, frequency, periodStart, shared)), weeklyNote: note };
       const { subject, html } = renderDigest(look, content);
-      if (await this.email.send({ to: user.email, subject, html })) sent++;
+      if (!(await this.email.send({ to: user.email, subject, html }))) continue;
+      sent++;
+      // The note was for this week: clear it as soon as it reached a member, so
+      // a restart in the middle of the run cannot bring it back next week. The
+      // rest of this run still shows it. Compared with the value as stored, so
+      // a text the admin changed meanwhile stays for the next weekly digest.
+      if (note && sent === 1) await this.clearWeeklyNote(storedNote);
     }
 
     await this.prisma.user.updateMany({
       where: { id: { in: users.map((u) => u.id) } },
       data: { lastDigestAt: now },
     });
-    // The note was for this week: clear it once it reached members, unless the
-    // admin changed it while the digest was going out.
-    if (note && sent > 0) {
-      await this.prisma.platformSettings.updateMany({ where: { weeklyDigestNote: note }, data: { weeklyDigestNote: '' } });
-    }
     this.logger.log(`${frequency} digest: sent ${sent}/${users.length} emails`);
     return sent;
   }
@@ -176,12 +178,26 @@ export class DigestService {
 
   /** The admin's words for the next weekly digest ('' when none). */
   async weeklyNote(): Promise<string> {
-    const settings = await this.prisma.platformSettings.findFirst({ select: { weeklyDigestNote: true } });
-    return settings?.weeklyDigestNote?.trim() ?? '';
+    return (await this.storedWeeklyNote()).trim();
+  }
+
+  private async storedWeeklyNote(): Promise<string> {
+    const settings = await this.prisma.platformSettings.findUnique({ where: { id: 'default' }, select: { weeklyDigestNote: true } });
+    return settings?.weeklyDigestNote ?? '';
+  }
+
+  /** Clears the note unless it changed since `stored` was read; never stops the run. */
+  private async clearWeeklyNote(stored: string): Promise<void> {
+    try {
+      await this.prisma.platformSettings.updateMany({ where: { id: 'default', weeklyDigestNote: stored }, data: { weeklyDigestNote: '' } });
+    } catch (error) {
+      this.logger.error(`Could not clear the weekly digest note: ${(error as Error).message}`);
+    }
   }
 
   async setWeeklyNote(note: string): Promise<{ note: string }> {
-    const value = note.trim();
+    // Line breaks as \n, like a browser text field sends them.
+    const value = note.replace(/\r\n?/g, '\n').trim();
     await this.prisma.platformSettings.upsert({
       where: { id: 'default' },
       update: { weeklyDigestNote: value },

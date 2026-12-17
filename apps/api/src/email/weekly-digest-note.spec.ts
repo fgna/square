@@ -19,7 +19,8 @@ describe('text for the next weekly digest', () => {
       notification: { count: vi.fn().mockResolvedValue(0) },
       platformSettings: {
         findFirst: vi.fn().mockResolvedValue({ platformName: 'Community', weeklyDigestNote: NOTE }),
-        updateMany: vi.fn(),
+        findUnique: vi.fn().mockResolvedValue({ weeklyDigestNote: NOTE }),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         upsert: vi.fn(),
       },
       digestTemplate: {
@@ -42,7 +43,54 @@ describe('text for the next weekly digest', () => {
 
   it('is cleared once the weekly digest went out, unless it was changed meanwhile', async () => {
     await service.sendDigests('WEEKLY', now);
-    expect(prisma.platformSettings.updateMany).toHaveBeenCalledWith({ where: { weeklyDigestNote: NOTE.trim() }, data: { weeklyDigestNote: '' } });
+    expect(prisma.platformSettings.updateMany).toHaveBeenCalledWith({ where: { id: 'default', weeklyDigestNote: NOTE }, data: { weeklyDigestNote: '' } });
+  });
+
+  it('is cleared right after the first mail went out, once, and every member of the run still gets it', async () => {
+    prisma.user.findMany.mockResolvedValue([
+      { id: 'u1', email: 'a@example.test', name: 'Alex', lastDigestAt: null },
+      { id: 'u2', email: 'b@example.test', name: 'Bea', lastDigestAt: null },
+      { id: 'u3', email: 'c@example.test', name: 'Cem', lastDigestAt: null },
+    ]);
+    // The first mail fails; the second is the first to reach a member.
+    const order: string[] = [];
+    email.send.mockImplementation(async ({ to }: { to: string }) => { order.push('send ' + to); return to !== 'a@example.test'; });
+    prisma.platformSettings.updateMany.mockImplementation(async () => { order.push('clear'); return { count: 1 }; });
+    await expect(service.sendDigests('WEEKLY', now)).resolves.toBe(2);
+    expect(order).toEqual(['send a@example.test', 'send b@example.test', 'clear', 'send c@example.test']);
+    for (const call of email.send.mock.calls) expect(call[0].html).toContain('Diese Woche');
+  });
+
+  it('compares with the text as stored, so surrounding blanks do not keep it forever', async () => {
+    prisma.platformSettings.findUnique.mockResolvedValue({ weeklyDigestNote: '  ' + NOTE + '\n' });
+    await service.sendDigests('WEEKLY', now);
+    expect(email.send.mock.calls[0][0].html).toContain('Diese Woche');
+    expect(prisma.platformSettings.updateMany).toHaveBeenCalledWith({ where: { id: 'default', weeklyDigestNote: '  ' + NOTE + '\n' }, data: { weeklyDigestNote: '' } });
+  });
+
+  it('keeps sending when clearing fails', async () => {
+    prisma.user.findMany.mockResolvedValue([
+      { id: 'u1', email: 'a@example.test', name: 'Alex', lastDigestAt: null },
+      { id: 'u2', email: 'b@example.test', name: 'Bea', lastDigestAt: null },
+    ]);
+    prisma.platformSettings.updateMany.mockRejectedValue(new Error('db down'));
+    await expect(service.sendDigests('WEEKLY', now)).resolves.toBe(2);
+    expect(prisma.user.updateMany).toHaveBeenCalled();
+  });
+
+  it('stays when there is nobody to send to', async () => {
+    prisma.user.findMany.mockResolvedValue([]);
+    await service.sendDigests('WEEKLY', now);
+    expect(prisma.platformSettings.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('a whitespace-only note shows nothing and clears nothing', async () => {
+    prisma.platformSettings.findUnique.mockResolvedValue({ weeklyDigestNote: '' });
+    await service.sendDigests('WEEKLY', now);
+    prisma.platformSettings.findUnique.mockResolvedValue({ weeklyDigestNote: ' \n ' });
+    await service.sendDigests('WEEKLY', now);
+    expect(email.send.mock.calls[1][0].html).toBe(email.send.mock.calls[0][0].html);
+    expect(prisma.platformSettings.updateMany).not.toHaveBeenCalled();
   });
 
   it('stays when no mail could be sent, so it is not lost', async () => {
@@ -70,6 +118,11 @@ describe('text for the next weekly digest', () => {
     await expect(service.setWeeklyNote('  Hallo  ')).resolves.toEqual({ note: 'Hallo' });
     expect(prisma.platformSettings.upsert).toHaveBeenCalledWith({ where: { id: 'default' }, update: { weeklyDigestNote: 'Hallo' }, create: { id: 'default', weeklyDigestNote: 'Hallo' } });
     await expect(service.setWeeklyNote('')).resolves.toEqual({ note: '' });
+    await expect(service.setWeeklyNote('   \n ')).resolves.toEqual({ note: '' });
+  });
+
+  it('stores Windows line breaks as \\n, so paragraphs still split', async () => {
+    await expect(service.setWeeklyNote('Eins\r\n\r\nZwei\rDrei')).resolves.toEqual({ note: 'Eins\n\nZwei\nDrei' });
   });
 
   it('is plain text: markup is escaped', () => {

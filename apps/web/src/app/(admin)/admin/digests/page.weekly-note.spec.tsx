@@ -38,4 +38,28 @@ describe('Text for the next weekly digest', () => {
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/digest-templates/weekly-note', { note: 'Neu' }));
     expect(await screen.findByText('Saved. The text goes out with the next weekly digest.')).toBeInTheDocument();
   });
+
+  it('keeps what was typed while saving', async () => {
+    let answer!: (v: unknown) => void;
+    api.put.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    renderPage('');
+    const box = await screen.findByLabelText('Text for the next weekly digest');
+    fireEvent.change(box, { target: { value: 'Neu' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save text' }));
+    fireEvent.change(box, { target: { value: 'Neu und mehr' } });
+    answer({ data: { note: 'Neu' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save text' })).toBeEnabled());
+    expect(screen.getByDisplayValue('Neu und mehr')).toBeInTheDocument();
+  });
+
+  it('says when saving failed and keeps the text', async () => {
+    api.put.mockRejectedValue(new Error('500'));
+    renderPage('');
+    const box = await screen.findByLabelText('Text for the next weekly digest');
+    fireEvent.change(box, { target: { value: 'Nicht verlieren' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save text' }));
+    expect(await screen.findByText('Saving did not work.')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Nicht verlieren')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save text' })).toBeEnabled();
+  });
 });

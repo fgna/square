@@ -282,9 +282,10 @@ function WeeklyNoteCard({ when }: { when: { day: string; time: string } | null }
   const value = draft ?? data?.note ?? '';
   const save = useMutation({
     mutationFn: (note: string) => apiClient.put('/digest-templates/weekly-note', { note }).then((r) => r.data as { note: string }),
-    onSuccess: (r) => {
+    onSuccess: (r, sent) => {
       queryClient.setQueryData(['admin', 'digest-templates', 'weekly-note'], r);
-      setDraft(null);
+      // Keep what was typed while saving; only the saved text gives way to the server's.
+      setDraft((d) => (d === sent ? null : d));
       setStatus(r.note ? t('weeklyNoteSaved') : t('weeklyNoteCleared'));
     },
     onError: () => setStatus(t('weeklyNoteFailed')),
