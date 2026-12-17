@@ -54,9 +54,9 @@ export class CalendarService {
   async getFeedByToken(token: string, appUrl: string): Promise<string> {
     const user = await this.prisma.user.findUnique({
       where: { calendarToken: token },
-      select: { id: true, name: true },
+      select: { id: true, name: true, isActive: true },
     });
-    if (!user) throw new NotFoundException('Calendar not found');
+    if (!user?.isActive) throw new NotFoundException('Calendar not found');
 
     const rsvps = await this.prisma.eventRsvp.findMany({
       where: {

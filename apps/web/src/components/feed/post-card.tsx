@@ -180,6 +180,13 @@ export function PostCard({ post }: PostCardProps) {
           dangerouslySetInnerHTML={{ __html: renderPostContent(post.content).html }}
           onClick={(e) => {
             const target = e.target as HTMLElement;
+            // A link in the post text opens its own address. Without this the
+            // click reaches the surrounding link to the post and only opens the post.
+            const textLink = target.closest('a');
+            if (textLink && e.currentTarget.contains(textLink)) {
+              e.stopPropagation();
+              return;
+            }
             if (target.classList.contains('md-hashtag')) {
               e.preventDefault();
               window.dispatchEvent(new CustomEvent('feed:hashtag', { detail: target.textContent?.toLowerCase() }));

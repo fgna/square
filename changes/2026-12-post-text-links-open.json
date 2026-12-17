@@ -1,0 +1,7 @@
+{
+  "title": "Links in a post's text open their address",
+  "category": "fixed",
+  "audience": "members",
+  "description": "A link in the text of a post opened the post instead of the linked page, and on the post's own page nothing happened at all. This was the same in the browser and in the Android app. A link in the text now opens its address, in a new tab or, in the app, in the phone's browser. Clicking elsewhere in the text still opens the post.",
+  "pr": 169
+}
