@@ -5,7 +5,7 @@ import { AuthService } from './auth.service';
 
 function setup({ age = 0, fingerprint = true, successor = true } = {}) {
   const req = { cookies: { refresh_token: 'previous' }, headers: { 'user-agent': 'test-client' }, ip: '127.0.0.1' };
-  const fhp = AuthService.computeFingerprint(req.headers['user-agent'], req.ip);
+  const fhp = AuthService.computeFingerprint(req.headers['user-agent']);
   const original = {
     token: 'previous', userId: 'user1', user: { id: 'user1', isActive: true },
     expiresAt: new Date(Date.now() + 60_000), replacedBy: 'current',

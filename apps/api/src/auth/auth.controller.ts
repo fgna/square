@@ -26,9 +26,8 @@ export class AuthController {
 
   private getFingerprint(@Request() req: any): string | undefined {
     const userAgent = req.headers?.['user-agent'] || '';
-    const ip = req.ip || req.connection?.remoteAddress || '';
-    if (!userAgent && !ip) return undefined;
-    return AuthService.computeFingerprint(userAgent, ip);
+    if (!userAgent) return undefined;
+    return AuthService.computeFingerprint(userAgent);
   }
 
   private setRefreshCookie(res: Response, token: string): void {
