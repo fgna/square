@@ -14,6 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LogOut, Palette, User, Bell, Shield, Download, Trash2, Loader2, Mail, CalendarDays, AlarmClock, Sparkles, Link2, Unlink, CalendarPlus, Copy, Check, RefreshCw, Megaphone } from 'lucide-react';
 import { InterestPicker } from './interest-picker';
+import { AllCalendarFeedCard } from './all-calendar-feed-card';
 import { LocaleSwitcher } from './locale-switcher';
 import { StartPagePicker } from './start-page-picker';
 import { digestOptionDescription, type DigestSchedule } from './digest-schedule';
@@ -647,6 +648,7 @@ export function SettingsPage() {
           <SubscriptionCard />
 
           <CalendarFeedCard />
+          <AllCalendarFeedCard />
 
           {/* Signing out is not dangerous; it used to sit in a red "danger zone". */}
           <Card>

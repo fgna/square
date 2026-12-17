@@ -1,0 +1,6 @@
+{
+  "title": "Subscribe to all Square calendar events",
+  "category": "new",
+  "description": "Enable a separate, revocable calendar subscription in settings and add its URL to Google Calendar, Apple Calendar or another compatible calendar. The existing RSVP-only subscription remains available.",
+  "pr": 168
+}
