@@ -37,6 +37,16 @@ describe('refresh token survives a new network address', () => {
     await expect(strategy.validate(req, { fhp })).resolves.toMatchObject({ id: 'user1' });
   });
 
+  it('binds a client without a user agent too, so it keeps the retry grace', async () => {
+    const { req, strategy, records } = setup('198.51.100.20', '');
+    await expect(strategy.validate(req, { fhp: AuthService.computeFingerprint('') }))
+      .resolves.toMatchObject({ id: 'user1' });
+    const other = setup('198.51.100.20', 'curl/8.0');
+    await expect(other.strategy.validate(other.req, { fhp: AuthService.computeFingerprint('') }))
+      .rejects.toThrow(UnauthorizedException);
+    expect(records.size).toBe(1);
+  });
+
   it('still revokes a token presented by different client software', async () => {
     const { req, strategy, records } = setup('198.51.100.20', 'curl/8.0');
     const fhp = AuthService.computeFingerprint(UA);

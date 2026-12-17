@@ -24,10 +24,10 @@ export class AuthController {
     private passwordRecovery: PasswordRecoveryService,
   ) {}
 
-  private getFingerprint(@Request() req: any): string | undefined {
-    const userAgent = req.headers?.['user-agent'] || '';
-    if (!userAgent) return undefined;
-    return AuthService.computeFingerprint(userAgent);
+  // Always bound, even without a user agent: unbound refresh tokens lose the
+  // retry grace and the replay check (the address used to bind them).
+  private getFingerprint(@Request() req: any): string {
+    return AuthService.computeFingerprint(req.headers?.['user-agent'] || '');
   }
 
   private setRefreshCookie(res: Response, token: string): void {
