@@ -3,5 +3,5 @@
   "category": "fixed",
   "audience": "admins",
   "description": "A recording needed a video link before it could be saved, so slides or handouts from a session without a video could not be shared. The video link is now optional: add the recording without it and attach the files. Members see the recording with its files and no empty player.",
-  "pr": 0
+  "pr": 175
 }
