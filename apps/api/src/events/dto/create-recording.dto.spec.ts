@@ -9,6 +9,11 @@ describe('CreateRecordingDto', () => {
   it('accepts a recording without a video link', () => {
     expect(errors({ title: 'Werkstatt Dezember' })).toEqual([]);
   });
+  it('treats an empty link as no video', () => {
+    expect(errors({ title: 'A', url: '' })).toEqual([]);
+    expect(errors({ title: 'A', url: '   ' })).toEqual([]);
+    expect(plainToInstance(CreateRecordingDto, { title: 'A', url: '' }).url).toBeUndefined();
+  });
   it('accepts a web link or a hosted video', () => {
     expect(errors({ title: 'A', url: 'https://vimeo.com/1' })).toEqual([]);
     expect(errors({ title: 'A', url: '/uploads/videos/0f8fad5b-d9cb-469f-a165-70867728950e.mp4' })).toEqual([]);
