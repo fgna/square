@@ -28,7 +28,7 @@ describe('text for the next weekly digest', () => {
         findUnique: vi.fn(),
       },
     };
-    email = { send: vi.fn().mockResolvedValue(true) };
+    email = { send: vi.fn().mockResolvedValue(true), isConfigured: true };
     service = new DigestService(prisma, email);
   });
 
@@ -96,6 +96,13 @@ describe('text for the next weekly digest', () => {
   it('stays when no mail could be sent, so it is not lost', async () => {
     email.send.mockResolvedValue(false);
     await service.sendDigests('WEEKLY', now);
+    expect(prisma.platformSettings.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('stays when SMTP is not configured, because the dry run reached nobody', async () => {
+    email.isConfigured = false;
+    await service.sendDigests('WEEKLY', now);
+    expect(email.send).toHaveBeenCalled();
     expect(prisma.platformSettings.updateMany).not.toHaveBeenCalled();
   });
 

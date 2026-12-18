@@ -61,7 +61,8 @@ export class DigestService {
       // a restart in the middle of the run cannot bring it back next week. The
       // rest of this run still shows it. Compared with the value as stored, so
       // a text the admin changed meanwhile stays for the next weekly digest.
-      if (note && sent === 1) await this.clearWeeklyNote(storedNote);
+      // Without SMTP, send() only logs a dry run: nobody received the note, so keep it.
+      if (note && sent === 1 && this.email.isConfigured) await this.clearWeeklyNote(storedNote);
     }
 
     await this.prisma.user.updateMany({
