@@ -21,7 +21,7 @@ describe('DigestService', () => {
       },
       course: { findMany: vi.fn().mockResolvedValue([]) },
       notification: { count: vi.fn().mockResolvedValue(0) },
-      platformSettings: { findFirst: vi.fn().mockResolvedValue({ platformName: 'Community' }) },
+      platformSettings: { findFirst: vi.fn().mockResolvedValue({ platformName: 'Community' }), findUnique: vi.fn().mockResolvedValue(null) },
       digestTemplate: {
         findFirst: vi.fn().mockResolvedValue({ subject: 'Unsere Woche', headerHtml: 'Hallo zusammen', footerHtml: '', sections: ['upcoming_events'], accentColor: '#112233', logoUrl: null }),
         findUnique: vi.fn(),

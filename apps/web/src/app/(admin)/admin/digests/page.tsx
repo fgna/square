@@ -265,6 +265,55 @@ function PreviewDialog({ open, onClose, templateId }: { open: boolean; onClose: 
   );
 }
 
+/**
+ * The admin's words for the next weekly digest only. Kept apart from the
+ * template, which also shapes the daily digest, and cleared by the server
+ * once that weekly digest went out, so nothing has to be deleted by hand.
+ */
+function WeeklyNoteCard({ when }: { when: { day: string; time: string } | null }) {
+  const t = useTranslations('adminDigestsUI');
+  const queryClient = useQueryClient();
+  const { data } = useQuery<{ note: string }>({
+    queryKey: ['admin', 'digest-templates', 'weekly-note'],
+    queryFn: () => apiClient.get('/digest-templates/weekly-note').then((r) => r.data),
+  });
+  const [draft, setDraft] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const value = draft ?? data?.note ?? '';
+  const save = useMutation({
+    mutationFn: (note: string) => apiClient.put('/digest-templates/weekly-note', { note }).then((r) => r.data as { note: string }),
+    onSuccess: (r, sent) => {
+      queryClient.setQueryData(['admin', 'digest-templates', 'weekly-note'], r);
+      // Template previews include the note; drop cached ones so they show the saved text.
+      queryClient.invalidateQueries({ queryKey: ['admin', 'digest-templates', 'preview'] });
+      // Keep what was typed while saving; only the saved text gives way to the server's.
+      setDraft((d) => (d === sent ? null : d));
+      setStatus(r.note ? t('weeklyNoteSaved') : t('weeklyNoteCleared'));
+    },
+    onError: () => setStatus(t('weeklyNoteFailed')),
+  });
+  return (
+    <section className="rounded-xl p-4 space-y-2" style={{ background: 'var(--theme-card)', border: '1px solid var(--theme-border)' }}>
+      <Label htmlFor="weekly-note" className="text-sm font-semibold">{t('weeklyNoteTitle')}</Label>
+      {when && <p className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>{t('weeklyNoteHint', when)}</p>}
+      <Textarea
+        id="weekly-note"
+        value={value}
+        onChange={(e) => { setDraft(e.target.value); setStatus(null); }}
+        rows={5}
+        maxLength={5000}
+        placeholder={t('weeklyNotePlaceholder')}
+      />
+      <div className="flex items-center gap-3">
+        <Button size="sm" onClick={() => save.mutate(value)} disabled={save.isPending || draft === null}>
+          {t('weeklyNoteSave')}
+        </Button>
+        {status && <p role="status" className="text-sm" style={{ color: 'var(--theme-text)' }}>{status}</p>}
+      </div>
+    </section>
+  );
+}
+
 export default function AdminDigestsPage() {
   const t = useTranslations('adminDigestsUI');
   const queryClient = useQueryClient();
@@ -357,6 +406,10 @@ export default function AdminDigestsPage() {
       {testResult && (
         <p role="status" className="text-sm" style={{ color: 'var(--theme-text)' }}>{testResult}</p>
       )}
+
+      <WeeklyNoteCard
+        when={schedule ? { day: t(`weekday${schedule.weekly.day}`), time: clock(schedule.weekly.hour, schedule.weekly.minute) } : null}
+      />
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2">

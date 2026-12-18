@@ -1446,6 +1446,13 @@
     "packReadOnly": "Diese Impulse und Kategorien gehören zum externen Inhaltspaket und lassen sich hier nicht bearbeiten."
   },
   "adminDigestsUI": {
+    "weeklyNoteTitle": "Text für den nächsten Wochen-Digest",
+    "weeklyNoteHint": "Erscheint nur im nächsten Wochen-Digest ({day} um {time}), direkt unter der Begrüßung. Danach wird das Feld automatisch geleert. Der tägliche Digest zeigt den Text nicht.",
+    "weeklyNotePlaceholder": "Was diese Woche in der Community los war, worauf du hinweisen willst …",
+    "weeklyNoteSave": "Text speichern",
+    "weeklyNoteSaved": "Gespeichert. Der Text geht mit dem nächsten Wochen-Digest raus.",
+    "weeklyNoteCleared": "Gespeichert. Der nächste Wochen-Digest geht ohne eigenen Text raus.",
+    "weeklyNoteFailed": "Speichern hat nicht geklappt.",
     "sendTest": "Test an mich senden",
     "testSent": "Test-Digest an {to} gesendet.",
     "testFailed": "Test-Digest konnte nicht gesendet werden (Mailversand prüfen).",
