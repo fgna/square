@@ -163,9 +163,7 @@ export class FamilyController {
   @Throttle({ auth: { limit: 10, ttl: 900_000 } })
   @ApiOperation({ summary: 'Parent unlock: back to the adult account' })
   async unlock(@Req() req: Request, @Body() dto: FamilyPasswordDto, @Res({ passthrough: true }) res: Response) {
-    const userAgent = req.headers['user-agent'] || '';
-    const ip = req.ip || '';
-    const fingerprint = userAgent || ip ? AuthService.computeFingerprint(userAgent, ip) : undefined;
+    const fingerprint = AuthService.computeFingerprint(req.headers['user-agent'] || '');
     const session = await this.family.unlock(deviceToken(req), dto.password, fingerprint);
     familyCookie(res, null);
     setRefreshCookie(res, session.refreshToken);

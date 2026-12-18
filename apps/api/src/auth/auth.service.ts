@@ -25,7 +25,17 @@ export class AuthService {
     @Optional() private readonly verification?: RegistrationVerificationService,
   ) {}
 
-  static computeFingerprint(userAgent: string, ip: string): string {
+  /**
+   * Binds a refresh token to the client software, not to its network address:
+   * phones switch between Wi-Fi and mobile data and providers hand out new
+   * addresses daily, which used to end the session every few days.
+   */
+  static computeFingerprint(userAgent: string): string {
+    return createHash('sha256').update(userAgent).digest('hex');
+  }
+
+  /** Fingerprint of refresh tokens issued with the address; still accepted until they rotate. */
+  static legacyFingerprint(userAgent: string, ip: string): string {
     return createHash('sha256').update(`${userAgent}|${ip}`).digest('hex');
   }
 

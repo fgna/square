@@ -1,0 +1,7 @@
+{
+  "title": "Staying signed in when the network changes",
+  "category": "fixed",
+  "audience": "members",
+  "description": "Members were signed out every few days, most often in the Android app: the session was tied to the device's internet address, and phones switch between Wi-Fi and mobile data while providers hand out new addresses daily. The session now stays valid on the same device and browser, whatever its address. Sessions started before this update keep working and switch over the next time they are renewed.",
+  "pr": 174
+}

@@ -58,12 +58,15 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
       throw new UnauthorizedException('User is inactive');
     }
 
-    // Validate fingerprint if the token was issued with one
+    // Validate fingerprint if the token was issued with one. A new network
+    // address is no mismatch; tokens from before that change still carry the
+    // address and are accepted from it until their next rotation.
     if (payload.fhp) {
       const userAgent = req.headers?.['user-agent'] || '';
       const ip = req.ip || req.connection?.remoteAddress || '';
-      const currentFhp = AuthService.computeFingerprint(userAgent, ip);
-      if (currentFhp !== payload.fhp) {
+      const sameClient = payload.fhp === AuthService.computeFingerprint(userAgent)
+        || payload.fhp === AuthService.legacyFingerprint(userAgent, ip);
+      if (!sameClient) {
         // Fingerprint mismatch — revoke the token to prevent replay
         // Revoke the active successor too if a rotated token is replayed
         // from another fingerprint during the grace window.
