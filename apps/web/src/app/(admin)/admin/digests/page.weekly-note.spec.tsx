@@ -6,7 +6,7 @@ import AdminDigestsPage from './page';
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
 vi.mock('@/lib/api-client', () => ({ default: api }));
 
-function renderPage(note: string) {
+function renderPage(note: string, client = new QueryClient()) {
   api.get.mockImplementation(async (url: string) => ({
     data: url === '/digest-templates' ? []
       : url === '/digest-templates/weekly-note' ? { note }
@@ -14,7 +14,7 @@ function renderPage(note: string) {
       : {},
   }));
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <AdminDigestsPage />
     </QueryClientProvider>,
   );
@@ -61,5 +61,17 @@ describe('Text for the next weekly digest', () => {
     expect(await screen.findByText('Saving did not work.')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Nicht verlieren')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save text' })).toBeEnabled();
+  });
+
+  it('drops cached template previews after saving, so they show the new text', async () => {
+    api.put.mockResolvedValue({ data: { note: 'Neu' } });
+    const client = new QueryClient();
+    client.setQueryData(['admin', 'digest-templates', 'preview', 't1'], { html: '<p>Alt</p>' });
+    renderPage('', client);
+    const box = await screen.findByLabelText('Text for the next weekly digest');
+    fireEvent.change(box, { target: { value: 'Neu' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save text' }));
+    await waitFor(() =>
+      expect(client.getQueryState(['admin', 'digest-templates', 'preview', 't1'])?.isInvalidated).toBe(true));
   });
 });

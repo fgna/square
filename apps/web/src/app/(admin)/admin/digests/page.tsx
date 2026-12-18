@@ -284,6 +284,8 @@ function WeeklyNoteCard({ when }: { when: { day: string; time: string } | null }
     mutationFn: (note: string) => apiClient.put('/digest-templates/weekly-note', { note }).then((r) => r.data as { note: string }),
     onSuccess: (r, sent) => {
       queryClient.setQueryData(['admin', 'digest-templates', 'weekly-note'], r);
+      // Template previews include the note; drop cached ones so they show the saved text.
+      queryClient.invalidateQueries({ queryKey: ['admin', 'digest-templates', 'preview'] });
       // Keep what was typed while saving; only the saved text gives way to the server's.
       setDraft((d) => (d === sent ? null : d));
       setStatus(r.note ? t('weeklyNoteSaved') : t('weeklyNoteCleared'));
