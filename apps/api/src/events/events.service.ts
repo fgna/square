@@ -178,7 +178,9 @@ function unexpiredRecordings() {
  * (e.g. a cloud folder) cannot be embedded and stay a plain link.
  * A video uploaded to the platform plays from a signed, expiring link (fileUrl).
  */
-export function recordingVideo(url: string, forAdmin: boolean) {
+export function recordingVideo(url: string | null, forAdmin: boolean) {
+  // A recording may hold only files (slides, handouts) and no video at all.
+  if (!url) return { url: null, embedUrl: null, fileUrl: null };
   if (isHostedVideo(url)) {
     return { url: forAdmin ? url : null, embedUrl: null, fileUrl: absoluteUploadUrl(signUploadPath(url)) };
   }
@@ -187,7 +189,7 @@ export function recordingVideo(url: string, forAdmin: boolean) {
 }
 
 /** Player link, signed links for the attachments, and the date the recording disappears (null if never). */
-function withRecordingLinks<T extends { url: string; createdAt: Date; attachments?: { url: string }[] }>(
+function withRecordingLinks<T extends { url: string | null; createdAt: Date; attachments?: { url: string }[] }>(
   recording: T,
   forAdmin: boolean,
 ) {
@@ -564,7 +566,7 @@ export class EventsService {
     }
 
     return this.prisma.recording.create({
-      data: { ...dto, eventId },
+      data: { ...dto, url: dto.url || null, eventId },
       include: {
         event: { select: { id: true, title: true, startsAt: true } },
       },

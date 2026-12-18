@@ -360,7 +360,8 @@ model Recording {
   event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
   title       String
   description String?
-  url         String
+  /// Video link or hosted video; null when the recording holds only files.
+  url         String?
   duration    Int?
   thumbnailUrl String?
   attachments RecordingAttachment[]

@@ -61,7 +61,7 @@ describe('RecordingsAdminDialog', () => {
     renderDialog();
     await screen.findByText('Netzwerktreffen Oktober');
 
-    await userEvent.type(screen.getByLabelText('Link to the video'), 'https://vimeo.com/2');
+    await userEvent.type(screen.getByLabelText('Link to the video (optional)'), 'https://vimeo.com/2');
     await userEvent.type(screen.getByLabelText('Duration in minutes (optional)'), '45');
     await userEvent.click(screen.getByRole('button', { name: 'Add recording' }));
 
@@ -72,11 +72,38 @@ describe('RecordingsAdminDialog', () => {
     );
   });
 
-  it('needs a web link before it can add', async () => {
+  it('adds a recording without a video, for files only', async () => {
     renderDialog();
     await screen.findByText('Netzwerktreffen Oktober');
 
-    await userEvent.type(screen.getByLabelText('Link to the video'), 'kein link');
+    await userEvent.click(screen.getByRole('button', { name: 'Add recording' }));
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith('/events/e1/recordings', { title: 'Netzwerktreffen' }),
+    );
+  });
+
+  it('shows a recording without a video as plain title with its files', async () => {
+    api.get.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/events/recordings/retention'
+          ? { data: { days: 0 } }
+          : { data: [{ id: 'r1', title: 'Werkstatt Dezember', url: null, availableUntil: null,
+              attachments: [{ id: 'a1', filename: 'Werkstatt.pdf', url: 'https://x/w.pdf?exp=1&sig=a', size: 10 }] }] },
+      ),
+    );
+    renderDialog();
+
+    const title = await screen.findByText('Werkstatt Dezember');
+    expect(title.closest('a')).toBeNull();
+    expect(screen.getByText('Werkstatt.pdf')).toBeInTheDocument();
+  });
+
+  it('refuses a link that is not a web address', async () => {
+    renderDialog();
+    await screen.findByText('Netzwerktreffen Oktober');
+
+    await userEvent.type(screen.getByLabelText('Link to the video (optional)'), 'kein link');
 
     expect(screen.getByRole('button', { name: 'Add recording' })).toBeDisabled();
   });

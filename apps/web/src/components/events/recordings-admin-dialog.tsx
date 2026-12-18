@@ -22,7 +22,8 @@ interface AdminRecording {
   id: string;
   title: string;
   description?: string | null;
-  url: string;
+  /** Null when the recording holds only files. */
+  url: string | null;
   /** Signed link of a video uploaded to the platform. */
   fileUrl?: string | null;
   duration?: number | null;
@@ -58,13 +59,14 @@ export function RecordingsAdminDialog({ event, onClose }: { event: { id: string;
   const [url, setUrl] = useState('');
   const [description, setDescription] = useState('');
   const [minutes, setMinutes] = useState('');
-  const urlValid = /^https?:\/\/\S+\.\S+/i.test(url.trim()) || isHostedVideoPath(url);
+  // The video is optional: a recording can hold only files, attached once it exists.
+  const urlValid = !url.trim() || /^https?:\/\/\S+\.\S+/i.test(url.trim()) || isHostedVideoPath(url);
 
   const create = useMutation({
     mutationFn: () =>
       apiClient.post(`/events/${event.id}/recordings`, {
         title: title.trim(),
-        url: url.trim(),
+        ...(url.trim() && { url: url.trim() }),
         ...(description.trim() && { description: description.trim() }),
         ...(minutes && Number(minutes) > 0 && { duration: Math.round(Number(minutes) * 60) }),
       }),
@@ -116,9 +118,13 @@ export function RecordingsAdminDialog({ event, onClose }: { event: { id: string;
               <div className="flex items-start gap-2">
                 <div className="flex-1 min-w-0">
                   {/* An uploaded video opens through its signed link; the stored path alone is refused. */}
-                  <a href={r.fileUrl ?? r.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium hover:underline inline-flex items-center gap-1" style={{ color: 'var(--theme-text)' }}>
-                    {r.title} <ExternalLink size={12} />
-                  </a>
+                  {r.fileUrl ?? r.url ? (
+                    <a href={(r.fileUrl ?? r.url)!} target="_blank" rel="noopener noreferrer" className="text-sm font-medium hover:underline inline-flex items-center gap-1" style={{ color: 'var(--theme-text)' }}>
+                      {r.title} <ExternalLink size={12} />
+                    </a>
+                  ) : (
+                    <p className="text-sm font-medium" style={{ color: 'var(--theme-text)' }}>{r.title}</p>
+                  )}
                   {r.availableUntil && (
                     <p className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>
                       {t('availableUntil', { date: new Date(r.availableUntil).toLocaleDateString(locale) })}

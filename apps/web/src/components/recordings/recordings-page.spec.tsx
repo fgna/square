@@ -39,4 +39,16 @@ describe('RecordingsPage', () => {
     for (const link of links) expect(link).toHaveAttribute('href', 'https://drive.example.com/f/1');
     expect(screen.queryByRole('button', { name: /load video/i })).toBeNull();
   });
+
+  it('shows a recording with files only and no empty player', async () => {
+    const container = renderPage([
+      { id: 'r3', title: 'Werkstatt', embedUrl: null, fileUrl: null, url: null, createdAt: '2026-12-16T10:00:00Z', event,
+        attachments: [{ id: 'a1', filename: 'Werkstatt.pdf', url: 'https://x/w.pdf?exp=1&sig=a' }] },
+    ]);
+
+    expect(await screen.findByText('Werkstatt')).toBeInTheDocument();
+    expect(screen.getByText('Werkstatt.pdf')).toBeInTheDocument();
+    expect(container.querySelector('a[aria-label="Werkstatt"]')).toBeNull();
+    expect(screen.queryByRole('button', { name: /load video/i })).toBeNull();
+  });
 });
