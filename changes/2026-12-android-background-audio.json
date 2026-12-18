@@ -1,0 +1,7 @@
+{
+  "title": "Background audio support in the Android app",
+  "category": "improved",
+  "audience": "members",
+  "description": "The Android app keeps its existing audio player foreground-prioritized while listening, with a Stop notification where supported. Switching apps never starts paused or unplayed audio. Actual background playback depends on Android and WebView support.",
+  "pr": 178
+}
