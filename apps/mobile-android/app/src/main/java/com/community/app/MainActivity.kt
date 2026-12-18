@@ -150,6 +150,7 @@ class MainActivity : Activity() {
     }
 
     private fun showSetup() {
+        BackgroundAudioService.detach(this, browser)
         browser?.destroy()
         browser = null
         loading = null
@@ -196,6 +197,7 @@ class MainActivity : Activity() {
     }
 
     private fun showBrowser(url: String) {
+        BackgroundAudioService.detach(this, browser)
         allowedOrigin = url
         val view = WebView(this)
         browser = view
@@ -225,6 +227,9 @@ class MainActivity : Activity() {
             }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) showProblem(LoadProblem.network(url, error.description?.toString()))
+            }
+            override fun onPageStarted(view: WebView, pageUrl: String, favicon: android.graphics.Bitmap?) {
+                BackgroundAudioService.detach(this@MainActivity, view)
             }
             override fun onPageCommitVisible(view: WebView, pageUrl: String) {
                 loading?.visibility = View.GONE
@@ -256,6 +261,16 @@ class MainActivity : Activity() {
                 }
             }
             WebViewCompat.addDocumentStartJavaScript(view, WebFiles.PAGE_SCRIPT, origins)
+            WebViewCompat.addWebMessageListener(view, "SquareAudio", origins) { sender, message, source, isMainFrame, _ ->
+                if (sender === browser && isMainFrame && TrustedOrigin.matches(allowedOrigin, source.toString())) {
+                    when (message.data) {
+                        "playing" -> BackgroundAudioService.update(this, sender, true)
+                        "idle" -> BackgroundAudioService.update(this, sender, false)
+                    }
+                }
+            }
+            val script = assets.open("background-audio.js").bufferedReader().use { it.readText() }
+            WebViewCompat.addDocumentStartJavaScript(view, script, origins)
         }
         // Android 15 enforces edge-to-edge. Reserve the physical system bar areas
         // outside WebView so Square navigation does not overlap status/nav controls.
@@ -458,6 +473,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        BackgroundAudioService.detach(this, browser)
         browser?.destroy()
         super.onDestroy()
     }

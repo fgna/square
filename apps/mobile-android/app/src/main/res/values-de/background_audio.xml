@@ -1,0 +1,5 @@
+<resources>
+    <string name="background_audio_channel">Audiowiedergabe</string>
+    <string name="background_audio_playing">Audio wird abgespielt</string>
+    <string name="background_audio_stop">Stoppen</string>
+</resources>
