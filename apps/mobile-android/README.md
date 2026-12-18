@@ -101,3 +101,35 @@ and APK builds for both generic and branded configurations before integration.
 **Release:** supply signing credentials via the documented environment variables
 and use `assembleRelease`. Keep the same signing key, application ID and
 incrementing versionCode for updates. No public APK distribution is configured.
+
+## Background audio (#127)
+
+When a member starts an audio file in the WebView, the app requests a
+`mediaPlayback` foreground service. The existing WebView audio element remains
+responsible for playback, position, access checks and audio focus; the service
+keeps the app foreground-prioritized and provides a notification with Stop
+(where Android permits notifications). Pausing, ending, removing the player,
+leaving the document or closing the app releases the service. No playback is
+started by the service or by switching apps. Embedded video and external
+players are outside this first audio-only slice.
+
+This path requires WebView's origin-scoped message and document-start support.
+Neither the service nor the bridge downloads media or bypasses signed links.
+Android/WebView may still interrupt playback (e.g. audio-focus loss, forced app
+stop or renderer termination); reliable playback on screen lock and app switch
+must be accepted on a real device before claiming coverage. If Android refuses
+a foreground-service start, normal WebView playback remains available.
+
+Focused bridge regression tests (no SDK):
+
+```sh
+node --test apps/mobile-android/tests/background-audio.test.mjs
+```
+
+Device acceptance: build the APK using the commands above, open a synthetic
+music attachment, start playback, switch to another app and lock the screen
+for at least 30 seconds. Verify sound continues, unlock and return, verify
+position advanced without restarting, then pause or use Stop in the notification.
+Repeat with an unplayed/paused audio file and verify nothing starts. Confirm the
+notification disappears after stop/end and after leaving the document. Record
+Android version, WebView version, candidate SHA and observed results in #127.
