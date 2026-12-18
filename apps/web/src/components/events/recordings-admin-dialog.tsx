@@ -16,7 +16,7 @@ import { VideoUploadButton } from '@/components/common/video-upload-button';
 import { isHostedVideoPath } from '@/lib/upload-video';
 
 // Mirrors the API's FILE_TYPES for POST /uploads/file.
-const ATTACHMENT_TYPES = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.mp3,.m4a,.wav';
+const ATTACHMENT_TYPES = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.mp3,.m4a,.wav,.html,.htm';
 
 interface AdminRecording {
   id: string;
