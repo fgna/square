@@ -4,7 +4,7 @@ import { GamificationController } from './gamification.controller';
 
 describe('gamification HTTP authorization contract', () => {
   it('restricts reward/event/catalog mutations to administrators', () => {
-    for (const method of ['defineReward', 'issueReward', 'defineItem'] as const) {
+    for (const method of ['defineReward', 'issueReward', 'defineItem', 'defineSpend'] as const) {
       expect(Reflect.getMetadata(ROLES_KEY, GamificationController.prototype[method])).toEqual(['ADMIN']);
     }
   });

@@ -15,6 +15,15 @@ class RewardEventDto {
   @IsString() @MinLength(1) @MaxLength(128) eventKey!: string;
   @IsString() @MinLength(1) @MaxLength(80) rewardCode!: string;
 }
+class SpendDefinitionDto {
+  @IsString() @MinLength(1) @MaxLength(80) code!: string;
+  @IsInt() @Min(1) @Max(1000000) price!: number;
+}
+class SpendEventDto {
+  @IsString() @MinLength(1) @MaxLength(128) userId!: string;
+  @IsString() @MinLength(1) @MaxLength(128) eventKey!: string;
+  @IsString() @MinLength(1) @MaxLength(80) spendCode!: string;
+}
 class ItemDto {
   @IsString() @MinLength(1) @MaxLength(160) name!: string;
   @IsInt() @Min(0) @Max(1000000) price!: number;
@@ -67,6 +76,19 @@ export class GamificationController {
     const issuerId = authorizeRewardIssuer(bearer, dto.rewardCode);
     return this.game.issueReward(dto.userId, dto.rewardCode, issuerId + ':' + dto.eventKey);
   }
+
+  // A scoped issuer debits a member's wallet for one of its spend codes, at Square's price.
+  // The issuing backend must check that the member asked for the exchange; see docs/GAMIFICATION.md.
+  @SetMetadata(IS_PUBLIC_KEY, true)
+  @Post('issuer/spends')
+  spendExternal(@Headers('authorization') bearer: string | undefined, @Body() dto: SpendEventDto) {
+    const issuerId = authorizeRewardIssuer(bearer, dto.spendCode, undefined, 'spend');
+    return this.game.spend(dto.userId, dto.spendCode, issuerId + ':' + dto.eventKey);
+  }
+
+  @Roles('ADMIN')
+  @Post('admin/spends')
+  defineSpend(@Body() dto: SpendDefinitionDto) { return this.game.defineSpend(dto.code, dto.price); }
 
   @Roles('ADMIN')
   @Post('admin/rewards')

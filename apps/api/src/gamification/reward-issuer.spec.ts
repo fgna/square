@@ -16,6 +16,15 @@ describe('application-scoped reward issuer', () => {
     expect(() => authorizeRewardIssuer(undefined, 'completed', config)).toThrow();
     expect(() => authorizeRewardIssuer('Bearer ' + secret, 'completed', undefined)).toThrow();
   });
+  it('authorizes spends only for listed spend codes, never for reward codes', () => {
+    const spending = JSON.stringify([{ id: 'learning', tokenSha256: hash, rewardCodes: ['completed'], spendCodes: ['exchange'] }]);
+    expect(authorizeRewardIssuer('Bearer ' + secret, 'exchange', spending, 'spend')).toBe('learning');
+    expect(() => authorizeRewardIssuer('Bearer ' + secret, 'completed', spending, 'spend')).toThrow();
+    expect(() => authorizeRewardIssuer('Bearer ' + secret, 'exchange', spending)).toThrow();
+    // An issuer without spendCodes cannot spend at all.
+    expect(() => authorizeRewardIssuer('Bearer ' + secret, 'completed', config, 'spend')).toThrow();
+    expect(() => authorizeRewardIssuer('Bearer ' + secret, 'exchange', JSON.stringify([{ id: 'learning', tokenSha256: hash, rewardCodes: ['completed'], spendCodes: 'exchange' }]), 'spend')).toThrow();
+  });
   it('fails closed for invalid issuer configuration', () => {
     expect(() => authorizeRewardIssuer('Bearer ' + secret, 'completed', '{')).toThrow();
     expect(() => authorizeRewardIssuer('Bearer ' + secret, 'completed', JSON.stringify([{ id: 'X', tokenSha256: hash, rewardCodes: ['completed'] }]))).toThrow();

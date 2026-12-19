@@ -25,12 +25,14 @@ describe.skipIf(!enabled)('gamification PostgreSQL transaction guarantees', () =
       await prisma.gameTransaction.deleteMany({ where: { userId } });
       await prisma.gameRewardEvent.deleteMany({ where: { userId } });
       await prisma.gamePurchase.deleteMany({ where: { userId } });
+      await prisma.gameSpendEvent.deleteMany({ where: { userId } });
       await prisma.gameInventory.deleteMany({ where: { userId } });
       await prisma.gameWallet.deleteMany({ where: { userId } });
       await prisma.user.delete({ where: { id: userId } });
     }
     if (itemId) await prisma.gameItem.delete({ where: { id: itemId } });
     await prisma.gameRewardDefinition.deleteMany({ where: { code: token } });
+    await prisma.gameSpendDefinition.deleteMany({ where: { code: token } });
     await prisma.$disconnect();
   });
 
@@ -109,5 +111,22 @@ describe.skipIf(!enabled)('gamification PostgreSQL transaction guarantees', () =
     const winner = await prisma.gamePurchase.findFirstOrThrow({ where: { userId, itemId } });
     expect((await game.purchase(userId, itemId, winner.requestKey)).duplicate).toBe(true);
     expect((await game.wallet(userId)).balance).toBe(13);
+  });
+
+  it('spends idempotently and never overdraws under competing spends', async () => {
+    await game.defineSpend(token, 5);
+    // Balance 13: two competing spends of 5 fit, the third does not.
+    const first = await game.spend(userId, token, token + ':spend-1');
+    expect((await game.spend(userId, token, token + ':spend-1')).duplicate).toBe(true);
+    expect(first.duplicate).toBe(false);
+    const attempts = await Promise.allSettled([
+      game.spend(userId, token, token + ':spend-2'),
+      game.spend(userId, token, token + ':spend-3'),
+    ]);
+    expect(attempts.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect((await game.wallet(userId)).balance).toBe(3);
+    expect(await prisma.gameSpendEvent.count({ where: { userId } })).toBe(2);
+    expect(await prisma.gameTransaction.count({ where: { userId, kind: 'SPEND' } })).toBe(2);
+    expect((await prisma.gameTransaction.findMany({ where: { userId } })).reduce((sum, row) => sum + row.delta, 0)).toBe(3);
   });
 });

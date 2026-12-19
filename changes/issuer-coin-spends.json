@@ -1,0 +1,7 @@
+{
+  "title": "Connected apps can let members exchange coins for in-app goods",
+  "category": "new",
+  "audience": "operators",
+  "description": "A trusted app backend that already awards coins can now also take coins from a member's wallet for an exchange the member chose in the app, for example coins for building materials in a game. The operator defines each exchange and its price in Square (POST /api/gamification/admin/spends) and allows the app's issuer to use it with \"spendCodes\" in SQUARE_REWARD_ISSUERS. Square debits at its own price, never below zero, once per event key, and records every spend in the member's transaction history. Apps without spendCodes cannot spend.",
+  "pr": null
+}

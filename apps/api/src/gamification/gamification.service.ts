@@ -81,6 +81,47 @@ export class GamificationService {
     }
   }
 
+  defineSpend(code: string, price: number) {
+    return this.prisma.gameSpendDefinition.upsert({
+      where: { code }, create: { code, price }, update: { price, active: true },
+    });
+  }
+
+  /**
+   * Debits a member's wallet for an application-defined exchange (for example coins for in-game goods).
+   * The price comes from Square's spend definition, never from the caller. Idempotent per (userId, eventKey):
+   * a retry returns duplicate:true without a second debit; a reused key for another spend code is rejected.
+   */
+  async spend(userId: string, spendCode: string, eventKey: string) {
+    const existing = await this.prisma.gameSpendEvent.findUnique({ where: { userId_eventKey: { userId, eventKey } } });
+    if (existing) {
+      if (existing.spendCode !== spendCode) throw new ConflictException('Event key already used for another spend');
+      return { event: existing, duplicate: true };
+    }
+    try {
+      const event = await this.prisma.$transaction(async (tx) => {
+        const definition = await tx.gameSpendDefinition.findUnique({ where: { code: spendCode } });
+        if (!definition?.active) throw new NotFoundException('Spend definition unavailable');
+        // A conditional atomic update serializes competing debits, preventing overdrafts.
+        const debit = await tx.gameWallet.updateMany({
+          where: { userId, balance: { gte: definition.price } }, data: { balance: { decrement: definition.price } },
+        });
+        if (debit.count !== 1) throw new BadRequestException('Insufficient funds');
+        const event = await tx.gameSpendEvent.create({ data: { userId, spendCode, eventKey, price: definition.price } });
+        await tx.gameTransaction.create({ data: { userId, delta: -definition.price, kind: 'SPEND', reference: event.id } });
+        return event;
+      });
+      return { event, duplicate: false };
+    } catch (error) {
+      if (isUnique(error)) {
+        const winner = await this.prisma.gameSpendEvent.findUnique({ where: { userId_eventKey: { userId, eventKey } } });
+        if (winner && winner.spendCode === spendCode) return { event: winner, duplicate: true };
+        throw new ConflictException('Duplicate event key');
+      }
+      throw error;
+    }
+  }
+
   async purchase(userId: string, itemId: string, requestKey: string) {
     const existing = await this.prisma.gamePurchase.findUnique({ where: { userId_requestKey: { userId, requestKey } } });
     if (existing) {
