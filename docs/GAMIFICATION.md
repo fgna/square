@@ -33,7 +33,7 @@ Application-specific reward eligibility stays outside Square.
 
 This candidate includes scoped application issuers. PostgreSQL, migration and
 headless Playwright verification are automated in PR CI; see the latest SHA-specific
-workflow runs before treating a candidate as validated. Refunds and item quantities are not supported. Do not apply the
+workflow runs before treating a candidate as validated. Refunds and item quantities are not supported; repeatable exchanges use application spends (below). Do not apply the
 migrations to a production database before isolated rehearsal and approval.
 
 ## Restricted application reward issuers (experimental)
@@ -63,6 +63,47 @@ The capability guard still blocks the API when gamification is disabled.
 **Before production:** validate issuer credential rotation and revocation against
 running processes, evaluate rate limits and key management, verify no credentials
 are logged or exposed by clients, and complete separate release/security review.
+
+## Application spends (experimental)
+
+An issuer can also take coins from a member's wallet for an exchange the
+member chose inside the application (for example coins for in-game goods that
+are not Square items and can be bought many times). An ADMIN defines each
+exchange and its price:
+
+```http
+POST /api/gamification/admin/spends
+{"code":"village-goods","price":2}
+```
+
+and the issuer entry lists it in the optional `spendCodes`:
+
+```json
+[{"id":"learning","tokenSha256":"<sha256-hex>","rewardCodes":["completed"],"spendCodes":["village-goods"]}]
+```
+
+The application backend then calls:
+
+```http
+POST /api/gamification/issuer/spends
+Authorization: Bearer <server-only-issuer-token>
+Content-Type: application/json
+
+{"userId":"<square-user-id>","spendCode":"village-goods","eventKey":"order:<stable-request-id>"}
+```
+
+Square debits the defined price atomically (never below zero; `400
+Insufficient funds` otherwise), writes a `SPEND` transaction, and returns
+`{event, duplicate}`. As with rewards, the issuer ID is prefixed to the event
+key, `(userId, eventKey)` is unique, a retry returns `duplicate:true` without a
+second debit, and reusing a key for another spend code is rejected. Reward codes
+and spend codes are separate scopes: a token allowed to award a code cannot
+spend it, and an issuer without `spendCodes` cannot spend at all.
+
+The application must only spend on a member's own explicit request in its
+authenticated session, and must deliver the goods from its own durable record
+of the spend (retry with the same event key after an interruption). Square
+cannot know what the goods are; refunds are not supported.
 
 ## External issuer integration contract (#69)
 

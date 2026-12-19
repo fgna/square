@@ -31,11 +31,13 @@ describe('gamification HTTP access control', () => {
     defineReward: vi.fn(async () => ({ amount: 10 })),
     issueReward: vi.fn(async () => ({ duplicate: false })),
     defineItem: vi.fn(async () => ({ price: 1 })),
+    defineSpend: vi.fn(async () => ({ price: 3 })),
+    spend: vi.fn(async () => ({ duplicate: false })),
   };
 
   beforeAll(async () => {
     process.env.JWT_SECRET = secret;
-    process.env.SQUARE_REWARD_ISSUERS = JSON.stringify([{ id: 'learning', tokenSha256: createHash('sha256').update(issuerSecret).digest('hex'), rewardCodes: ['completed'] }]);
+    process.env.SQUARE_REWARD_ISSUERS = JSON.stringify([{ id: 'learning', tokenSha256: createHash('sha256').update(issuerSecret).digest('hex'), rewardCodes: ['completed'], spendCodes: ['exchange'] }]);
     const module = await Test.createTestingModule({
       imports: [PassportModule, JwtModule.register({ secret })],
       controllers: [GamificationController],
@@ -127,6 +129,36 @@ describe('gamification HTTP access control', () => {
       .set('Authorization', 'Bearer ' + issuerSecret)
       .send({ ...body, rewardCode: 'admin-bonus' }).expect(401);
     expect(game.issueReward).not.toHaveBeenCalled();
+  });
+
+  it('lets a scoped issuer spend only its own spend codes, with namespaced keys', async () => {
+    game.spend.mockClear();
+    await request(app.getHttpServer()).post('/api/gamification/issuer/spends')
+      .set('Authorization', 'Bearer ' + issuerSecret)
+      .send({ userId: 'member-1', spendCode: 'exchange', eventKey: 'order-1' }).expect(201);
+    expect(game.spend).toHaveBeenCalledWith('member-1', 'exchange', 'learning:order-1');
+    game.spend.mockClear();
+    const body = { userId: 'member-1', spendCode: 'exchange', eventKey: 'order-2' };
+    await request(app.getHttpServer()).post('/api/gamification/issuer/spends').send(body).expect(401);
+    await request(app.getHttpServer()).post('/api/gamification/issuer/spends')
+      .set('Authorization', 'Bearer ' + 'x'.repeat(40)).send(body).expect(401);
+    // A reward code is not a spend code, and the other way round.
+    await request(app.getHttpServer()).post('/api/gamification/issuer/spends')
+      .set('Authorization', 'Bearer ' + issuerSecret).send({ ...body, spendCode: 'completed' }).expect(401);
+    await request(app.getHttpServer()).post('/api/gamification/issuer/events')
+      .set('Authorization', 'Bearer ' + issuerSecret).send({ userId: 'member-1', rewardCode: 'exchange', eventKey: 'x' }).expect(401);
+    // A member's own JWT cannot spend through the issuer route.
+    await request(app.getHttpServer()).post('/api/gamification/issuer/spends')
+      .set('Authorization', 'Bearer ' + token('member-1', 'MEMBER')).send(body).expect(401);
+    expect(game.spend).not.toHaveBeenCalled();
+  });
+
+  it('lets only administrators define spend prices', async () => {
+    await request(app.getHttpServer()).post('/api/gamification/admin/spends')
+      .set('Authorization', 'Bearer ' + token('member-1', 'MEMBER')).send({ code: 'exchange', price: 3 }).expect(403);
+    await request(app.getHttpServer()).post('/api/gamification/admin/spends')
+      .set('Authorization', 'Bearer ' + token('admin-1', 'ADMIN')).send({ code: 'exchange', price: 3 }).expect(201);
+    expect(game.defineSpend).toHaveBeenCalledWith('exchange', 3);
   });
 
   it('rejects revoked issuer tokens after configuration removal', async () => {

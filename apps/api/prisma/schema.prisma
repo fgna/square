@@ -14,6 +14,7 @@ model User {
   gameInventory        GameInventory[]
   gameRewardEvents     GameRewardEvent[]
   gamePurchases        GamePurchase[]
+  gameSpendEvents      GameSpendEvent[]
   id            String         @id @default(cuid())
   /// Null only for managed child profiles (#113), which have no email address.
   email         String?        @unique
@@ -1096,6 +1097,25 @@ model GameRewardEvent {
   eventKey  String
   rewardCode String
   amount    Int
+  createdAt DateTime @default(now())
+  @@unique([userId, eventKey])
+}
+
+// Application-defined exchanges paid with coins; the price is Square's, issuers only name the code.
+model GameSpendDefinition {
+  code      String @id
+  price     Int
+  active    Boolean @default(true)
+  createdAt DateTime @default(now())
+}
+
+model GameSpendEvent {
+  id        String @id @default(cuid())
+  userId    String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventKey  String
+  spendCode String
+  price     Int
   createdAt DateTime @default(now())
   @@unique([userId, eventKey])
 }
