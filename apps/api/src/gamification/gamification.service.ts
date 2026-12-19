@@ -102,12 +102,14 @@ export class GamificationService {
       const event = await this.prisma.$transaction(async (tx) => {
         const definition = await tx.gameSpendDefinition.findUnique({ where: { code: spendCode } });
         if (!definition?.active) throw new NotFoundException('Spend definition unavailable');
-        // A conditional atomic update serializes competing debits, preventing overdrafts.
+        // The event key is reserved before the debit: an overlapping retry of the same spend waits on the unique
+        // index and then answers duplicate:true, instead of failing the balance check the first request emptied.
+        const event = await tx.gameSpendEvent.create({ data: { userId, spendCode, eventKey, price: definition.price } });
+        // A conditional atomic update serializes competing debits, preventing overdrafts; failing rolls the event back.
         const debit = await tx.gameWallet.updateMany({
           where: { userId, balance: { gte: definition.price } }, data: { balance: { decrement: definition.price } },
         });
         if (debit.count !== 1) throw new BadRequestException('Insufficient funds');
-        const event = await tx.gameSpendEvent.create({ data: { userId, spendCode, eventKey, price: definition.price } });
         await tx.gameTransaction.create({ data: { userId, delta: -definition.price, kind: 'SPEND', reference: event.id } });
         return event;
       });

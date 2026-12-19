@@ -129,4 +129,28 @@ describe.skipIf(!enabled)('gamification PostgreSQL transaction guarantees', () =
     expect(await prisma.gameTransaction.count({ where: { userId, kind: 'SPEND' } })).toBe(2);
     expect((await prisma.gameTransaction.findMany({ where: { userId } })).reduce((sum, row) => sum + row.delta, 0)).toBe(3);
   });
+
+  it('answers an overlapping retry of a paid spend as duplicate, even when the wallet held only one price', async () => {
+    const user = await prisma.user.create({ data: { email: token + '-retry@example.test', name: 'Retry' } });
+    try {
+      await game.issueReward(user.id, token, token + ':retry-funds');
+      await game.defineSpend(token, 10);
+      const both = await Promise.all([
+        game.spend(user.id, token, token + ':same'),
+        game.spend(user.id, token, token + ':same'),
+      ]);
+      expect(both.map((result) => result.duplicate).sort()).toEqual([false, true]);
+      expect((await game.wallet(user.id)).balance).toBe(0);
+      expect(await prisma.gameSpendEvent.count({ where: { userId: user.id } })).toBe(1);
+      // Too little left: the failed spend leaves no event behind, so the key stays free.
+      await expect(game.spend(user.id, token, token + ':later')).rejects.toThrow('Insufficient funds');
+      expect(await prisma.gameSpendEvent.count({ where: { userId: user.id, eventKey: token + ':later' } })).toBe(0);
+    } finally {
+      await prisma.gameTransaction.deleteMany({ where: { userId: user.id } });
+      await prisma.gameSpendEvent.deleteMany({ where: { userId: user.id } });
+      await prisma.gameRewardEvent.deleteMany({ where: { userId: user.id } });
+      await prisma.gameWallet.deleteMany({ where: { userId: user.id } });
+      await prisma.user.delete({ where: { id: user.id } });
+    }
+  });
 });
