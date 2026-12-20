@@ -42,14 +42,12 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
       if (!payload.fhp) {
         throw new UnauthorizedException('Unbound refresh token cannot be retried');
       }
-      const age = storedToken.rotatedAt
-        ? Date.now() - storedToken.rotatedAt.getTime()
-        : Infinity;
       const successor = await this.prisma.refreshToken.findUnique({
         where: { token: storedToken.replacedBy },
       });
-      if (age < 0 || age > 20_000 || !successor ||
-          successor.userId !== storedToken.userId || successor.expiresAt <= new Date()) {
+      // The same windows as the rotation itself: any retry right after it, and a lost
+      // response for longer while the successor is still unused.
+      if (!AuthService.mayRetryRotated(storedToken, successor)) {
         throw new UnauthorizedException('Refresh token already used or revoked');
       }
     }

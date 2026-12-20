@@ -1,5 +1,6 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosResponse } from 'axios';
 import { useAuthStore } from '@/store/auth.store';
+import { markSessionEnded } from './session-ended';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
@@ -75,6 +76,7 @@ apiClient.interceptors.response.use(
         clearAccessToken();
         clearAuth();
         if (typeof window !== 'undefined') {
+          markSessionEnded('refresh-rejected', 401);
           window.location.href = '/login';
         }
         return Promise.reject(error);
@@ -143,6 +145,7 @@ apiClient.interceptors.response.use(
           clearAuth();
           if (typeof window !== 'undefined') {
             // A child whose profile was switched, paused or removed goes back to the picker.
+            if (!childSession) markSessionEnded('refresh-rejected', status);
             window.location.href = childSession ? '/profiles' : '/login';
           }
         }

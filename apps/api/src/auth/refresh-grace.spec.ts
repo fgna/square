@@ -77,11 +77,29 @@ describe('refresh rotation retry grace (#111)', () => {
     expect(records.has('next')).toBe(true);
   });
 
-  it('rejects the consumed token after the grace period', async () => {
+  it('rejects the consumed token after the grace period once its successor has been used', async () => {
     const { service, old, records } = harness();
     old.replacedBy = 'next';
     old.rotatedAt = new Date(Date.now() - 21_000);
-    records.set('next', { token: 'next', userId: 'u1', expiresAt: new Date(Date.now() + 60_000) });
+    records.set('next', { token: 'next', userId: 'u1', replacedBy: 'later', expiresAt: new Date(Date.now() + 60_000) });
+    await expect(service.refresh('u1', 'u@example.com', 'MEMBER', 'old')).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('hands out the unused successor again when the rotation response was lost minutes ago', async () => {
+    // A phone suspended the page while the refresh was in flight: the browser kept the previous cookie.
+    const { service, old, records } = harness();
+    old.replacedBy = 'next';
+    old.rotatedAt = new Date(Date.now() - 20 * 60_000);
+    records.set('next', { token: 'next', userId: 'u1', replacedBy: null, expiresAt: new Date(Date.now() + 60_000) });
+    const retry = await service.refresh('u1', 'u@example.com', 'MEMBER', 'old', 'fp');
+    expect(retry.refreshToken).toBe('next');
+  });
+
+  it('rejects a lost-response retry after an hour, even with an unused successor', async () => {
+    const { service, old, records } = harness();
+    old.replacedBy = 'next';
+    old.rotatedAt = new Date(Date.now() - 61 * 60_000);
+    records.set('next', { token: 'next', userId: 'u1', replacedBy: null, expiresAt: new Date(Date.now() + 60_000) });
     await expect(service.refresh('u1', 'u@example.com', 'MEMBER', 'old')).rejects.toThrow(UnauthorizedException);
   });
 

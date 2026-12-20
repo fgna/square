@@ -3,7 +3,7 @@ import { UnauthorizedException } from '@nestjs/common';
 import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
 import { AuthService } from './auth.service';
 
-function setup({ age = 0, fingerprint = true, successor = true } = {}) {
+function setup({ age = 0, fingerprint = true, successor = true, successorUsed = false } = {}) {
   const req = { cookies: { refresh_token: 'previous' }, headers: { 'user-agent': 'test-client' }, ip: '127.0.0.1' };
   const fhp = AuthService.computeFingerprint(req.headers['user-agent']);
   const original = {
@@ -13,7 +13,7 @@ function setup({ age = 0, fingerprint = true, successor = true } = {}) {
   };
   const current = {
     token: 'current', userId: 'user1',
-    expiresAt: new Date(Date.now() + 60_000), replacedBy: null,
+    expiresAt: new Date(Date.now() + 60_000), replacedBy: successorUsed ? 'later' : null,
   };
   const records = new Map<string, any>([['previous', original]]);
   if (successor) records.set('current', current);
@@ -34,8 +34,16 @@ describe('refresh guard: bounded same-client retry (#111)', () => {
     const { req, strategy } = setup({ fingerprint: false });
     await expect(strategy.validate(req, {})).rejects.toThrow(UnauthorizedException);
   });
-  it('rejects retry after the grace window', async () => {
-    const { req, fhp, strategy } = setup({ age: 21_000 });
+  it('rejects retry after the grace window once the successor has been used', async () => {
+    const { req, fhp, strategy } = setup({ age: 21_000, successorUsed: true });
+    await expect(strategy.validate(req, { fhp })).rejects.toThrow(UnauthorizedException);
+  });
+  it('accepts a lost-response retry within the hour while the successor is unused', async () => {
+    const { req, fhp, strategy } = setup({ age: 30 * 60_000 });
+    await expect(strategy.validate(req, { fhp })).resolves.toMatchObject({ id: 'user1', refreshToken: 'previous' });
+  });
+  it('rejects a lost-response retry after the hour', async () => {
+    const { req, fhp, strategy } = setup({ age: 61 * 60_000 });
     await expect(strategy.validate(req, { fhp })).rejects.toThrow(UnauthorizedException);
   });
   it('rejects retry when successor was revoked', async () => {

@@ -1,0 +1,7 @@
+{
+  "title": "Staying signed in when the phone pauses the app",
+  "category": "fixed",
+  "audience": "members",
+  "description": "Members were sometimes sent to the sign-in page without signing out, most often on a phone while switching apps or taking screenshots: the phone paused the page while the session was being renewed, so the renewed session never arrived. The previous session now stays valid for up to an hour until the renewed one is first used. If a session does have to end, the sign-in page now says so.",
+  "pr": 181
+}

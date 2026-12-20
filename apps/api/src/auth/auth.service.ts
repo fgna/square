@@ -244,7 +244,28 @@ export class AuthService {
     }
   }
 
-  private readonly REFRESH_GRACE_MS = 20_000;
+  /** Any retry of a just-rotated token is accepted for this long (concurrent requests, a quick reload). */
+  static readonly REFRESH_GRACE_MS = 20_000;
+  /**
+   * A browser whose rotation response was lost (a phone suspends the page while the refresh is in flight) still holds
+   * the previous cookie. It may hand it in again for this long, but only while the successor has never been used:
+   * once the successor rotates, the previous token is dead. Without this, the next refresh after the grace signed the
+   * member out for no visible reason.
+   */
+  static readonly REFRESH_LOST_RESPONSE_MS = 60 * 60 * 1000;
+
+  /** Whether a rotated token may be handed in again for its successor (see the two windows above). */
+  static mayRetryRotated(
+    consumed: { userId: string; rotatedAt: Date | null },
+    successor: { userId: string; expiresAt: Date; replacedBy?: string | null } | null,
+    now = Date.now(),
+  ): boolean {
+    if (!consumed.rotatedAt || !successor) return false;
+    const age = now - consumed.rotatedAt.getTime();
+    if (age < 0 || successor.userId !== consumed.userId || successor.expiresAt.getTime() <= now) return false;
+    if (age <= AuthService.REFRESH_GRACE_MS) return true;
+    return age <= AuthService.REFRESH_LOST_RESPONSE_MS && !successor.replacedBy;
+  }
 
   async refresh(userId: string, email: string, role: string, oldRefreshToken: string, fingerprint?: string) {
     const old = await this.prisma.refreshToken.findUnique({ where: { token: oldRefreshToken } });
@@ -283,14 +304,15 @@ export class AuthService {
     return this.prisma.$transaction(async (db) => {
       await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
       const consumed = await db.refreshToken.findUnique({ where: { token: oldRefreshToken } });
-      if (!consumed?.replacedBy || !consumed.rotatedAt ||
-          Date.now() - consumed.rotatedAt.getTime() > this.REFRESH_GRACE_MS ||
-          consumed.rotatedAt.getTime() > Date.now()) {
+      if (!consumed?.replacedBy || !consumed.rotatedAt) {
         throw new UnauthorizedException('Refresh token already used or revoked');
       }
       const successor = await db.refreshToken.findUnique({ where: { token: consumed.replacedBy } });
-      if (!successor || successor.userId !== userId || successor.expiresAt <= new Date()) {
+      if (!successor || successor.userId !== userId) {
         throw new UnauthorizedException('Refresh token successor revoked');
+      }
+      if (!AuthService.mayRetryRotated(consumed, successor)) {
+        throw new UnauthorizedException('Refresh token already used or revoked');
       }
       return {
         accessToken: this.jwtService.sign({ sub: userId, email, role }, {
