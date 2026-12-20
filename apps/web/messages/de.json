@@ -351,7 +351,8 @@
     "verifyEmailTitle": "E-Mail-Adresse bestätigen",
     "verifyEmailButton": "Konto anlegen",
     "verifyEmailInvalid": "Der Link ist ungültig oder abgelaufen. Bitte registriere dich erneut.",
-    "verifyEmailError": "Bitte versuche es später erneut."
+    "verifyEmailError": "Bitte versuche es später erneut.",
+    "sessionEnded": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an."
   },
   "bookmarks": {
     "title": "Gespeicherte Beiträge",

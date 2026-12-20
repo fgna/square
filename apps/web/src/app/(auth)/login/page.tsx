@@ -12,6 +12,7 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { SocialButtons } from '@/components/auth/social-buttons';
 import { useBranding } from '@/hooks/use-branding';
 import { authLink, currentFrom } from '@/lib/home';
+import { takeSessionEnded } from '@/lib/session-ended';
 
 interface LoginForm {
   email: string;
@@ -26,6 +27,9 @@ export default function LoginPage() {
   // Read after mounting: the page is prerendered without a query.
   const [registerHref, setRegisterHref] = useState('/register');
   useEffect(() => setRegisterHref(authLink('/register', currentFrom())), []);
+  // Shown once after the app had to end a session (an expired or rejected refresh).
+  const [sessionEnded, setSessionEnded] = useState(false);
+  useEffect(() => setSessionEnded(takeSessionEnded() !== null), []);
   const {
     register,
     handleSubmit,
@@ -48,6 +52,20 @@ export default function LoginPage() {
       <h2 className="text-xl font-semibold mb-6" style={{ color: 'var(--theme-text)' }}>
         {t('signInTitle')}
       </h2>
+
+      {sessionEnded && !loginError && (
+        <div
+          role="status"
+          className="mb-4 p-3 rounded-lg text-sm"
+          style={{
+            background: 'rgba(245,158,11,0.1)',
+            border: '1px solid rgba(245,158,11,0.35)',
+            color: 'var(--theme-text)',
+          }}
+        >
+          {t('sessionEnded')}
+        </div>
+      )}
 
       <SocialButtons />
 
