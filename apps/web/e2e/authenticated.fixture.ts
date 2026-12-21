@@ -167,6 +167,13 @@ export const test = base.extend<Fixtures>({
     const guardian = testAccount(origin.origin, syntheticAccountScope);
     const profilesUrl = new URL('/api/family/profiles', origin).href;
     let phase = 'family page';
+    // A new synthetic guardian has unfinished onboarding. Its modal wizard opens
+    // over /family and makes the form inert, so typed values never arrive. Skip
+    // it (Escape is the wizard's own skip path) whenever it blocks an action.
+    await page.addLocatorHandler(page.locator('#onboarding-wizard'), async (wizard) => {
+      await page.keyboard.press('Escape');
+      await expect(wizard).toBeHidden({ timeout: 15000 });
+    });
     try {
       // A full page load starts without an access token: the first request answers
       // 401 and the client retries after refreshing. Wait for the final answer.
