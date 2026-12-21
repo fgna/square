@@ -37,6 +37,14 @@ async function submitWhenEnabled(button: Locator): Promise<void> {
   await button.click();
 }
 
+// Playwright's first error line names the failed call and reason. It does not
+// contain typed values; the account's email and password are redacted anyway.
+function safeCause(detail: string, secrets: string[]): string {
+  let line = (detail.split('\n').find((l) => l.trim()) ?? '').replace(/\x1b\[[0-9;]*m/g, '').trim().slice(0, 240);
+  for (const secret of secrets) if (secret) line = line.split(secret).join('[redacted]');
+  return line || 'no message';
+}
+
 function testOrigin(): URL {
   const url = new URL(required('SQUARE_TEST_URL'));
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
@@ -151,7 +159,7 @@ export const test = base.extend<Fixtures>({
       }
       const diagnostic = /net::ERR_CERT_[A-Z_]+/.exec(detail)?.[0]
         || (isTimeout(detail) ? 'TIMEOUT' : 'FORM_OR_SESSION_FAILURE');
-      throw new Error(`Square authentication failed during ${phase} (${diagnostic}). Check browser TLS trust, form and synthetic account. No credentials are logged.`);
+      throw new Error(`Square authentication failed during ${phase} (${diagnostic}). Cause: ${safeCause(detail, [member.email, member.password])}. Check browser TLS trust, form and synthetic account. No credentials are logged.`);
     } finally {
       page.off('response', watchLimits);
     }
@@ -177,14 +185,25 @@ export const test = base.extend<Fixtures>({
     try {
       // A full page load starts without an access token: the first request answers
       // 401 and the client retries after refreshing. Wait for the final answer.
-      const listed = page.waitForResponse((r) => r.url() === profilesUrl && r.request().method() === 'GET' && r.status() !== 401, { timeout: 15000 });
-      const response = await page.goto(new URL('/family', origin).href, { waitUntil: 'domcontentloaded' });
-      if (!response || response.status() >= 400) throw new Error('Family page unavailable');
-      const list = await listed;
-      if (list.status() === 404) throw new Error('managed-profiles capability disabled');
-      if (list.status() === 429) throw new Error('Profile list unavailable (RATE_LIMITED: start the isolated instance with THROTTLE_DISABLE=true)');
-      if (!list.ok()) throw new Error(`Profile list unavailable (HTTP ${list.status()})`);
-      const existing = ((await list.json()) as { name: string }[]).map((p) => p.name);
+      // A development server may reload the page while compiling it, which
+      // discards the response body; load the page again a few times.
+      let existing: string[] | undefined;
+      for (let attempt = 1; !existing; attempt++) {
+        const listed = page.waitForResponse((r) => r.url() === profilesUrl && r.request().method() === 'GET' && r.status() !== 401, { timeout: 15000 });
+        listed.catch(() => undefined);
+        try {
+          const response = await page.goto(new URL('/family', origin).href, { waitUntil: 'domcontentloaded' });
+          if (!response || response.status() >= 400) throw new Error('Family page unavailable');
+          const list = await listed;
+          if (list.status() === 404) throw new Error('managed-profiles capability disabled');
+          if (list.status() === 429) throw new Error('Profile list unavailable (RATE_LIMITED: start the isolated instance with THROTTLE_DISABLE=true)');
+          if (!list.ok()) throw new Error(`Profile list unavailable (HTTP ${list.status()})`);
+          existing = ((await list.json()) as { name: string }[]).map((p) => p.name);
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : '';
+          if (attempt >= 3 || /capability disabled|unavailable/.test(detail)) throw error;
+        }
+      }
       phase = 'profile consent';
       const missing = missingChildProfiles(existing, names);
       phase = 'profile creation';
@@ -210,7 +229,8 @@ export const test = base.extend<Fixtures>({
       const detail = error instanceof Error ? error.message : '';
       const known = /capability disabled|SQUARE_TEST_ALLOW_CHILD_PROFILES|no room|refused|unavailable/.test(detail) ? detail
         : isTimeout(detail) ? 'TIMEOUT' : 'FORM_OR_SESSION_FAILURE';
-      throw new Error(`Square family setup failed during ${phase} (${known}). No credentials are logged.`);
+      const cause = known === detail ? '' : ` Cause: ${safeCause(detail, [guardian.email, guardian.password])}.`;
+      throw new Error(`Square family setup failed during ${phase} (${known}).${cause} No credentials are logged.`);
     }
     await use(page);
   },
