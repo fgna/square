@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { mkdirSync, renameSync, writeFileSync, chmodSync } from 'node:fs';
 import { childProfileNames, missingChildProfiles, testAccount } from './authenticated.accounts';
 import { homedir } from 'node:os';
@@ -8,6 +8,27 @@ function required(name: string): string {
   const value = process.env[name]?.trim();
   if (!value) throw new Error(`Missing ${name}: configure the isolated test instance`);
   return value;
+}
+
+// Playwright's TimeoutError message reads "Timeout 15000ms exceeded", not its class name.
+function isTimeout(detail: string): boolean {
+  return /TimeoutError|Timeout \d+ms exceeded/.test(detail);
+}
+
+// A controlled input typed into before React hydrates is reset to its empty
+// state, which keeps the submit button disabled. Wait for React's props on the
+// element and confirm the value stuck, without printing it (it may be a password).
+async function fillHydrated(field: Locator, value: string): Promise<void> {
+  await expect.poll(() => field.evaluate((el) => Object.keys(el).some((key) => key.startsWith('__reactProps' + '$'))),
+    { timeout: 15000, message: 'Form field never hydrated' }).toBe(true);
+  await field.fill(value);
+  await expect.poll(() => field.evaluate((el, v) => (el as HTMLInputElement).value === v, value),
+    { timeout: 5000, message: 'Form field did not keep its value' }).toBe(true);
+}
+
+async function submitWhenEnabled(button: Locator): Promise<void> {
+  await expect(button).toBeEnabled({ timeout: 15000 });
+  await button.click();
 }
 
 function testOrigin(): URL {
@@ -123,7 +144,7 @@ export const test = base.extend<Fixtures>({
         throw new Error(`Square authentication failed during ${phase} (RATE_LIMITED). The instance answered 429 on /api/auth: sign-in allows 10 attempts per address and token refresh 30 per account in 15 minutes. Wait, or run browser suites against an isolated instance started with THROTTLE_DISABLE=true. No credentials are logged.`);
       }
       const diagnostic = /net::ERR_CERT_[A-Z_]+/.exec(detail)?.[0]
-        || (/TimeoutError/.test(detail) ? 'TIMEOUT' : 'FORM_OR_SESSION_FAILURE');
+        || (isTimeout(detail) ? 'TIMEOUT' : 'FORM_OR_SESSION_FAILURE');
       throw new Error(`Square authentication failed during ${phase} (${diagnostic}). Check browser TLS trust, form and synthetic account. No credentials are logged.`);
     } finally {
       page.off('response', watchLimits);
@@ -154,17 +175,17 @@ export const test = base.extend<Fixtures>({
       phase = 'profile consent';
       const missing = missingChildProfiles(existing, names);
       phase = 'profile creation';
-      await page.locator('#family-password').fill(guardian.password);
+      if (missing.length) await fillHydrated(page.locator('#family-password'), guardian.password);
       for (const name of missing) {
+        await fillHydrated(page.locator('#family-profile-name'), name);
         const created = page.waitForResponse((r) => r.url() === profilesUrl && r.request().method() === 'POST', { timeout: 15000 });
-        await page.locator('#family-profile-name').fill(name);
-        await page.locator('form:has(#family-profile-name) button[type="submit"]').click();
+        await submitWhenEnabled(page.locator('form:has(#family-profile-name) button[type="submit"]'));
         if ((await created).status() !== 201) throw new Error('Profile creation refused');
       }
     } catch (error) {
       const detail = error instanceof Error ? error.message : '';
       const known = /capability disabled|SQUARE_TEST_ALLOW_CHILD_PROFILES|no room|refused|unavailable/.test(detail) ? detail
-        : /TimeoutError/.test(detail) ? 'TIMEOUT' : 'FORM_OR_SESSION_FAILURE';
+        : isTimeout(detail) ? 'TIMEOUT' : 'FORM_OR_SESSION_FAILURE';
       throw new Error(`Square family setup failed during ${phase} (${known}). No credentials are logged.`);
     }
     await use(page);
@@ -178,8 +199,8 @@ export const test = base.extend<Fixtures>({
       names,
       async start() {
         if (!onPath(page, '/family')) await page.goto(new URL('/family', origin).href, { waitUntil: 'domcontentloaded' });
-        await page.locator('#family-password').fill(password());
-        await page.locator('#family-start').click();
+        await fillHydrated(page.locator('#family-password'), password());
+        await submitWhenEnabled(page.locator('#family-start'));
         await expect.poll(() => onPath(page, '/profiles'), { timeout: 15000 }).toBe(true);
         await expect(page.locator('main button', { hasText: names[0] })).toBeVisible();
       },
@@ -192,8 +213,8 @@ export const test = base.extend<Fixtures>({
       async unlock() {
         if (!onPath(page, '/profiles')) await page.goto(new URL('/profiles', origin).href, { waitUntil: 'domcontentloaded' });
         if (!(await page.locator('#family-unlock-password').isVisible())) await page.locator('#family-parent').click();
-        await page.locator('#family-unlock-password').fill(password());
-        await page.locator('form:has(#family-unlock-password) button[type="submit"]').click();
+        await fillHydrated(page.locator('#family-unlock-password'), password());
+        await submitWhenEnabled(page.locator('form:has(#family-unlock-password) button[type="submit"]'));
         await expect.poll(() => onPath(page, '/family'), { timeout: 15000 }).toBe(true);
       },
     });
