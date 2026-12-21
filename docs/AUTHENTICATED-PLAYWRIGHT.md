@@ -44,6 +44,16 @@ Before merging a behavior fix to `main`, deploy its **exact candidate SHA** to a
 
 For a Nightly executor, configure network access and private secret injection in that executor's authorized runtime. Nightly must fail if any required runtime prerequisite is missing; it must not report a green test based only on compiling these files.
 
+## Rate limits on the test instance
+
+Every test signs in again, and every full page load refreshes the access token
+once. Square allows 10 sign-ins per address and 30 token refreshes per account
+in 15 minutes, so a suite with more than a handful of tests exceeds these limits.
+The fixture then fails with `RATE_LIMITED` instead of a generic session error.
+Run longer suites only against an authorized isolated test instance whose API was
+started with `THROTTLE_DISABLE=true`, the existing switch for integration tests.
+Never set it on a production or shared community.
+
 ## Isolated synthetic learner scopes
 
 Consumers whose scenarios need different onboarding/progress can use
