@@ -164,7 +164,7 @@ export function OnboardingWizard() {
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) handleSkip(); }}>
-      <DialogContent className="sm:max-w-[500px]" onPointerDownOutside={(e) => e.preventDefault()}>
+      <DialogContent id="onboarding-wizard" className="sm:max-w-[500px]" onPointerDownOutside={(e) => e.preventDefault()}>
         {/* Progress indicator */}
         <div className="flex gap-1.5 mb-2">
           {Array.from({ length: TOTAL_STEPS }, (_, i) => (
