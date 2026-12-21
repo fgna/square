@@ -141,7 +141,7 @@ export function FamilyPage() {
           <CardDescription>{t('deviceSubtitle')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Button disabled={busy || !password || !list.some((p) => p.isActive)} onClick={() => start.mutate()}>{t('startFamilyMode')}</Button>
+          <Button id="family-start" disabled={busy || !password || !list.some((p) => p.isActive)} onClick={() => start.mutate()}>{t('startFamilyMode')}</Button>
           {(devices.data ?? []).length > 0 && (
             <ul className="space-y-2">
               {(devices.data ?? []).map((d) => (

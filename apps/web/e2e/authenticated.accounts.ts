@@ -41,3 +41,33 @@ export function testAccount(origin: string, scope = '', env: NodeJS.ProcessEnv =
     file,
   };
 }
+
+// Managed child profiles (#113) for browser tests. Names follow the API rule
+// (apps/api/src/family/dto/family.dto.ts) and the per-family limit.
+const PROFILE_NAME = /^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u;
+const MAX_PROFILES_PER_GUARDIAN = 6;
+
+export function childProfileNames(scope: string, names: readonly string[]): string[] {
+  if (!names.length) return [];
+  // Child profiles belong to a dedicated scoped guardian, never to the shared account.
+  if (!scope) throw new Error('Child profiles need a syntheticAccountScope: use a dedicated synthetic guardian');
+  const list = names.map((name) => name.trim());
+  if (new Set(list).size !== list.length) throw new Error('Child profile names must be unique');
+  if (list.length > MAX_PROFILES_PER_GUARDIAN) throw new Error(`At most ${MAX_PROFILES_PER_GUARDIAN} child profiles per guardian`);
+  for (const name of list) {
+    if (name.length < 1 || name.length > 30 || !PROFILE_NAME.test(name)) throw new Error('Invalid child profile name');
+  }
+  return list;
+}
+
+/** Profiles still to create. Creating any requires explicit operator consent. */
+export function missingChildProfiles(existing: readonly string[], names: readonly string[], env: NodeJS.ProcessEnv = process.env): string[] {
+  const missing = names.filter((name) => !existing.includes(name));
+  if (missing.length && env.SQUARE_TEST_ALLOW_CHILD_PROFILES !== '1') {
+    throw new Error('The synthetic guardian lacks child profiles. Set SQUARE_TEST_ALLOW_CHILD_PROFILES=1 only on an authorized isolated test instance');
+  }
+  if (existing.length + missing.length > MAX_PROFILES_PER_GUARDIAN) {
+    throw new Error('The synthetic guardian has no room for more child profiles; remove unused ones manually');
+  }
+  return missing;
+}

@@ -103,7 +103,7 @@ export function ProfilePicker() {
 
             <div className="flex justify-center">
               {!unlockOpen ? (
-                <Button variant="ghost" onClick={() => setUnlockOpen(true)}>
+                <Button id="family-parent" variant="ghost" onClick={() => setUnlockOpen(true)}>
                   <Lock size={16} className="mr-2" /> {t('parentButton')}
                 </Button>
               ) : (

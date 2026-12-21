@@ -8,7 +8,9 @@ This test-only fixture signs in a dedicated synthetic member using the **real Sq
 2. Confirm that the test executor can reach the verified candidate instance over HTTPS and trusts any private Caddy test CA at the OS/browser level. An SSH tunnel or a headed browser is unnecessary when the instance is reachable by the executor.
 3. Store the instance origin, account email and password in private runner environment/secrets. Never commit them, paste them into Issues, or include them in traces/artifacts.
 
-Optional `SQUARE_TEST_PROTECTED_PATH` selects the authenticated protected route to validate (default `/dashboard`); use a known enabled plugin path if the dashboard is disabled on the instance. The runner includes `*.smoke.spec.ts` and `*.auth.spec.ts` scenarios under `apps/web/e2e`.\n\nRequired: `SQUARE_TEST_URL` (origin, e.g. `https://test.example.invalid`). Use either both `SQUARE_TEST_EMAIL` and `SQUARE_TEST_PASSWORD`, an existing saved synthetic account, or explicit `SQUARE_TEST_ALLOW_SIGNUP=1` on an isolated instance. Optional `SQUARE_TEST_LOGIN_PATH` selects a same-origin plugin login entry page (default `/login`); `SQUARE_TEST_LOGIN_FRAME` is the CSS selector of a same-origin or cross-origin iframe containing Square's normal email/password login form. Omit it for Square-hosted login. Frame navigation and cookies remain subject to the actual browser security model.
+Optional `SQUARE_TEST_PROTECTED_PATH` selects the authenticated protected route to validate (default `/dashboard`); use a known enabled plugin path if the dashboard is disabled on the instance. The runner includes `*.smoke.spec.ts` and `*.auth.spec.ts` scenarios under `apps/web/e2e`.
+
+Required: `SQUARE_TEST_URL` (origin, e.g. `https://test.example.invalid`). Use either both `SQUARE_TEST_EMAIL` and `SQUARE_TEST_PASSWORD`, an existing saved synthetic account, or explicit `SQUARE_TEST_ALLOW_SIGNUP=1` on an isolated instance. Optional `SQUARE_TEST_LOGIN_PATH` selects a same-origin plugin login entry page (default `/login`); `SQUARE_TEST_LOGIN_FRAME` is the CSS selector of a same-origin or cross-origin iframe containing Square's normal email/password login form. Omit it for Square-hosted login. Frame navigation and cookies remain subject to the actual browser security model.
 
 ## One-command invocation
 
@@ -60,6 +62,49 @@ authorization fail explicitly. No production auth change is introduced.
 
 Selection regression: `node --test apps/web/e2e/authenticated.accounts.test.mjs`
 on Node 22.18+ (native TypeScript stripping).
+
+## Managed child profiles (#113)
+
+Scenarios for child profiles use a **scoped synthetic guardian** and the
+`guardianPage` and `family` fixtures:
+
+```ts
+import { test, expect } from './authenticated.fixture';
+
+test.use({ syntheticAccountScope: 'my-plugin-family', childProfiles: ['Testkind A', 'Testkind B'] });
+
+test('each child keeps its own progress', async ({ guardianPage: page, family }) => {
+  // The guardian is signed in and both profiles exist.
+  await family.start();            // family device: the adult session ends, the picker opens
+  await family.pick('Testkind A'); // the child's start page
+  // ... plugin assertions; go back with the plugin's own "switch profile" control or /profiles
+  await family.unlock();           // parent unlock with the guardian password: back on /family
+});
+```
+
+- `guardianPage` signs the scoped guardian in through the normal login and
+  opens Square's family page. It reads the guardian's profiles and creates
+  missing ones through that page's normal form. It needs a non-empty
+  `syntheticAccountScope`, so profiles are never attached to the shared test
+  account. Names follow Square's profile name rule (1–30 characters). At most
+  six profiles fit one family.
+- Creating a missing profile changes the instance, so it requires the explicit
+  operator opt-in `SQUARE_TEST_ALLOW_CHILD_PROFILES=1` on an authorized
+  isolated test instance. Without it, or if the instance lacks the
+  `managed-profiles` capability, the test fails and names the reason.
+  Existing profiles are reused on later runs.
+- `family.start()` turns the test browser into a family device with the
+  guardian password, `family.pick(name)` chooses a profile on the picker, and
+  `family.unlock()` returns to the adult account. Each `start()` leaves a
+  family device entry under the guardian. Profiles, devices and progress are
+  never deleted automatically; remove them by hand on the family page when
+  needed.
+- Profile names and the guardian password are never logged. Failures report
+  the setup phase only.
+
+Square's own scenario `managed-profiles.auth.spec.ts` runs only with
+`SQUARE_TEST_CHILD_PROFILE_TESTS=1`, against an instance that has
+`managed-profiles` enabled. Generic CI keeps running the shared checks only.
 
 ## Plugin consumer execution
 
