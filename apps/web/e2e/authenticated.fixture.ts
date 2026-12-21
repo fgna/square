@@ -66,6 +66,12 @@ export const test = base.extend<Fixtures>({
     }
     const target = new URL(protectedPath, origin);
     let phase = 'navigation';
+    // Square rate-limits sign-in per address and token refresh per account.
+    let rateLimited = false;
+    const watchLimits = (response: { status(): number; url(): string }) => {
+      if (response.status() === 429 && new URL(response.url()).pathname.startsWith('/api/auth/')) rateLimited = true;
+    };
+    page.on('response', watchLimits);
     try {
       if (member.newlyGenerated) {
         phase = 'registration';
@@ -113,9 +119,14 @@ export const test = base.extend<Fixtures>({
       await expect(page).not.toHaveURL(/\/login(?:[/?#]|$)/);
     } catch (error) {
       const detail = error instanceof Error ? error.message : '';
+      if (rateLimited) {
+        throw new Error(`Square authentication failed during ${phase} (RATE_LIMITED). The instance answered 429 on /api/auth: sign-in allows 10 attempts per address and token refresh 30 per account in 15 minutes. Wait, or run browser suites against an isolated instance started with THROTTLE_DISABLE=true. No credentials are logged.`);
+      }
       const diagnostic = /net::ERR_CERT_[A-Z_]+/.exec(detail)?.[0]
         || (/TimeoutError/.test(detail) ? 'TIMEOUT' : 'FORM_OR_SESSION_FAILURE');
       throw new Error(`Square authentication failed during ${phase} (${diagnostic}). Check browser TLS trust, form and synthetic account. No credentials are logged.`);
+    } finally {
+      page.off('response', watchLimits);
     }
     await use(page);
   },
@@ -130,12 +141,15 @@ export const test = base.extend<Fixtures>({
     const profilesUrl = new URL('/api/family/profiles', origin).href;
     let phase = 'family page';
     try {
-      const listed = page.waitForResponse((r) => r.url() === profilesUrl && r.request().method() === 'GET', { timeout: 15000 });
+      // A full page load starts without an access token: the first request answers
+      // 401 and the client retries after refreshing. Wait for the final answer.
+      const listed = page.waitForResponse((r) => r.url() === profilesUrl && r.request().method() === 'GET' && r.status() !== 401, { timeout: 15000 });
       const response = await page.goto(new URL('/family', origin).href, { waitUntil: 'domcontentloaded' });
       if (!response || response.status() >= 400) throw new Error('Family page unavailable');
       const list = await listed;
       if (list.status() === 404) throw new Error('managed-profiles capability disabled');
-      if (!list.ok()) throw new Error('Profile list unavailable');
+      if (list.status() === 429) throw new Error('Profile list unavailable (RATE_LIMITED: start the isolated instance with THROTTLE_DISABLE=true)');
+      if (!list.ok()) throw new Error(`Profile list unavailable (HTTP ${list.status()})`);
       const existing = ((await list.json()) as { name: string }[]).map((p) => p.name);
       phase = 'profile consent';
       const missing = missingChildProfiles(existing, names);
@@ -149,7 +163,8 @@ export const test = base.extend<Fixtures>({
       }
     } catch (error) {
       const detail = error instanceof Error ? error.message : '';
-      const known = /capability disabled|SQUARE_TEST_ALLOW_CHILD_PROFILES|no room|refused|unavailable/.test(detail) ? detail : 'FORM_OR_SESSION_FAILURE';
+      const known = /capability disabled|SQUARE_TEST_ALLOW_CHILD_PROFILES|no room|refused|unavailable/.test(detail) ? detail
+        : /TimeoutError/.test(detail) ? 'TIMEOUT' : 'FORM_OR_SESSION_FAILURE';
       throw new Error(`Square family setup failed during ${phase} (${known}). No credentials are logged.`);
     }
     await use(page);
