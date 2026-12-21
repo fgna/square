@@ -16,14 +16,20 @@ function isTimeout(detail: string): boolean {
 }
 
 // A controlled input typed into before React hydrates is reset to its empty
-// state, which keeps the submit button disabled. Wait for React's props on the
-// element and confirm the value stuck, without printing it (it may be a password).
+// state, and a wrapper that remounts the page after the session loads resets it
+// again. Fill only hydrated elements, refill after any reset, and finish once the
+// value is seen to stay. The value is never printed (it may be a password).
 async function fillHydrated(field: Locator, value: string): Promise<void> {
-  await expect.poll(() => field.evaluate((el) => Object.keys(el).some((key) => key.startsWith('__reactProps' + '$'))),
-    { timeout: 15000, message: 'Form field never hydrated' }).toBe(true);
-  await field.fill(value);
-  await expect.poll(() => field.evaluate((el, v) => (el as HTMLInputElement).value === v, value),
-    { timeout: 5000, message: 'Form field did not keep its value' }).toBe(true);
+  await expect.poll(async () => {
+    const state = await field.evaluate((el, v) => ({
+      hydrated: Object.keys(el).some((key) => key.startsWith('__reactProps' + '$')),
+      kept: (el as HTMLInputElement).value === v,
+    }), value).catch(() => null);
+    if (!state?.hydrated) return false;
+    if (state.kept) return true;
+    await field.fill(value).catch(() => undefined);
+    return false;
+  }, { timeout: 20000, intervals: [250, 500, 1000], message: 'Form field never kept its value' }).toBe(true);
 }
 
 async function submitWhenEnabled(button: Locator): Promise<void> {
@@ -175,11 +181,22 @@ export const test = base.extend<Fixtures>({
       phase = 'profile consent';
       const missing = missingChildProfiles(existing, names);
       phase = 'profile creation';
-      if (missing.length) await fillHydrated(page.locator('#family-password'), guardian.password);
+      if (missing.length) {
+        // Let the session refresh and profile queries settle before typing.
+        await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => undefined);
+        phase = 'profile creation: password field';
+        await fillHydrated(page.locator('#family-password'), guardian.password);
+      }
       for (const name of missing) {
+        phase = 'profile creation: name field';
         await fillHydrated(page.locator('#family-profile-name'), name);
+        phase = 'profile creation: password kept';
+        await fillHydrated(page.locator('#family-password'), guardian.password);
+        phase = 'profile creation: create button';
         const created = page.waitForResponse((r) => r.url() === profilesUrl && r.request().method() === 'POST', { timeout: 15000 });
+        created.catch(() => undefined);
         await submitWhenEnabled(page.locator('form:has(#family-profile-name) button[type="submit"]'));
+        phase = 'profile creation: server answer';
         if ((await created).status() !== 201) throw new Error('Profile creation refused');
       }
     } catch (error) {
