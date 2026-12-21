@@ -1,6 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import { mkdirSync, renameSync, writeFileSync, chmodSync } from 'node:fs';
-import { testAccount } from './authenticated.accounts';
+import { childProfileNames, missingChildProfiles, testAccount } from './authenticated.accounts';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -28,8 +28,31 @@ function persistAccount(file: string, data: { email: string; password: string })
   chmodSync(file, 0o600);
 }
 
-export const test = base.extend<{ authenticatedPage: Page; syntheticAccountScope: string }>({
+/** Managed child profiles (#113) on the scoped synthetic guardian; see docs/AUTHENTICATED-PLAYWRIGHT.md. */
+export type FamilyDevice = {
+  /** The guardian's child profile names this test asked for. */
+  names: string[];
+  /** Turns this browser into a family device; the adult session ends and the picker opens. */
+  start(): Promise<void>;
+  /** Picks a profile on the picker and waits for the child's start page. */
+  pick(name: string): Promise<void>;
+  /** Parent unlock on the picker with the guardian password: the adult session returns. */
+  unlock(): Promise<void>;
+};
+
+type Fixtures = {
+  authenticatedPage: Page;
+  syntheticAccountScope: string;
+  childProfiles: string[];
+  guardianPage: Page;
+  family: FamilyDevice;
+};
+
+const onPath = (page: Page, path: string) => new URL(page.url()).pathname === path;
+
+export const test = base.extend<Fixtures>({
   syntheticAccountScope: ['', { option: true }],
+  childProfiles: [[], { option: true }],
   authenticatedPage: async ({ page, syntheticAccountScope }, use) => {
     const origin = testOrigin();
     const member = testAccount(origin.origin, syntheticAccountScope);
@@ -95,6 +118,70 @@ export const test = base.extend<{ authenticatedPage: Page; syntheticAccountScope
       throw new Error(`Square authentication failed during ${phase} (${diagnostic}). Check browser TLS trust, form and synthetic account. No credentials are logged.`);
     }
     await use(page);
+  },
+
+  // The authenticated guardian with the requested child profiles, created
+  // through Square's own family page. Nothing is deleted afterwards.
+  guardianPage: async ({ authenticatedPage: page, syntheticAccountScope, childProfiles }, use) => {
+    const names = childProfileNames(syntheticAccountScope, childProfiles);
+    if (!names.length) throw new Error('guardianPage needs test.use({ childProfiles: [...] })');
+    const origin = testOrigin();
+    const guardian = testAccount(origin.origin, syntheticAccountScope);
+    const profilesUrl = new URL('/api/family/profiles', origin).href;
+    let phase = 'family page';
+    try {
+      const listed = page.waitForResponse((r) => r.url() === profilesUrl && r.request().method() === 'GET', { timeout: 15000 });
+      const response = await page.goto(new URL('/family', origin).href, { waitUntil: 'domcontentloaded' });
+      if (!response || response.status() >= 400) throw new Error('Family page unavailable');
+      const list = await listed;
+      if (list.status() === 404) throw new Error('managed-profiles capability disabled');
+      if (!list.ok()) throw new Error('Profile list unavailable');
+      const existing = ((await list.json()) as { name: string }[]).map((p) => p.name);
+      phase = 'profile consent';
+      const missing = missingChildProfiles(existing, names);
+      phase = 'profile creation';
+      await page.locator('#family-password').fill(guardian.password);
+      for (const name of missing) {
+        const created = page.waitForResponse((r) => r.url() === profilesUrl && r.request().method() === 'POST', { timeout: 15000 });
+        await page.locator('#family-profile-name').fill(name);
+        await page.locator('form:has(#family-profile-name) button[type="submit"]').click();
+        if ((await created).status() !== 201) throw new Error('Profile creation refused');
+      }
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : '';
+      const known = /capability disabled|SQUARE_TEST_ALLOW_CHILD_PROFILES|no room|refused|unavailable/.test(detail) ? detail : 'FORM_OR_SESSION_FAILURE';
+      throw new Error(`Square family setup failed during ${phase} (${known}). No credentials are logged.`);
+    }
+    await use(page);
+  },
+
+  family: async ({ guardianPage: page, syntheticAccountScope, childProfiles }, use) => {
+    const origin = testOrigin();
+    const names = childProfileNames(syntheticAccountScope, childProfiles);
+    const password = () => testAccount(origin.origin, syntheticAccountScope).password;
+    await use({
+      names,
+      async start() {
+        if (!onPath(page, '/family')) await page.goto(new URL('/family', origin).href, { waitUntil: 'domcontentloaded' });
+        await page.locator('#family-password').fill(password());
+        await page.locator('#family-start').click();
+        await expect.poll(() => onPath(page, '/profiles'), { timeout: 15000 }).toBe(true);
+        await expect(page.locator('main button', { hasText: names[0] })).toBeVisible();
+      },
+      async pick(name) {
+        if (!names.includes(name)) throw new Error('Unknown child profile for this test');
+        if (!onPath(page, '/profiles')) await page.goto(new URL('/profiles', origin).href, { waitUntil: 'domcontentloaded' });
+        await page.locator('main li button', { hasText: name }).click();
+        await expect.poll(() => onPath(page, '/profiles'), { timeout: 15000 }).toBe(false);
+      },
+      async unlock() {
+        if (!onPath(page, '/profiles')) await page.goto(new URL('/profiles', origin).href, { waitUntil: 'domcontentloaded' });
+        if (!(await page.locator('#family-unlock-password').isVisible())) await page.locator('#family-parent').click();
+        await page.locator('#family-unlock-password').fill(password());
+        await page.locator('form:has(#family-unlock-password) button[type="submit"]').click();
+        await expect.poll(() => onPath(page, '/family'), { timeout: 15000 }).toBe(true);
+      },
+    });
   },
 });
 
