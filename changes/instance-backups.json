@@ -2,5 +2,6 @@
   "title": "Encrypted backups for instance operators",
   "category": "new",
   "audience": "instance operators",
-  "description": "Two scripts back up the database and uploaded files of an instance in encrypted form and restore them into an empty one. Failures are reported, old backups are removed as configured, and a check notices a missing backup. The guide describes the set-up, the recovery and a rehearsal."
+  "description": "Two scripts back up the database and uploaded files of an instance in encrypted form and restore them into an empty one. Failures are reported, old backups are removed as configured, and a check notices a missing backup. The guide describes the set-up, the recovery and a rehearsal.",
+  "pr": 192
 }
