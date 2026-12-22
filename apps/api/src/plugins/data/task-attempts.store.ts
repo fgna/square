@@ -2,7 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import type { PluginTaskAttempts, PluginTaskAttemptRecord, PluginTaskAttemptCreate } from '@community/plugin-sdk/api';
 import { PrismaService } from '../../prisma/prisma.service';
 
-/** Immutable attempts, always scoped to the authenticated member by the calling plugin. */
+/** Attempts are never changed, only recorded or removed as a whole; always scoped to the authenticated member by the calling plugin. */
 @Injectable()
 export class TaskAttemptStore implements PluginTaskAttempts {
   constructor(private readonly prisma: PrismaService) {}
@@ -112,5 +112,18 @@ export class TaskAttemptStore implements PluginTaskAttempts {
       where:{userId,taskId:{startsWith:taskIdPrefix}},
       orderBy:[{createdAt:'desc'},{id:'desc'}],take:limit,
     }) as unknown as Promise<PluginTaskAttemptRecord[]>;
+  }
+
+  async remove(userId: string, taskIdPrefix: string, idempotencyKeys: string[]): Promise<number> {
+    // No "_" in the prefix: LIKE would read it as "any character".
+    if (!userId || typeof taskIdPrefix !== 'string' || !/^[a-z0-9][a-z0-9.-]{0,126}\.$/.test(taskIdPrefix)
+      || !Array.isArray(idempotencyKeys) || idempotencyKeys.length < 1 || idempotencyKeys.length > 1000
+      || !idempotencyKeys.every(key => typeof key === 'string' && /^[a-zA-Z0-9_-]{8,128}$/.test(key))) {
+      throw new ConflictException('Invalid member, task prefix or idempotency keys');
+    }
+    const { count } = await this.prisma.taskAttempt.deleteMany({
+      where: { userId, taskId: { startsWith: taskIdPrefix }, idempotencyKey: { in: idempotencyKeys } },
+    });
+    return count;
   }
 }
