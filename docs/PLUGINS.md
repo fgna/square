@@ -181,6 +181,10 @@ from `@nestjs/common` themselves.
   Core's `JournalEntry` table, so account deletion and data export cover them.
   `list`, `get`, `save`, `remove`, `dates`; days are `YYYY-MM-DD`. Only the
   active journal plugin should write here.
+- `ctx.data.tasks`: members' answers and small saved states as records that are
+  never changed. `record`, `list`, `listByPrefix`, hints. `remove` deletes a
+  member's superseded records (old versions of a saved game) by task family and
+  idempotency key; answers are the learning record and stay.
 - `ctx.data.clubs`: child-safe clubs, scoped to the plugin. Joined only with a
   code and the creator's approval, nicknames and animals instead of names, no
   messages, at most 8 members, and immutable shared records for contributions

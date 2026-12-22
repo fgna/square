@@ -108,6 +108,13 @@ export interface PluginTaskAttempts {
    * must not be cut off by attempts in other families.
    */
   listByPrefix(userId: string, taskIdPrefix: string, limit?: number): Promise<PluginTaskAttemptRecord[]>;
+  /**
+   * Delete a member's superseded records, e.g. old versions of a saved game. Only
+   * rows that match both the task family (`taskIdPrefix`, ending in ".") and one of
+   * the 1–1000 idempotency keys go, all at once. Returns how many. Never use it for
+   * answers: those are the member's learning record.
+   */
+  remove(userId: string, taskIdPrefix: string, idempotencyKeys: string[]): Promise<number>;
   /** Increment server-owned hint usage for an authenticated member and pending attempt. */
   revealHint(userId: string, taskId: string, taskVersion: number, idempotencyKey: string, hintCount: number): Promise<number>;
   /** Read server-owned hint usage; clients must never supply this as an answer field. */

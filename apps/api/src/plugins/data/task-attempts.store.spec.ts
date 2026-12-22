@@ -56,6 +56,24 @@ describe('TaskAttemptStore', () => {
     expect(findMany).toHaveBeenCalledTimes(2);
   });
 
+  it('removes only named records of one task family of the member', async () => {
+    const deleteMany = vi.fn().mockResolvedValue({ count: 2 });
+    const store = setup({ deleteMany });
+    await expect(store.remove('alice', 'sample.save.', ['save-000001', 'save-000002'])).resolves.toBe(2);
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: { userId: 'alice', taskId: { startsWith: 'sample.save.' }, idempotencyKey: { in: ['save-000001', 'save-000002'] } },
+    });
+    for (const [user, prefix, keys] of [
+      ['', 'sample.', ['save-000001']], ['alice', '', ['save-000001']], ['alice', 'sample', ['save-000001']],
+      ['alice', 'sam_le.', ['save-000001']], ['alice', '%.', ['save-000001']], ['alice', 'sample.', []],
+      ['alice', 'sample.', ['short']], ['alice', 'sample.', Array(1001).fill('save-000001')],
+      ['alice', 'sample.', undefined as unknown as string[]],
+    ] as [string, string, string[]][]) {
+      await expect(store.remove(user, prefix, keys)).rejects.toThrow(/Invalid member, task prefix or idempotency keys/);
+    }
+    expect(deleteMany).toHaveBeenCalledTimes(1);
+  });
+
   it('replays an identical idempotency key without duplicating the attempt', async () => {
     const existing = { id: 'a1', userId: 'alice', ...attempt };
     const create = vi.fn().mockRejectedValue({ code: 'P2002' });
