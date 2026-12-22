@@ -99,7 +99,7 @@ html {
   font-size: 106.25%;
   background-color: var(--theme-background);
   color: var(--theme-text);
-  font-family: var(--font-inter), 'Inter', system-ui, sans-serif;
+  font-family: var(--font-inter-extended), var(--font-inter), 'Inter', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

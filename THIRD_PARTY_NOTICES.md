@@ -62,3 +62,7 @@ third-party binaries.
 The source-only repository does not intentionally vendor dependencies.
 The license of each installed or bundled package remains its own. Recheck
 against pinned versions for each actual distributable artifact.
+
+## Inter font (SIL Open Font License 1.1)
+
+`apps/web/src/fonts/inter/` contains the Latin and extended Latin files of Inter, unchanged from `@fontsource-variable/inter` 5.3.2. Copyright 2016 The Inter Project Authors. The license is in that folder.
