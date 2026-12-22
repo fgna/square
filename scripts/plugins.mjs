@@ -19,8 +19,9 @@
 // them under "disable", or a configured plugin with the same id replaces them.
 // Built-in plugins are part of the Core: their navigation labels are Core
 // message keys, and the committed registries are those for the default config.
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const NAV_GROUPS = ['main', 'together', 'learning', 'live', 'more'];
@@ -121,6 +122,22 @@ function checkNav(id, manifest, hasWeb, known) {
   return nav.map(({ path, labelKey, icon, group, order }) => ({ path, labelKey, icon, group, ...(order !== undefined && { order }) }));
 }
 
+const OFFLINE_FILE = /^[A-Za-z0-9_-][A-Za-z0-9._-]*(\/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$/;
+
+/** The static page in offline/ that the service worker keeps (docs/PLUGINS.md); null without one. */
+function loadOffline(id, dir) {
+  const base = join(dir, 'offline');
+  if (!existsSync(base)) return null;
+  const files = walk(base).map((file) => relative(base, file).split(sep).join('/')).sort();
+  if (!files.includes('index.html')) fail(`${id}: offline/index.html missing`);
+  if (files.includes('manifest.json')) fail(`${id}: offline/manifest.json is written by the Core`);
+  const odd = files.find((file) => !OFFLINE_FILE.test(file));
+  if (odd) fail(`${id}: offline file name "${odd}" may use only letters, digits, dots, dashes and underscores`);
+  const hash = createHash('sha256');
+  for (const file of files) hash.update(`${file}\0`).update(readFileSync(join(base, file))).update('\0');
+  return { files, version: hash.digest('hex').slice(0, 16) };
+}
+
 function loadPlugin(dir, coreVersion) {
   const manifest = readManifest(dir, coreVersion);
   const { id } = manifest;
@@ -145,7 +162,10 @@ function loadPlugin(dir, coreVersion) {
     }
   }
 
-  return { id, source: 'installed', dir, hasWeb, hasApi, nav, messages, childProfiles: manifest.childProfiles === true };
+  const offline = loadOffline(id, dir);
+  if (offline && !hasWeb) fail(`${id}: an offline page needs web/index.tsx`);
+
+  return { id, source: 'installed', dir, hasWeb, hasApi, nav, messages, childProfiles: manifest.childProfiles === true, offline };
 }
 
 /** Built-in plugins: plugin.json in apps/web/src/plugins/bundled/<id>/. */
@@ -191,9 +211,9 @@ export function renderWebRegistry(plugins) {
     "import type { WebPlugin } from '@community/plugin-sdk/web';\n" +
     list.map((p, i) => `import plugin${i} from './${p.source}/${p.id}';\n`).join('') +
     '\n// Built-in plugins use Core message keys for their navigation labels.\n' +
-    'export const webPlugins: { id: string; nav: PluginNavEntry[]; plugin: WebPlugin; bundled?: true; childProfiles?: true }[] = [' +
+    'export const webPlugins: { id: string; nav: PluginNavEntry[]; plugin: WebPlugin; bundled?: true; childProfiles?: true; offline?: true }[] = [' +
     (list.length
-      ? '\n' + list.map((p, i) => `  { id: '${p.id}', nav: ${JSON.stringify(p.nav)}, plugin: plugin${i}${p.source === 'bundled' ? ', bundled: true' : ''}${p.childProfiles ? ', childProfiles: true' : ''} },\n`).join('')
+      ? '\n' + list.map((p, i) => `  { id: '${p.id}', nav: ${JSON.stringify(p.nav)}, plugin: plugin${i}${p.source === 'bundled' ? ', bundled: true' : ''}${p.childProfiles ? ', childProfiles: true' : ''}${p.offline ? ', offline: true' : ''} },\n`).join('')
       : '') +
     '];\n'
   );
@@ -269,6 +289,12 @@ export function sync({ root, config }) {
     for (const p of installed) {
       if (existsSync(join(p.dir, app))) cpSync(join(p.dir, app), join(target, p.id), { recursive: true });
     }
+  }
+  const pages = join(root, 'apps/web/public/plugin-offline');
+  rmSync(pages, { recursive: true, force: true });
+  for (const { id, dir, offline } of installed.filter((p) => p.offline)) {
+    cpSync(join(dir, 'offline'), join(pages, id), { recursive: true });
+    writeFileSync(join(pages, id, 'manifest.json'), JSON.stringify({ id, home: id === home, ...offline }) + '\n');
   }
   writeIfChanged(join(root, 'apps/api/src/plugins/registry.generated.ts'), renderApiRegistry(plugins));
   writeIfChanged(join(root, 'apps/web/src/plugins/registry.generated.ts'), renderWebRegistry(plugins));

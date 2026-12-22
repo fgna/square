@@ -1,5 +1,6 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosResponse } from 'axios';
 import { useAuthStore } from '@/store/auth.store';
+import { finishPendingSignOut } from './pending-sign-out';
 import { markSessionEnded } from './session-ended';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -34,7 +35,8 @@ export const apiClient: AxiosInstance = axios.create({
 
 // Request interceptor — attach access token from closure
 apiClient.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
+  async (config: InternalAxiosRequestConfig) => {
+    await finishPendingSignOut();
     if (_accessToken) {
       config.headers.Authorization = `Bearer ${_accessToken}`;
     }

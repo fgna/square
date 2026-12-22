@@ -65,6 +65,20 @@ export function buildCspHeader(nonce: string): string {
   ].join('; ');
 }
 
+// The offline page a plugin ships is static and anonymous: no nonce, so no
+// inline script, and it talks to nobody but this site.
+const OFFLINE_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' data: blob:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join('; ');
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -87,6 +101,12 @@ export function middleware(request: NextRequest) {
     const publicOrigin = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
     const response = NextResponse.redirect(new URL(path, publicOrigin));
     response.headers.set('Content-Security-Policy', cspHeader);
+    return response;
+  }
+
+  if (pathname.startsWith('/plugin-offline/') || pathname === '/offline-session.js') {
+    const response = NextResponse.next();
+    response.headers.set('Content-Security-Policy', OFFLINE_CSP);
     return response;
   }
 

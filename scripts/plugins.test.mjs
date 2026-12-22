@@ -253,3 +253,41 @@ test('"home" must name an active plugin with a web part', () => {
     }
   }
 });
+
+test('an offline page is copied to public files with a version that follows its content', () => {
+  const env = setup((dir) => {
+    mkdirSync(join(dir, 'offline/img'), { recursive: true });
+    writeFileSync(join(dir, 'offline/index.html'), '<!doctype html>');
+    writeFileSync(join(dir, 'offline/img/a.svg'), '<svg/>');
+  });
+  const pages = join(env.root, 'apps/web/public/plugin-offline');
+  const manifest = () => JSON.parse(readFileSync(join(pages, 'hello-world/manifest.json'), 'utf8'));
+  try {
+    assert.equal(syncIn(env).status, 0);
+    const first = manifest();
+    assert.deepEqual({ ...first, version: '' }, { id: 'hello-world', home: false, files: ['img/a.svg', 'index.html'], version: '' });
+    assert.ok(existsSync(join(pages, 'hello-world/img/a.svg')));
+    assert.match(readFileSync(join(env.root, 'apps/web/src/plugins/registry.generated.ts'), 'utf8'), /plugin: plugin0, offline: true/);
+    writeFileSync(env.config, JSON.stringify({ plugins: [{ path: 'plugins/hello-world' }], home: 'hello-world' }));
+    writeFileSync(join(env.plugin, 'offline/img/a.svg'), '<svg />');
+    assert.equal(syncIn(env).status, 0);
+    assert.equal(manifest().home, true);
+    assert.notEqual(manifest().version, first.version);
+    writeFileSync(env.config, JSON.stringify({ plugins: [] }));
+    assert.equal(syncIn(env).status, 0);
+    assert.ok(!existsSync(pages));
+  } finally {
+    rmSync(env.root, { recursive: true, force: true });
+  }
+});
+
+test('a broken offline page stops the sync', () => {
+  const offline = (name) => (dir) => {
+    mkdirSync(join(dir, 'offline'));
+    writeFileSync(join(dir, 'offline', name), '');
+    if (name !== 'other.html') writeFileSync(join(dir, 'offline/index.html'), '');
+  };
+  expectFailure(offline('other.html'), /offline\/index\.html missing/);
+  expectFailure(offline('manifest.json'), /written by the Core/);
+  expectFailure(offline('a b.js'), /may use only letters/);
+});

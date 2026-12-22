@@ -78,7 +78,7 @@ describe('api-client', () => {
       const calls = vi.mocked(mod.default.interceptors.request.use).mock.calls as any;
       const [interceptorFn] = calls[calls.length - 1]; // latest registration
       const config = { headers: {} };
-      const result = interceptorFn(config);
+      const result = await interceptorFn(config);
       expect(result.headers.Authorization).toBe('Bearer test-token');
 
       mod.clearAccessToken();
@@ -91,7 +91,7 @@ describe('api-client', () => {
       const calls = vi.mocked(mod.default.interceptors.request.use).mock.calls as any;
       const [interceptorFn] = calls[calls.length - 1]; // latest registration
       const config = { headers: {} };
-      const result = interceptorFn(config);
+      const result = await interceptorFn(config);
       expect(result.headers.Authorization).toBeUndefined();
     });
   });
