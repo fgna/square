@@ -1019,7 +1019,7 @@
       "gdprDescription": "You have the right to access, correct, export or delete your personal data at any time. We only store data necessary to provide the service and never sell your data to third parties.",
       "exportData": "Export my data",
       "deleteAccount": "Delete account",
-      "deleteConfirmation": "Delete your account permanently? Your journal, self-assessments, notes, interests and RSVPs are deleted. Posts, comments and messages you shared with others stay, shown as from a deleted member. This cannot be undone.",
+      "deleteConfirmation": "Delete your account permanently? Your journal, self-assessments, notes, interests, RSVPs, learning progress and game saves are deleted, and so are all child profiles of your family with their data. Posts, comments and messages you shared with others stay, shown as from a deleted member. This cannot be undone.",
       "dangerZone": "Danger Zone",
       "dangerSubtitle": "Irreversible actions for your account."
     },
@@ -1823,7 +1823,7 @@
     "resume": "Resume",
     "paused": "paused",
     "delete": "Delete",
-    "deleteConfirm": "Delete the profile “{name}” and all its entries for good?",
+    "deleteConfirm": "Delete the profile “{name}” and all its entries, learning progress and game saves for good?",
     "deviceTitle": "Family device",
     "deviceSubtitle": "On this device your children then pick their profile. You are signed out here and unlock the device later with your password.",
     "startFamilyMode": "Hand this device to the children",

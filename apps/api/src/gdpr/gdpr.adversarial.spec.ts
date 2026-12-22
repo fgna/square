@@ -29,6 +29,8 @@ const OWN_DATA_MODELS = [
   'bookmark', 'notification', 'eventRsvp', 'pollVote', 'proposalVote', 'reaction', 'testimonialLike',
   'follow', 'learningGroupMember', 'learningGroupInvite', 'oAuthAccount', 'testimonial',
   'pluginClubRequest', 'pluginClubMember', 'pluginClub', 'profileDevice',
+  'taskAttempt', 'taskHintSession', 'gameEquipment', 'gameInventory', 'gamePurchase', 'gameRewardEvent', 'gameSpendEvent',
+  'gameTransaction', 'gameWallet', 'allCalendarSubscription',
 ] as const;
 
 function buildMockPrisma() {
@@ -189,7 +191,8 @@ describe('GdprService — adversarial', () => {
       await service.deleteAccount('u1');
 
       for (const model of ['journalEntry', 'assessment', 'courseNote', 'userInterest', 'eventRsvp', 'learningGroupMember',
-        'pluginClubMember', 'pluginClubRequest'] as const) {
+        'pluginClubMember', 'pluginClubRequest', 'taskAttempt', 'taskHintSession', 'gameTransaction', 'gameWallet', 'gameInventory',
+        'allCalendarSubscription'] as const) {
         expect(prisma[model].deleteMany).toHaveBeenCalledWith({ where: { userId: 'u1' } });
       }
       // A club the member was the last one in closes; other clubs carry on without them.
@@ -280,6 +283,13 @@ describe('GdprService — adversarial', () => {
 
       const result = await service.saveAnonymousConsent('', false, false);
       expect(result.sessionId).toBe('');
+    });
+
+    it('a missing or malformed body is a 400, not a server error', async () => {
+      for (const [id, analytics, marketing] of [[undefined, true, true], [{ contains: '' }, true, true], ['visitor', 'yes', true], ['visitor', true, undefined]] as any[]) {
+        await expect(service.saveAnonymousConsent(id, analytics, marketing)).rejects.toThrow(BadRequestException);
+      }
+      expect(prisma.cookieConsent.findFirst).not.toHaveBeenCalled();
     });
 
     it('sessionId longer than 128 characters throws BadRequestException', async () => {

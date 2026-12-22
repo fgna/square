@@ -26,7 +26,8 @@ export class GdprService {
   }
 
   async saveAnonymousConsent(sessionId: string, analytics: boolean, marketing: boolean) {
-    if (sessionId.length > 128) {
+    // Public route without a DTO: an empty or malformed body must not reach the database.
+    if (typeof sessionId !== 'string' || sessionId.length > 128 || typeof analytics !== 'boolean' || typeof marketing !== 'boolean') {
       throw new BadRequestException('Invalid session ID');
     }
     const existing = await this.prisma.cookieConsent.findFirst({ where: { sessionId } });
@@ -60,6 +61,20 @@ export class GdprService {
         cookieConsents: { take: 10, orderBy: { createdAt: 'desc' } },
         // The member's own journal; for a child profile (#113) it is most of what they wrote.
         journalEntries: { orderBy: { date: 'desc' }, select: { date: true, content: true, moods: true, createdAt: true, updatedAt: true } },
+        // Learning progress and saves of installed plugins. A child cannot call the task export itself,
+        // so without this the guardian's export would miss everything a child did there.
+        taskAttempts: {
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          select: { taskId: true, taskVersion: true, response: true, correct: true, hintsUsed: true, idempotencyKey: true, createdAt: true },
+        },
+        taskHintSessions: {
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          select: { taskId: true, taskVersion: true, idempotencyKey: true, hintsUsed: true, createdAt: true },
+        },
+        gameWallet: { select: { balance: true, updatedAt: true } },
+        gameTransactions: { orderBy: { createdAt: 'asc' }, select: { delta: true, kind: true, reference: true, createdAt: true } },
+        gameInventory: { select: { acquiredAt: true, item: { select: { id: true, name: true } } } },
+        gameEquipment: { select: { slot: true, itemId: true, variant: true, updatedAt: true } },
       },
     });
 
@@ -86,7 +101,8 @@ export class GdprService {
 
   /**
    * Deleting an account removes everything that was only ever the member's
-   * own: journal, self-assessments, notes, goals, interests, bookmarks,
+   * own: journal, self-assessments, learning progress and plugin saves, virtual
+   * coins and items, notes, goals, interests, bookmarks,
    * course progress, RSVPs, votes, notifications, follows, group memberships
    * and invitations, plugin club memberships and join requests, sign-in links and consents. What they shared with others
    * — posts, comments, messages, success stories, proposals, reports — stays
@@ -121,6 +137,18 @@ export class GdprService {
       this.prisma.proposalVote.deleteMany(mine),
       this.prisma.reaction.deleteMany(mine),
       this.prisma.testimonialLike.deleteMany(mine),
+      // Learning progress, plugin saves and the virtual game economy
+      this.prisma.taskAttempt.deleteMany(mine),
+      this.prisma.taskHintSession.deleteMany(mine),
+      this.prisma.gameEquipment.deleteMany(mine),
+      this.prisma.gameInventory.deleteMany(mine),
+      this.prisma.gamePurchase.deleteMany(mine),
+      this.prisma.gameRewardEvent.deleteMany(mine),
+      this.prisma.gameSpendEvent.deleteMany(mine),
+      this.prisma.gameTransaction.deleteMany(mine),
+      this.prisma.gameWallet.deleteMany(mine),
+      // Its address alone gives access, like the calendar token below.
+      this.prisma.allCalendarSubscription.deleteMany(mine),
       this.prisma.follow.deleteMany({ where: { OR: [{ followerId: userId }, { followingId: userId }] } }),
       this.prisma.learningGroupMember.deleteMany(mine),
       this.prisma.learningGroupInvite.deleteMany({ where: { OR: [{ userId }, { invitedById: userId }] } }),

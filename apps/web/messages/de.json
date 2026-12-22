@@ -1019,7 +1019,7 @@
       "gdprDescription": "Du hast das Recht, deine persönlichen Daten jederzeit einzusehen, zu korrigieren, zu exportieren oder zu löschen. Wir speichern nur Daten, die für den Dienst notwendig sind, und verkaufen deine Daten niemals an Dritte.",
       "exportData": "Meine Daten exportieren",
       "deleteAccount": "Konto löschen",
-      "deleteConfirmation": "Konto dauerhaft löschen? Dein Journal, deine Selbsteinschätzungen, Notizen, Interessen und Zusagen werden gelöscht. Beiträge, Kommentare und Nachrichten, die du mit anderen geteilt hast, bleiben erhalten und erscheinen als „Gelöschtes Mitglied“. Das lässt sich nicht rückgängig machen.",
+      "deleteConfirmation": "Konto dauerhaft löschen? Dein Journal, deine Selbsteinschätzungen, Notizen, Interessen, Zusagen, Lernstände und Spielstände werden gelöscht, ebenso alle Kinderprofile deiner Familie mit ihren Daten. Beiträge, Kommentare und Nachrichten, die du mit anderen geteilt hast, bleiben erhalten und erscheinen als „Gelöschtes Mitglied“. Das lässt sich nicht rückgängig machen.",
       "dangerZone": "Gefahrenzone",
       "dangerSubtitle": "Unwiderrufliche Aktionen für dein Konto."
     },
@@ -1823,7 +1823,7 @@
     "resume": "Fortsetzen",
     "paused": "pausiert",
     "delete": "Löschen",
-    "deleteConfirm": "Profil „{name}“ und alle seine Einträge endgültig löschen?",
+    "deleteConfirm": "Profil „{name}“ und alle seine Einträge, Lernstände und Spielstände endgültig löschen?",
     "deviceTitle": "Familiengerät",
     "deviceSubtitle": "Auf diesem Gerät wählen deine Kinder dann ihr Profil. Du wirst hier abgemeldet und entsperrst das Gerät später mit deinem Passwort.",
     "startFamilyMode": "Dieses Gerät an die Kinder geben",

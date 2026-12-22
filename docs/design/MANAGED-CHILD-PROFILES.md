@@ -1,8 +1,8 @@
 # Design: managed child profiles and safe switching (Square #113)
 
-Status: **approved.** The owner accepted the recommendation for every decision
-on 2026-12-05 (see [Decisions](#decisions)). Implementation follows in a separate
-PR.
+Status: **implemented** (PRs #159 and #170). The owner accepted the recommendation
+for every decision on 2026-12-05 (see [Decisions](#decisions)). How to enable and
+use the feature is in [MANAGED-CHILD-PROFILES.md](../MANAGED-CHILD-PROFILES.md).
 
 Related work:
 - #88 password recovery (`passwordChangedAt`).
