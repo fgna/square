@@ -2,5 +2,6 @@
   "title": "The Android app can read plugin texts aloud",
   "category": "new",
   "audience": "members",
-  "description": "Plugins opened in the Android app can read short German texts aloud, for example a task in a learning game. The app uses only a voice that is installed on the device and works without internet, so no text is sent anywhere. Nothing is read without a tap, and reading stops when the app goes to the background. Needs a new build of the Android app."
+  "description": "Plugins opened in the Android app can read short German texts aloud, for example a task in a learning game. The app uses only a voice that is installed on the device and works without internet, so no text is sent anywhere. Nothing is read without a tap, and reading stops when the app goes to the background. Needs a new build of the Android app.",
+  "pr": 190
 }
