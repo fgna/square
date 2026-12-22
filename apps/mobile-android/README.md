@@ -133,3 +133,23 @@ position advanced without restarting, then pause or use Stop in the notification
 Repeat with an unplayed/paused audio file and verify nothing starts. Confirm the
 notification disappears after stop/end and after leaving the document. Record
 Android version, WebView version, candidate SHA and observed results in #127.
+
+## Reading aloud
+
+Android's WebView has no `speechSynthesis`. For pages of the configured server
+the app therefore offers `SquareSpeech`, a message object in the main frame:
+
+| Page sends (JSON string) | App answers |
+| --- | --- |
+| `{"type":"voice"}` | `{"type":"voice","german":true}` once a German voice is installed on the device, else `false` |
+| `{"type":"speak","id":1,"text":"…"}` | `{"type":"done","id":1}` when the text ends, is stopped or cannot be read |
+| `{"type":"stop"}` | the running text's `done` |
+
+Only voices that work without a network are used, so no text leaves the device.
+The engine starts with the first request, stops when the app goes to the
+background and closes with it. Texts are limited to 2,000 characters.
+
+Device acceptance: with a German voice installed (Settings → Accessibility →
+Text-to-speech), open a plugin that reads aloud, start and stop a text, repeat in
+flight mode, then switch apps while a text is read and verify it stops. Remove
+the German voice and verify that the page offers no reading.
