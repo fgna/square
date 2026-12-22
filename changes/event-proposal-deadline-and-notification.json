@@ -3,5 +3,5 @@
   "category": "added",
   "audience": "members",
   "description": "Members are told about a new event proposal in the bell and, unless they switched off announcements by e-mail, by e-mail. Admins can set a last day to vote; after it, voting ends by itself and can be extended by editing the proposal. Votes can no longer be withdrawn after voting has ended, and the admin page shows proposed dates that have an end time correctly.",
-  "pr": 0
+  "pr": 196
 }
