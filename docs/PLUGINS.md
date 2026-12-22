@@ -108,6 +108,7 @@ messages/de.json     texts, available as plugin.<id>.* (both languages, same key
 messages/en.json
 web/index.tsx        default export: WebPlugin (optional)
 api/index.ts         default export: ApiPlugin (optional)
+offline/index.html   static page for use without a connection (optional)
 ```
 
 Tests next to the code (`*.spec.ts`, `*.spec.tsx`) are copied as well and run
@@ -131,6 +132,31 @@ with the app's tests.
 - `nav`: `group` is one of `main`, `together`, `learning`, `live`, `more`; `icon` is
   one of the icons listed in `NavIcon`; `order` is the position in the group
   (default: after the Core's entries).
+
+## Offline page
+
+A plugin that can work without the server, such as a game, may ship a static page
+in `offline/`. After a member opened the plugin once, the service worker keeps
+exactly these files. Without a connection, or without an answer for 10 seconds,
+`/p/<id>` opens the stored page; for the start page plugin `/` and `/login` do
+too. With a connection nothing changes. Other pages show the Core's offline page.
+
+- The sync copies the folder to `apps/web/public/plugin-offline/<id>/` and writes
+  `manifest.json` with a version that follows the content. A new version replaces
+  the stored one only when it is complete.
+- The files are public and anonymous: no secrets, no personal data.
+- Use absolute addresses (`/plugin-offline/<id>/…`). The page appears under the
+  address the member opened.
+- The content security policy allows scripts only from files, not inline.
+- `/offline-session.js` is the only Core module such a page may import. It is a
+  plain JavaScript module, also available to the plugin's online page:
+  - `currentUser()` returns `{ id, name, managed }` or `null`. It is what this
+    browser last showed, not proof of identity.
+  - `signOut()` signs an adult out on this device. The Core ends the session on
+    the server before its next request, sign-in included. It returns `false` and
+    changes nothing for a child profile. Load `/login` as a full page afterwards.
+- The worker runs in production builds. A development server registers it only
+  with `NEXT_PUBLIC_OFFLINE_WORKER=1`.
 
 ## Contract: `@community/plugin-sdk`
 
