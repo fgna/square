@@ -4,10 +4,13 @@ import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import apiClient, { isChildSession } from '@/lib/api-client';
 import { PRIVACY_URL } from '@/lib/legal';
+import { useAuthStore } from '@/store/auth.store';
 
 const SEEN_KEY = 'privacy-notice-seen';
-
+/** Which member's confirmation of which version already reached the server from this browser. */
+const RECORDED_KEY = 'privacy-notice-recorded';
 
 /**
  * A notice, not a consent dialog. The platform stores only what it needs to
@@ -18,6 +21,9 @@ const SEEN_KEY = 'privacy-notice-seen';
 export function CookieBanner() {
   const t = useTranslations('privacyNotice');
   const [show, setShow] = useState(false);
+  const [version, setVersion] = useState<string | null>(null);
+  const [seen, setSeen] = useState(false);
+  const userId = useAuthStore((state) => (state.isAuthenticated ? state.user?.id : undefined));
 
   useEffect(() => {
     let active = true;
@@ -30,11 +36,21 @@ export function CookieBanner() {
       })
       .then(settings => {
         if (!active || settings.privacyNoticeEnabled !== true) return;
+        const current: string | null = settings.privacyNoticeVersion || null;
+        setVersion(current);
+        // Without a version any earlier confirmation counts, as before.
+        const known = () => {
+          const value = localStorage.getItem(SEEN_KEY);
+          return current ? value === current : value !== null;
+        };
+        try {
+          if (known()) return setSeen(true);
+        } catch { return; }
         timer = setTimeout(() => {
           // Recheck at display time: a different route/tab may have already
           // acknowledged the banner while this timer was pending.
           try {
-            if (localStorage.getItem(SEEN_KEY) !== null) return;
+            if (known()) return setSeen(true);
           } catch { return; }
           if (active) setShow(true);
         }, 800);
@@ -51,12 +67,27 @@ export function CookieBanner() {
     };
   }, []);
 
+  // The server record (#153): once per member and version, as soon as the member is
+  // signed in. The notice may have been closed on the sign-in page. A child has no
+  // say in this; the parent confirms with the adult account.
+  useEffect(() => {
+    if (!seen || !version || !userId || isChildSession()) return;
+    const mark = `${userId}:${version}`;
+    try {
+      if (localStorage.getItem(RECORDED_KEY) === mark) return;
+    } catch { /* storage blocked: the server keeps the first record anyway */ }
+    apiClient.post('/gdpr/privacy-notice', { version })
+      .then(() => localStorage.setItem(RECORDED_KEY, mark))
+      .catch(() => { /* tried again on the next page load */ });
+  }, [seen, version, userId]);
+
   const close = () => {
     try {
-      localStorage.setItem(SEEN_KEY, '1');
+      localStorage.setItem(SEEN_KEY, version ?? '1');
     } catch {
       // Storage blocked: the notice simply shows again next time.
     }
+    setSeen(true);
     setShow(false);
   };
 

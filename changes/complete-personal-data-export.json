@@ -1,0 +1,7 @@
+{
+  "title": "Complete data export and recorded privacy notice",
+  "category": "improved",
+  "audience": "members and instance operators",
+  "description": "The data export now also contains self-assessments, notes, goals, your own messages, memberships and uploads, but no longer the secret calendar address. Deleting an account also removes the profile picture and open invitations. Operators can give the privacy notice a version; a new version is shown again and each confirmation is recorded.",
+  "pr": 194
+}

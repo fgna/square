@@ -1287,7 +1287,7 @@
   },
   "privacyNotice": {
     "title": "Privacy notice",
-    "text": "This demo uses essential functionality to provide the community.",
+    "text": "This site stores only what it needs to work, such as your sign-in.",
     "accept": "Got it",
     "dismiss": "Close",
     "ok": "Got it",
@@ -1415,6 +1415,8 @@
     "privacyNotice": "Privacy notice",
     "privacyNoticeDescription": "The privacy policy remains accessible regardless of this optional notice. This is not a cookie consent setting.",
     "privacyNoticeToggle": "Show informational privacy notice",
+    "privacyNoticeVersion": "Notice version",
+    "privacyNoticeVersionHint": "For example a date. With a new version everyone sees the notice again, and Square records who confirmed it and when. Leave empty to record nothing.",
     "welcomeVideo": "Welcome video",
     "welcomeVideoDescription": "New members see it in the first onboarding step, and on their dashboard until they hide it.",
     "welcomeVideoLink": "Welcome video link",

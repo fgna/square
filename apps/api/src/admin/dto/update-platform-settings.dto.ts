@@ -59,6 +59,12 @@ export class UpdatePlatformSettingsDto {
   @IsBoolean()
   privacyNoticeEnabled?: boolean;
 
+  @ApiPropertyOptional({ description: 'Version of the privacy notice, e.g. a date. A new value asks every member again; empty records nothing' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  privacyNoticeVersion?: string | null;
+
   @ApiPropertyOptional({ description: 'Show the public Android app download entry (off by default)' })
   @IsOptional()
   @IsBoolean()

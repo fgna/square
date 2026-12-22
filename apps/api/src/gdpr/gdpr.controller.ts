@@ -31,6 +31,13 @@ export class GdprController {
     return this.gdprService.saveAnonymousConsent(body.sessionId, body.analytics, body.marketing);
   }
 
+  @Post('privacy-notice')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Record that the member saw the current privacy notice' })
+  acknowledgeNotice(@CurrentUser('id') userId: string, @Body() body: { version: string }) {
+    return this.gdprService.acknowledgeNotice(userId, body.version);
+  }
+
   @Get('export')
   @ApiBearerAuth()
   @Throttle({ default: { limit: 3, ttl: 900000 } })

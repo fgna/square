@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -259,6 +261,49 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('managed child profile
     expect(await prisma.profileDevice.count({ where: { guardianId: f.guardian } })).toBe(0);
     expect([await rows(f.guardian), await rows(b)]).toEqual([[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]);
     expect(await prisma.taskAttempt.count({ where: { userId: unrelated.kids[0] } })).toBe(1);
+  });
+
+  it('exports what a member wrote without credentials or others\' messages, and removes their traces on deletion', async () => {
+    const f = await family([], false);
+    const other = await family([], false);
+    const calendarToken = randomUUID();
+    const picture = `/uploads/avatars/${randomUUID()}.png`;
+    const file = join(process.cwd(), picture);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, 'synthetic');
+    await prisma.user.update({ where: { id: f.guardian }, data: { calendarToken, avatarUrl: picture } });
+    await prisma.goal.create({ data: { userId: f.guardian, title: 'my goal' } });
+    await prisma.assessment.create({ data: { userId: f.guardian, scores: {}, answers: { create: { questionId: 'q', dimension: 'd', text: 'my answer', score: 3 } } } });
+    await prisma.conversation.create({ data: {
+      participants: { create: [{ userId: f.guardian }, { userId: other.guardian }] },
+      messages: { create: [{ senderId: f.guardian, content: 'my message' }, { senderId: other.guardian, content: 'private reply' }] },
+    } });
+    await prisma.invite.create({ data: { email: f.email.toUpperCase(), token: randomUUID(), invitedById: other.guardian, expiresAt: new Date() } });
+
+    // The notice is recorded once per version, only for the current one and never for a child.
+    await prisma.platformSettings.upsert({ where: { id: 'default' }, create: { privacyNoticeEnabled: true, privacyNoticeVersion: '2026-01' }, update: { privacyNoticeEnabled: true, privacyNoticeVersion: '2026-01' } });
+    const confirm = (version: unknown) => http().post('/api/gdpr/privacy-notice').set(bearer(f.adult)).send({ version });
+    const first = await confirm('2026-01').expect(201);
+    expect((await confirm('2026-01').expect(201)).body).toEqual(first.body);
+    await confirm('2025-12').expect(409);
+    await confirm(undefined).expect(409);
+    await prisma.platformSettings.update({ where: { id: 'default' }, data: { privacyNoticeVersion: '2026-02' } });
+    await confirm('2026-01').expect(409);
+    await confirm('2026-02').expect(201);
+    expect((await http().get('/api/gdpr/export').set(bearer(f.adult)).expect(200)).body.user.privacyAcknowledgements.map((a: any) => a.version)).toEqual(['2026-02', '2026-01']);
+
+    const text = JSON.stringify((await http().get('/api/gdpr/export').set(bearer(f.adult)).expect(200)).body);
+    for (const own of ['my goal', 'my answer', 'my message', picture]) expect(text).toContain(own);
+    for (const secret of ['private reply', other.email, calendarToken, passwordHash, f.refresh.split('=')[1]]) expect(text).not.toContain(secret);
+
+    await http().delete('/api/gdpr/account').set(bearer(f.adult)).expect(200);
+    expect(existsSync(file)).toBe(false);
+    expect(await prisma.invite.count({ where: { email: { equals: f.email, mode: 'insensitive' } } })).toBe(0);
+    expect(await prisma.goal.count({ where: { userId: f.guardian } })).toBe(0);
+    // The conversation stays readable for the other side.
+    expect(await prisma.message.count({ where: { senderId: f.guardian } })).toBe(1);
+    await http().post('/api/auth/login').send({ email: f.email, password }).expect(401);
+    await http().get('/api/users/me').set(bearer(other.adult)).expect(200);
   });
 });
 

@@ -1287,7 +1287,7 @@
   },
   "privacyNotice": {
     "title": "Datenschutzhinweis",
-    "text": "Diese Demo verwendet technisch notwendige Funktionen zur Bereitstellung der Community.",
+    "text": "Diese Seite speichert nur, was sie zum Funktionieren braucht, zum Beispiel deine Anmeldung.",
     "accept": "Verstanden",
     "dismiss": "Schließen",
     "ok": "Verstanden",
@@ -1415,6 +1415,8 @@
     "privacyNotice": "Datenschutzhinweis",
     "privacyNoticeDescription": "Die Datenschutzerklärung bleibt unabhängig von diesem freiwilligen Hinweis erreichbar. Das ist keine Cookie-Einwilligung.",
     "privacyNoticeToggle": "Informativen Datenschutzhinweis zeigen",
+    "privacyNoticeVersion": "Version des Hinweises",
+    "privacyNoticeVersionHint": "Zum Beispiel ein Datum. Bei einer neuen Version sehen alle den Hinweis noch einmal, und Square speichert, wer ihn wann bestätigt hat. Leer lassen, um nichts zu speichern.",
     "welcomeVideo": "Willkommensvideo",
     "welcomeVideoDescription": "Neue Mitglieder sehen es im ersten Schritt der Willkommenstour und auf ihrem Dashboard, bis sie es ausblenden.",
     "welcomeVideoLink": "Link zum Willkommensvideo",
