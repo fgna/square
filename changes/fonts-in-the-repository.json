@@ -2,5 +2,6 @@
   "title": "Web builds no longer download the font",
   "category": "fixed",
   "audience": "instance operators",
-  "description": "The web build sometimes failed because it loaded the Inter font from Google and got an address it could not handle. The font files are now part of Square, so the build works without that download. Pages look the same; Cyrillic, Greek and Vietnamese letters use the device's own font."
+  "description": "The web build sometimes failed because it loaded the Inter font from Google and got an address it could not handle. The font files are now part of Square, so the build works without that download. Pages look the same; Cyrillic, Greek and Vietnamese letters use the device's own font.",
+  "pr": 195
 }
