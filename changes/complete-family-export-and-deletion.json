@@ -2,5 +2,6 @@
   "title": "Export and account deletion cover learning progress",
   "category": "fixed",
   "audience": "members and parents",
-  "description": "The data export now contains learning progress, saved games and virtual coins, also for each child profile of a family. Deleting an account now removes these as well; before, they stayed stored without a name. The confirmation says that a family's child profiles are deleted too."
+  "description": "The data export now contains learning progress, saved games and virtual coins, also for each child profile of a family. Deleting an account now removes these as well; before, they stayed stored without a name. The confirmation says that a family's child profiles are deleted too.",
+  "pr": 191
 }
