@@ -8,3 +8,8 @@ export function calendarSafePath(path: string): string {
   }
   return path;
 }
+
+/** For log lines: also without the query, which carries file signatures and search terms (#154). */
+export function logPath(path: string): string {
+  return calendarSafePath(path).split('?')[0];
+}

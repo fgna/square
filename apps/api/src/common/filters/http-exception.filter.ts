@@ -1,6 +1,6 @@
 import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { calendarSafePath } from '../../calendar/calendar-log-path';
+import { calendarSafePath, logPath } from '../../calendar/calendar-log-path';
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
@@ -24,7 +24,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const safePath = calendarSafePath(request.url);
     if (status >= 500) {
       this.logger.error(
-        `${request.method} ${safePath} — ${status} — requestId=${request.id}`,
+        `${request.method} ${logPath(request.url)} — ${status} — requestId=${request.id}`,
         // Prisma errors can include the raw token in their query arguments.
         safePath !== request.url ? 'Calendar feed failure' : exception instanceof Error ? exception.stack : String(exception),
       );

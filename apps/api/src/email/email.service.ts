@@ -36,7 +36,7 @@ export class EmailService {
       });
       this.logger.log(`Email transport configured: ${host}:${process.env.SMTP_PORT || '587'}`);
     } else {
-      this.logger.warn('SMTP_HOST not set — emails will be logged but not sent');
+      this.logger.warn('SMTP_HOST not set — emails are not sent');
     }
   }
 
@@ -49,7 +49,7 @@ export class EmailService {
     const from = process.env.SMTP_FROM || 'noreply@community.local';
 
     if (!this.transporter) {
-      this.logger.log(`[DRY RUN] To: ${payload.to} | Subject: ${payload.subject}`);
+      this.logger.log('[DRY RUN] Email not sent: SMTP_HOST is not set');
       if (payload.icalEvent) {
         this.logger.log(`[DRY RUN] ICS attachment included`);
       }
@@ -88,10 +88,12 @@ export class EmailService {
             }
           : {}),
       });
-      this.logger.log(`Email sent to ${payload.to}: ${payload.subject}`);
+      this.logger.log('Email sent');
       return true;
     } catch (error) {
-      this.logger.error(`Failed to send email to ${payload.to}`, error);
+      // Addresses and subjects are personal data, and SMTP errors repeat them (#154).
+      const { code, responseCode } = error as { code?: string; responseCode?: number };
+      this.logger.error(`Failed to send email (${code ?? 'unknown'}${responseCode ? ' ' + responseCode : ''})`);
       return false;
     }
   }

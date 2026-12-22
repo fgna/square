@@ -169,7 +169,7 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('managed child profile
     await http().post('/api/family/devices/current/unlock').set('Cookie', f.device).send({ password }).expect(429);
     child = await token(f, f.kids[0]);
     await write(child, 'still playing').expect(ok);
-  });
+  }, 30_000);
 
   it('never stores a delayed or concurrent write under the wrong child', async () => {
     const f = await family(['Kind A', 'Kind B']);

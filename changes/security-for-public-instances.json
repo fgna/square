@@ -1,0 +1,7 @@
+{
+  "title": "More protection for public instances",
+  "category": "improved",
+  "audience": "members and instance operators",
+  "description": "Changing a password now signs you out on every device, family devices included. Request limits count per member, with tighter limits for posts, messages and uploads. Logs no longer contain e-mail addresses. In production the API refuses to start with unsafe settings. The guide lists what an operator has to set and what is still open.",
+  "pr": 193
+}

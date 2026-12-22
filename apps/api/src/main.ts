@@ -8,40 +8,17 @@ import cookieParser from 'cookie-parser';
 import { join } from 'path';
 import * as fs from 'fs';
 import { AppModule } from './app.module';
+import { configProblems } from './config/production-config';
 import { protectLessonAttachments } from './uploads/attachment-links';
 import { setUploadHeaders } from './uploads/sandboxed-files';
 import { PrismaService } from './prisma/prisma.service';
 import { GlobalExceptionFilter } from './common/filters/http-exception.filter';
 
 function validateConfig() {
-  const logger = new Logger('Bootstrap');
-  const required = ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'DATABASE_URL'];
-  const missing = required.filter((k) => !process.env[k]);
-  if (missing.length > 0) {
-    logger.fatal(`Missing required environment variables: ${missing.join(', ')}. Refusing to start.`);
-    process.exit(1);
-  }
-
-  if (process.env.NODE_ENV === 'production') {
-    const placeholders = ['change-me', 'changeme', 'your-secret', 'your-jwt', 'example', 'placeholder', 'todo', 'insert-', 'replace-', 'put-your'];
-    for (const key of ['JWT_SECRET', 'JWT_REFRESH_SECRET']) {
-      const val = process.env[key] ?? '';
-      if (placeholders.some((p) => val.toLowerCase().includes(p))) {
-        logger.fatal(`${key} looks like a placeholder value. Generate a real secret with: openssl rand -hex 32`);
-        process.exit(1);
-      }
-      if (val.length < 32) {
-        logger.fatal(`${key} is too short (${val.length} chars). Minimum 32 characters required.`);
-        process.exit(1);
-      }
-    }
-
-    const corsOrigins = process.env.CORS_ORIGINS ?? '';
-    if (!corsOrigins || corsOrigins.trim() === '*' || corsOrigins.split(',').some((o) => o.trim() === '*')) {
-      logger.fatal('CORS_ORIGINS must be set to specific origins in production. Wildcard (*) is not allowed.');
-      process.exit(1);
-    }
-  }
+  const problems = configProblems(process.env);
+  if (!problems.length) return;
+  new Logger('Bootstrap').fatal(`Refusing to start. ${problems.join(' ')}`);
+  process.exit(1);
 }
 
 async function bootstrap() {

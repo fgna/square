@@ -9,6 +9,7 @@ import { ReportPostDto } from './dto/report-post.dto';
 import { AddPostAttachmentDto } from './dto/add-post-attachment.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { WriteLimit } from '../common/decorators/write-limit.decorator';
 
 @ApiTags('posts')
 @ApiBearerAuth()
@@ -68,6 +69,7 @@ export class PostsController {
   }
 
   @Post()
+  @WriteLimit(30)
   @ApiOperation({ summary: 'Create a new post (optionally with a poll)' })
   create(@Body() dto: CreatePostDto, @CurrentUser() user: any) {
     return this.postsService.create(dto, user.id, user.role);
@@ -104,6 +106,7 @@ export class PostsController {
   }
 
   @Post(':id/comments')
+  @WriteLimit(60)
   @ApiOperation({ summary: 'Add a comment to a post' })
   addComment(
     @Param('id') id: string,
@@ -141,6 +144,7 @@ export class PostsController {
   }
 
   @Post(':id/report')
+  @WriteLimit(20)
   @ApiOperation({ summary: 'Report a post to the admins' })
   report(@Param('id') id: string, @Body() dto: ReportPostDto, @CurrentUser() user: { id: string }) {
     return this.postsService.report(id, user.id, dto.reason);

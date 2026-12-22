@@ -123,19 +123,22 @@ function ConnectedAccountsCard() {
 
 function PasswordCard({ hasPassword }: { hasPassword: boolean }) {
   const t = useTranslations('settings');
+  const { logout } = useAuth();
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [saved, setSaved] = useState(false);
 
   const setPasswordMut = useMutation({
     mutationFn: () =>
-      apiClient.post('/users/me/password', {
+      apiClient.post<{ signedOut: boolean }>('/users/me/password', {
         ...(hasPassword ? { currentPassword: currentPw } : {}),
         newPassword: newPw,
       }),
-    onSuccess: () => {
+    onSuccess: ({ data }) => {
       setCurrentPw('');
       setNewPw('');
+      // A changed password ended every session, this one included.
+      if (data.signedOut) return void logout();
       setSaved(true);
     },
   });
