@@ -1,6 +1,6 @@
 {
   "title": "Games and other plugins can open without a connection",
-  "category": "added",
+  "category": "new",
   "audience": "members",
   "description": "A plugin can now ship an offline page. Once a member has opened it with a connection, it also opens without one, and adults can sign out on the device while offline; the session on the server ends before anyone signs in again. All other pages now show a short offline page.",
   "pr": 188
