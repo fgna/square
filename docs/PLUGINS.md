@@ -133,6 +133,10 @@ with the app's tests.
   one of the icons listed in `NavIcon`; `order` is the position in the group
   (default: after the Core's entries).
 
+- `childProfiles` (optional): `true` makes the plugin usable by
+  [managed child profiles](MANAGED-CHILD-PROFILES.md). Without it a child gets 403
+  from its routes and sees no navigation entry.
+
 ## Offline page
 
 A plugin that can work without the server, such as a game, may ship a static page

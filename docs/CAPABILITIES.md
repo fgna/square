@@ -15,7 +15,7 @@ NEXT_PUBLIC_SQUARE_CAPABILITIES=courses,assessments
 
 Supported names: `feed`, `messages`, `events`, `courses`, `journal`,
 `assessments`, `testimonials`, `recordings`, `gamification`,
-`learning-groups`, and `clubs`. An empty value disables all eleven. Unset values enable all eleven,
+`learning-groups`, and `clubs`. The opt-in name `managed-profiles` is described below. An empty value disables everything. Unset values enable these eleven,
 preserving existing full-featured deployments. Unknown names fail startup/build.
 Each capability can be selected independently; there are currently no required
 dependencies between these eleven capabilities.
@@ -46,6 +46,12 @@ configuration when learning groups are disabled.
 [PLUGIN-CLUBS.md](PLUGIN-CLUBS.md)). It has no Core routes of its own: with it
 off, every club call from a plugin fails with 404, and clubs stay stored. It is
 independent of `learning-groups`.
+
+`managed-profiles` (parents create child profiles, see
+[MANAGED-CHILD-PROFILES.md](MANAGED-CHILD-PROFILES.md)) is opt-in: unset values do
+**not** enable it. An instance must list it explicitly, together with every other
+capability it uses, in both variables. It controls `/api/family/*`,
+`/api/auth/family-device` and the family pages.
 
 `recordings` controls recording-specific routes under `/api/events/recordings/*` and
 `/api/events/:id/recordings` independently of the `events` switch. Operators can
