@@ -1,8 +1,11 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { removeUploadedFiles } from '../uploads/remove-uploaded-files';
 
 @Injectable()
 export class GdprService {
+  private readonly logger = new Logger(GdprService.name);
+
   constructor(private prisma: PrismaService) {}
 
   async getConsent(userId: string) {
@@ -61,6 +64,28 @@ export class GdprService {
         cookieConsents: { take: 10, orderBy: { createdAt: 'desc' } },
         // The member's own journal; for a child profile (#113) it is most of what they wrote.
         journalEntries: { orderBy: { date: 'desc' }, select: { date: true, content: true, moods: true, createdAt: true, updatedAt: true } },
+        // Everything else the member wrote, chose or joined (#153).
+        assessments: { orderBy: { completedAt: 'desc' }, include: { answers: { select: { questionId: true, dimension: true, text: true, score: true } } } },
+        courseNotes: { orderBy: { createdAt: 'desc' }, select: { lessonId: true, content: true, createdAt: true, updatedAt: true } },
+        goals: { orderBy: { order: 'asc' } },
+        challenge: true,
+        interests: { select: { categoryId: true, createdAt: true } },
+        bookmarks: { select: { postId: true, createdAt: true } },
+        // Only the member's own messages: the other side's belong to someone else's export.
+        sentMessages: { orderBy: { createdAt: 'desc' }, select: { conversationId: true, content: true, createdAt: true } },
+        learningGroupMembers: { select: { joinedAt: true, group: { select: { id: true, name: true } } } },
+        learningGroupMessages: { orderBy: { createdAt: 'desc' }, select: { groupId: true, content: true, createdAt: true } },
+        pluginClubMembers: { select: { clubId: true, nickname: true, animal: true, joinedAt: true, records: { select: { kind: true, key: true, data: true, createdAt: true } } } },
+        testimonials: { select: { content: true, role: true, isApproved: true, createdAt: true, updatedAt: true } },
+        testimonialComments: { select: { testimonialId: true, content: true, createdAt: true } },
+        testimonialLikes: { select: { testimonialId: true } },
+        pollVotes: { select: { pollId: true, optionId: true, createdAt: true } },
+        proposalVotes: { select: { proposalId: true, dateVotes: true, createdAt: true } },
+        postReports: { select: { postId: true, reason: true, createdAt: true } },
+        following: { select: { followingId: true, createdAt: true } },
+        uploads: { select: { filename: true, mimeType: true, size: true, url: true, createdAt: true } },
+        oauthAccounts: { select: { provider: true, email: true, createdAt: true } },
+        profileDevices: { select: { createdAt: true, lastSeenAt: true, revokedAt: true } },
         // Learning progress and saves of installed plugins. A child cannot call the task export itself,
         // so without this the guardian's export would miss everything a child did there.
         taskAttempts: {
@@ -80,7 +105,8 @@ export class GdprService {
 
     if (!user) throw new NotFoundException('User not found');
 
-    const { passwordHash, ...userData } = user;
+    // Credentials stay out: whoever gets hold of the file must not get into the account or calendar.
+    const { passwordHash, calendarToken, ...userData } = user;
 
     // #113: the guardian's export carries one section per managed child profile,
     // built with this same export. A profile has no export of its own.
@@ -104,7 +130,8 @@ export class GdprService {
    * own: journal, self-assessments, learning progress and plugin saves, virtual
    * coins and items, notes, goals, interests, bookmarks,
    * course progress, RSVPs, votes, notifications, follows, group memberships
-   * and invitations, plugin club memberships and join requests, sign-in links and consents. What they shared with others
+   * and invitations, plugin club memberships and join requests, sign-in links, consents, invitations
+   * to the address and the profile picture. What they shared with others
    * — posts, comments, messages, success stories, proposals, reports — stays
    * so conversations remain readable, but the account behind it is
    * anonymised. Before this, only the name and e-mail were overwritten and the
@@ -163,6 +190,8 @@ export class GdprService {
       this.prisma.oAuthAccount.deleteMany(mine),
       this.prisma.refreshToken.deleteMany(mine),
       this.prisma.cookieConsent.deleteMany(mine),
+      // Invitations to this address, sent by others (#153).
+      ...(user.email ? [this.prisma.invite.deleteMany({ where: { email: { equals: user.email, mode: 'insensitive' as const } } })] : []),
       // Shared with others: kept, but no longer says who wrote it beyond "deleted"
       this.prisma.testimonial.updateMany({ where: { authorId: userId }, data: { role: null } }),
       this.prisma.user.update({
@@ -179,6 +208,8 @@ export class GdprService {
         },
       }),
     ]);
+    // The picture is personal. Only the member's own avatar: other files belong to shared posts.
+    if (user.avatarUrl?.startsWith('/uploads/avatars/')) await removeUploadedFiles([user.avatarUrl], this.logger);
 
     return { message: 'Account deleted successfully' };
   }
