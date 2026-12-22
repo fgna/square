@@ -19,3 +19,20 @@ export function joinProposedDate(start: string, endTime: string): string {
   if (!start) return '';
   return endTime ? `${start}/${start.slice(0, 10)}T${endTime}` : start;
 }
+
+/** The voting deadline picked as a day: the end of that day in the admin's time zone. */
+export function endOfDayIso(day: string): string {
+  return new Date(`${day}T23:59:59.999`).toISOString();
+}
+
+/** The stored deadline as the value of a date input, in the viewer's time zone. */
+export function toDateInput(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** "Sonntag, 27. Dezember" in the viewer's language. */
+export function formatDeadline(iso: string, locale: string): string {
+  return new Date(iso).toLocaleDateString(locale === 'de' ? 'de-DE' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+}

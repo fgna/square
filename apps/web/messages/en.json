@@ -476,6 +476,12 @@
       "download": "Download .ics"
     },
     "proposals": {
+      "deadline": "Vote by",
+      "deadlineHint": "(optional, until the end of the day)",
+      "voteBy": "Please vote by {date}.",
+      "votingEnded": "Voting ended on {date}.",
+      "errorDeadlinePast": "The deadline must not be in the past.",
+      "errorDeadlineLate": "The deadline must not be after the first proposed date.",
       "start": "Start",
       "endTime": "End",
       "edit": "Edit",
@@ -818,6 +824,9 @@
     "mention": "mentioned you",
     "eventReminder": "Event reminder",
     "loading": "Loading…",
+    "proposalUnknown": "A new event proposal that is no longer available",
+    "proposal": "New event proposal: {title}",
+    "proposalBy": "New event proposal: {title}. Please vote by {date}.",
     "reminderUnknown": "Reminder: an event you signed up for",
     "reminderStarts": "Reminder: {title} starts {when}",
     "reminderStarted": "Reminder: {title} started {when}",
@@ -830,7 +839,8 @@
       "EVENT_REMINDER": "Event reminder",
       "MESSAGE": "sent you a message",
       "GROUP_INVITE": "invited you to a learning group",
-      "ANNOUNCEMENT": "published an announcement"
+      "ANNOUNCEMENT": "published an announcement",
+      "EVENT_PROPOSAL": "proposed an event date"
     },
     "unknownType": "sent a notification"
   },
@@ -1010,7 +1020,7 @@
       "announcementsTitle": "Announcements",
       "announcementsSubtitle": "Only admins publish announcements, for example a weekly message.",
       "announcementsToggle": "Announcements by e-mail",
-      "announcementsDesc": "Get an e-mail when a new announcement is published. It always shows in the bell."
+      "announcementsDesc": "Get an e-mail when a new announcement or event proposal is published. Both always show in the bell."
     },
     "privacy": {
       "title": "Privacy & Data",
@@ -1781,6 +1791,7 @@
     "delete": "Delete"
   },
   "adminEventProposalsUI": {
+    "deadline": "Vote by {date}",
     "title": "Event Proposals",
     "description": "Dates the community is voting on",
     "filter_open": "Open",

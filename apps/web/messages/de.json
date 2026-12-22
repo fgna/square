@@ -476,6 +476,12 @@
       "download": ".ics herunterladen"
     },
     "proposals": {
+      "deadline": "Abstimmen bis",
+      "deadlineHint": "(optional, bis Ende des Tages)",
+      "voteBy": "Bitte stimme bis {date} ab.",
+      "votingEnded": "Die Abstimmung endete am {date}.",
+      "errorDeadlinePast": "Die Frist darf nicht in der Vergangenheit liegen.",
+      "errorDeadlineLate": "Die Frist darf nicht nach dem ersten vorgeschlagenen Termin liegen.",
       "start": "Beginn",
       "endTime": "Ende",
       "edit": "Bearbeiten",
@@ -818,6 +824,9 @@
     "mention": "hat dich erwähnt",
     "eventReminder": "Veranstaltungserinnerung",
     "loading": "Wird geladen …",
+    "proposalUnknown": "Ein neuer Terminvorschlag, der nicht mehr verfügbar ist",
+    "proposal": "Neuer Terminvorschlag: {title}",
+    "proposalBy": "Neuer Terminvorschlag: {title}. Bitte stimme bis {date} ab.",
     "reminderUnknown": "Erinnerung: eine Veranstaltung, zu der du zugesagt hast",
     "reminderStarts": "Erinnerung: {title} beginnt {when}",
     "reminderStarted": "Erinnerung: {title} hat {when} begonnen",
@@ -830,7 +839,8 @@
       "EVENT_REMINDER": "Veranstaltungserinnerung",
       "MESSAGE": "hat dir eine Nachricht geschickt",
       "GROUP_INVITE": "hat dich in eine Lerngruppe eingeladen",
-      "ANNOUNCEMENT": "hat eine Ankündigung veröffentlicht"
+      "ANNOUNCEMENT": "hat eine Ankündigung veröffentlicht",
+      "EVENT_PROPOSAL": "hat einen Termin vorgeschlagen"
     },
     "unknownType": "hat eine Benachrichtigung ausgelöst"
   },
@@ -1010,7 +1020,7 @@
       "announcementsTitle": "Ankündigungen",
       "announcementsSubtitle": "Ankündigungen veröffentlichen nur Admins, zum Beispiel eine wöchentliche Botschaft.",
       "announcementsToggle": "Ankündigungen per E-Mail",
-      "announcementsDesc": "Erhalte eine E-Mail, wenn eine neue Ankündigung erscheint. In der Glocke siehst du sie immer."
+      "announcementsDesc": "Erhalte eine E-Mail, wenn eine neue Ankündigung oder ein neuer Terminvorschlag erscheint. In der Glocke siehst du beides immer."
     },
     "privacy": {
       "title": "Datenschutz & Daten",
@@ -1781,6 +1791,7 @@
     "delete": "Löschen"
   },
   "adminEventProposalsUI": {
+    "deadline": "Abstimmen bis {date}",
     "title": "Terminvorschläge",
     "description": "Termine, über die die Community abstimmt",
     "filter_open": "Offen",

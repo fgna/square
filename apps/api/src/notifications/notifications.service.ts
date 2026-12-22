@@ -9,7 +9,7 @@ export class NotificationsService {
   async create(
     userId: string,
     actorId: string | null,
-    type: 'REACTION' | 'COMMENT' | 'MENTION' | 'EVENT_REMINDER' | 'MESSAGE' | 'GROUP_INVITE' | 'ANNOUNCEMENT',
+    type: 'REACTION' | 'COMMENT' | 'MENTION' | 'EVENT_REMINDER' | 'MESSAGE' | 'GROUP_INVITE' | 'ANNOUNCEMENT' | 'EVENT_PROPOSAL',
     entityId?: string,
     entityType?: string,
   ) {
@@ -37,7 +37,7 @@ export class NotificationsService {
     ]);
 
     return {
-      data: await this.withEvents(data),
+      data: await this.withProposals(await this.withEvents(data)),
       total,
       page,
       limit,
@@ -72,6 +72,22 @@ export class NotificationsService {
     return notifications.map((n) =>
       n.entityType === 'event' && n.entityId ? { ...n, event: byId.get(n.entityId) ?? null } : n,
     );
+  }
+
+  /** The bell names the proposal and its deadline; null once the proposal is deleted. */
+  private async withProposals<T extends { entityId: string | null; entityType: string | null }>(
+    notifications: T[],
+  ): Promise<(T & { proposal?: { id: string; title: string; votingEndsAt: Date | null } | null })[]> {
+    const isProposal = (n: T) => n.entityType === 'proposal' && !!n.entityId;
+    const ids = [...new Set(notifications.filter(isProposal).map((n) => n.entityId as string))];
+    if (!ids.length) return notifications;
+
+    const proposals = await this.prisma.eventProposal.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, title: true, votingEndsAt: true },
+    });
+    const byId = new Map(proposals.map((p) => [p.id, p]));
+    return notifications.map((n) => (isProposal(n) ? { ...n, proposal: byId.get(n.entityId as string) ?? null } : n));
   }
 
   async getUnreadCount(userId: string) {

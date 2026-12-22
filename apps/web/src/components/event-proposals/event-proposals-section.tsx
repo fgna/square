@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useFormatters } from '@/lib/use-formatters';
 import { Loader2, Plus, X, Calendar, ThumbsUp, Lock, Trash2, ChevronDown, ChevronUp, Vote, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ import {
   useCloseProposal,
   useDeleteProposal,
 } from '@/hooks/use-event-proposals';
-import { formatProposedDate, joinProposedDate, splitProposedDate } from '@/lib/proposal-dates';
+import { endOfDayIso, formatDeadline, formatProposedDate, joinProposedDate, splitProposedDate, toDateInput } from '@/lib/proposal-dates';
 
 interface EventProposalsSectionProps {
   compact?: boolean;
@@ -42,6 +42,9 @@ export function EventProposalsSection({ compact = false }: EventProposalsSection
   const [description, setDescription] = useState('');
   // Each row: start (datetime-local) and an optional end time on the same day.
   const [dates, setDates] = useState<{ start: string; end: string }[]>([{ start: '', end: '' }, { start: '', end: '' }]);
+  // The last day to vote (date input); initialDeadline tells whether an edit changed it.
+  const [deadline, setDeadline] = useState('');
+  const [initialDeadline, setInitialDeadline] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -54,6 +57,9 @@ export function EventProposalsSection({ compact = false }: EventProposalsSection
     setEditingId(proposal.id);
     setTitle(proposal.title);
     setDescription(proposal.description ?? '');
+    const day = proposal.votingEndsAt ? toDateInput(proposal.votingEndsAt) : '';
+    setDeadline(day);
+    setInitialDeadline(day);
     setDates(
       ((proposal.proposedDates as string[]) || []).map((value) => {
         const { start, end } = splitProposedDate(value);
@@ -68,6 +74,8 @@ export function EventProposalsSection({ compact = false }: EventProposalsSection
     setFormError(null);
     setTitle('');
     setDescription('');
+    setDeadline('');
+    setInitialDeadline('');
     setDates([{ start: '', end: '' }, { start: '', end: '' }]);
     setEditingId(null);
     setShowForm(false);
@@ -90,8 +98,25 @@ export function EventProposalsSection({ compact = false }: EventProposalsSection
       setFormError(t('proposals.errorDates'));
       return;
     }
+    const deadlineChanged = deadline !== initialDeadline;
+    if (deadline && deadlineChanged && deadline < toDateInput(new Date().toISOString())) {
+      setFormError(t('proposals.errorDeadlinePast'));
+      return;
+    }
+    // An expired deadline that stays as it is must not block correcting the title.
+    const expiredUnchanged = !deadlineChanged && !!deadline && endOfDayIso(deadline) < new Date().toISOString();
+    const firstDay = validDates.map((d) => d.slice(0, 10)).sort()[0];
+    if (deadline && !expiredUnchanged && deadline > firstDay) {
+      setFormError(t('proposals.errorDeadlineLate'));
+      return;
+    }
     try {
-      const payload = { title: title.trim(), description: description.trim() || undefined, proposedDates: validDates };
+      const payload = {
+        title: title.trim(),
+        description: description.trim() || undefined,
+        proposedDates: validDates,
+        ...(deadlineChanged && { votingEndsAt: deadline ? endOfDayIso(deadline) : null }),
+      };
       if (editingId) await updateMutation.mutateAsync({ id: editingId, ...payload });
       else await createMutation.mutateAsync(payload);
       resetForm();
@@ -123,6 +148,13 @@ export function EventProposalsSection({ compact = false }: EventProposalsSection
   const proposals = data?.data || [];
   const openProposals = proposals.filter((p: any) => p.status === 'OPEN');
 
+  // The bell and the e-mail link to /events#proposals. The section renders
+  // after loading, so the browser's own jump to the anchor finds nothing.
+  useEffect(() => {
+    if (compact || isLoading || window.location.hash !== '#proposals') return;
+    document.getElementById('proposals')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [compact, isLoading]);
+
   if (isLoading) {
     return (
       <div
@@ -141,7 +173,8 @@ export function EventProposalsSection({ compact = false }: EventProposalsSection
 
   return (
     <div
-      className="rounded-xl overflow-hidden"
+      id={compact ? undefined : 'proposals'}
+      className="rounded-xl overflow-hidden scroll-mt-20"
       style={{ background: 'var(--theme-card)', border: '1px solid var(--theme-border)' }}
     >
       {/* Header */}
@@ -216,6 +249,12 @@ export function EventProposalsSection({ compact = false }: EventProposalsSection
                       <Plus size={12} /> {t('proposals.addDate')}
                     </button>
                   </div>
+                  <div className="space-y-1">
+                    <label htmlFor="proposal-deadline" className="text-xs font-medium" style={{ color: 'var(--theme-text-muted)' }}>
+                      {t('proposals.deadline')} <span style={{ opacity: 0.7 }}>{t('proposals.deadlineHint')}</span>
+                    </label>
+                    <Input id="proposal-deadline" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="w-44" />
+                  </div>
                   <div className="flex justify-end gap-2">
                     <Button variant="ghost" size="sm" onClick={resetForm}>{t('proposals.cancel')}</Button>
                     <Button size="sm" onClick={handleCreate} disabled={createMutation.isPending || updateMutation.isPending}>
@@ -287,6 +326,12 @@ export function EventProposalsSection({ compact = false }: EventProposalsSection
                       )}
                     </div>
 
+                    {proposal.votingEndsAt && (!isClosed || proposal.expired) && (
+                      <p className="text-xs font-medium" style={{ color: isClosed ? 'var(--theme-text-muted)' : 'var(--theme-primary)' }}>
+                        {t(isClosed ? 'proposals.votingEnded' : 'proposals.voteBy', { date: formatDeadline(proposal.votingEndsAt, locale) })}
+                      </p>
+                    )}
+
                     {/* Date options */}
                     <div className="flex flex-wrap gap-1.5">
                       {proposedDates.map((date: string) => {
@@ -315,7 +360,7 @@ export function EventProposalsSection({ compact = false }: EventProposalsSection
                     {/* Admin actions */}
                     {isAdmin && (
                       <div className="flex gap-2 pt-1" style={{ borderTop: '1px solid var(--theme-border)' }}>
-                        {!isClosed && (
+                        {(!isClosed || proposal.expired) && (
                           <Button variant="ghost" size="sm" onClick={() => startEdit(proposal)}>
                             <Pencil size={11} className="mr-1" /> {t('proposals.edit')}
                           </Button>

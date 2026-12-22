@@ -489,6 +489,7 @@ enum NotificationType {
   MESSAGE
   GROUP_INVITE
   ANNOUNCEMENT
+  EVENT_PROPOSAL
 }
 
 model Follow {
@@ -809,6 +810,10 @@ model EventProposal {
   createdById   String
   createdBy     User           @relation(fields: [createdById], references: [id], onDelete: Cascade)
   closedAt      DateTime?
+  /// Voting ends at this moment; null = open until an admin closes it.
+  votingEndsAt  DateTime?
+  /// When members were told about the proposal; null = not yet.
+  announcedAt   DateTime?
   votes         ProposalVote[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
