@@ -920,7 +920,7 @@
     "password": {
       "changeTitle": "Change Password",
       "setTitle": "Set Password",
-      "changeSubtitle": "Update your password.",
+      "changeSubtitle": "You then sign in again on every device, family devices included.",
       "setSubtitle": "Set a password so you can also sign in with email.",
       "currentPassword": "Current password",
       "newPassword": "New password",

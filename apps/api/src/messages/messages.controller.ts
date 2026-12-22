@@ -3,6 +3,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger'
 import { MessagesService } from './messages.service';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { WriteLimit } from '../common/decorators/write-limit.decorator';
 
 @ApiTags('messages')
 @ApiBearerAuth()
@@ -17,6 +18,7 @@ export class MessagesController {
   }
 
   @Post('conversations/:userId')
+  @WriteLimit(30)
   @ApiOperation({ summary: 'Get or create a direct conversation with another user' })
   getOrCreateConversation(
     @Param('userId') otherUserId: string,
@@ -39,6 +41,7 @@ export class MessagesController {
   }
 
   @Post('conversations/:id/messages')
+  @WriteLimit(120)
   @ApiOperation({ summary: 'Send a message in a conversation' })
   sendMessage(
     @Param('id') conversationId: string,

@@ -6,6 +6,7 @@ import { CreateTestimonialCommentDto } from './dto/create-testimonial-comment.dt
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { IS_PUBLIC_KEY } from '../auth/guards/jwt-auth.guard';
+import { WriteLimit } from '../common/decorators/write-limit.decorator';
 
 @ApiTags('testimonials')
 @Controller('testimonials')
@@ -48,6 +49,7 @@ export class TestimonialsController {
   }
 
   @Post()
+  @WriteLimit(10)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Submit a testimonial (requires approval)' })
   create(@Body() dto: CreateTestimonialDto, @CurrentUser() user: any) {
@@ -93,6 +95,7 @@ export class TestimonialsController {
   }
 
   @Post(':id/comments')
+  @WriteLimit(60)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Comment on a testimonial' })
   addComment(

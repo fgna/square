@@ -157,12 +157,19 @@ export class UsersService {
     // Compare-and-set on the hash that was verified: if a password reset (or another
     // change) landed while this request was hashing, it must not be overwritten with a
     // password chosen using the old credentials.
-    const updated = await this.prisma.user.updateMany({
-      where: { id: userId, passwordHash: user.passwordHash },
-      data: { passwordHash },
+    // Replacing a password ends every session and family device, like a reset does (#154):
+    // whoever knew the old one must not stay signed in. Same lock and order as there.
+    const signedOut = !!user.passwordHash;
+    await this.prisma.$transaction(async (db) => {
+      await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      const updated = await db.user.updateMany({
+        where: { id: userId, passwordHash: user.passwordHash },
+        data: { passwordHash, ...(signedOut ? { passwordChangedAt: new Date() } : {}) },
+      });
+      if (updated.count !== 1) throw new ConflictException('Password was changed meanwhile. Please sign in again.');
+      if (signedOut) await db.refreshToken.deleteMany({ where: { userId } });
     });
-    if (updated.count !== 1) throw new ConflictException('Password was changed meanwhile. Please sign in again.');
-    return { message: 'Password updated' };
+    return { message: 'Password updated', signedOut };
   }
 
   async findOneWithFollow(id: string, requesterId: string) {

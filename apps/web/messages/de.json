@@ -920,7 +920,7 @@
     "password": {
       "changeTitle": "Passwort ändern",
       "setTitle": "Passwort festlegen",
-      "changeSubtitle": "Aktualisiere dein Passwort.",
+      "changeSubtitle": "Danach meldest du dich auf allen Geräten neu an, auch auf Familiengeräten.",
       "setSubtitle": "Lege ein Passwort fest, um dich auch per E-Mail anmelden zu können.",
       "currentPassword": "Aktuelles Passwort",
       "newPassword": "Neues Passwort",

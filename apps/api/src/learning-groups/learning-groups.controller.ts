@@ -4,6 +4,7 @@ import { LearningGroupsService } from './learning-groups.service';
 import { CreateGroupDto } from './dto/create-group.dto';
 import { SendGroupMessageDto } from './dto/send-group-message.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { WriteLimit } from '../common/decorators/write-limit.decorator';
 
 @ApiTags('learning-groups')
 @ApiBearerAuth()
@@ -12,6 +13,7 @@ export class LearningGroupsController {
   constructor(private service: LearningGroupsService) {}
 
   @Post()
+  @WriteLimit(10)
   @ApiOperation({ summary: 'Create a learning group' })
   create(@Body() dto: CreateGroupDto, @CurrentUser() user: any) {
     return this.service.create(user.id, dto);
@@ -61,6 +63,7 @@ export class LearningGroupsController {
   }
 
   @Post(':id/members')
+  @WriteLimit(60)
   @ApiOperation({ summary: 'Invite someone to the group (creator only); they join by accepting' })
   addMember(
     @Param('id') id: string,
@@ -81,6 +84,7 @@ export class LearningGroupsController {
   }
 
   @Post(':id/messages')
+  @WriteLimit(120)
   @ApiOperation({ summary: 'Send a message to the group chat' })
   sendMessage(
     @Param('id') id: string,

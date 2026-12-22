@@ -1,4 +1,5 @@
 import { Controller, Get, Patch, Post, Put, Delete, Body, Param, Query, UseInterceptors, UploadedFile, BadRequestException } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery, ApiConsumes } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { join } from 'path';
@@ -34,6 +35,7 @@ function validateMagicBytes(filePath: string, mimetype: string): boolean {
 const { diskStorage } = require('multer') as { diskStorage: (opts: any) => any };
 
 import { AllowInChildContext, childContextOf } from '../family/child-context';
+import { WriteLimit } from '../common/decorators/write-limit.decorator';
 
 @ApiTags('users')
 @ApiBearerAuth()
@@ -76,6 +78,7 @@ export class UsersController {
   }
 
   @Post('me/avatar')
+  @WriteLimit(10)
   @ApiOperation({ summary: 'Upload avatar image' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file', {
@@ -115,6 +118,7 @@ export class UsersController {
   }
 
   @Post('me/password')
+  @Throttle({ auth: { limit: 10, ttl: 900_000 } })
   @ApiOperation({ summary: 'Set or change password' })
   setPassword(@CurrentUser() user: any, @Body() dto: SetPasswordDto) {
     return this.usersService.setPassword(user.id, dto.currentPassword, dto.newPassword);

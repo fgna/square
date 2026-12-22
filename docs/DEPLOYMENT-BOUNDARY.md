@@ -22,6 +22,9 @@ Dockerfiles were not migrated. No production compose is claimed.
 - Pin the reviewed core and private content revisions; document rollbacks.
 - Obtain separate asset, text, license, privacy and security clearance.
 
+The settings for a public instance and the open release blockers are listed in
+[SECURITY.md](SECURITY.md), backups in [BACKUP-AND-RECOVERY.md](BACKUP-AND-RECOVERY.md).
+
 ## Current test gap
 
 `apps/api/src/config/docker-secrets.adversarial.spec.ts` is an
