@@ -103,3 +103,22 @@ describe('notification reminder expiration', () => {
     expect(await service.getUnreadCount('u2')).toEqual({ count: 1 });
   });
 });
+
+describe('event proposal notifications', () => {
+  const votingEndsAt = new Date('2026-12-27T22:59:59.999Z');
+  const service = (proposals: any[]) => new NotificationsService({
+    notification: {
+      findMany: vi.fn(async (args: any) => (args.distinct ? [] : [{ id: 'n1', type: 'EVENT_PROPOSAL', entityType: 'proposal', entityId: 'p1' }])),
+      count: vi.fn().mockResolvedValue(1),
+    },
+    eventProposal: { findMany: vi.fn().mockResolvedValue(proposals) },
+  } as never);
+  const proposal = async (rows: any[]) => ((await service(rows).findAll('u1')).data[0] as any).proposal;
+
+  it('names the deadline only while the proposal is open', async () => {
+    expect(await proposal([{ id: 'p1', title: 'Januar', status: 'OPEN', votingEndsAt }])).toEqual({ id: 'p1', title: 'Januar', votingEndsAt });
+    // Closed by an admin before the deadline: the bell must not ask for a vote.
+    expect(await proposal([{ id: 'p1', title: 'Januar', status: 'CLOSED', votingEndsAt }])).toEqual({ id: 'p1', title: 'Januar', votingEndsAt: null });
+    expect(await proposal([])).toBeNull();
+  });
+});

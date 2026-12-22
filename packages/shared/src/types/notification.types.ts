@@ -12,7 +12,7 @@ export interface Notification {
   createdAt: string;
   /** Present when entityType is 'event'; null if the event has been deleted. */
   event?: { id: string; title: string; startsAt: string } | null;
-  /** Present when entityType is 'proposal'; null if the proposal has been deleted. */
+  /** Present when entityType is 'proposal'; null if the proposal has been deleted. votingEndsAt is null once an admin closed it. */
   proposal?: { id: string; title: string; votingEndsAt: string | null } | null;
 }
 

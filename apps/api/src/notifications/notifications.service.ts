@@ -74,7 +74,7 @@ export class NotificationsService {
     );
   }
 
-  /** The bell names the proposal and its deadline; null once the proposal is deleted. */
+  /** The bell names the proposal and, while it is open, its deadline; null once the proposal is deleted. */
   private async withProposals<T extends { entityId: string | null; entityType: string | null }>(
     notifications: T[],
   ): Promise<(T & { proposal?: { id: string; title: string; votingEndsAt: Date | null } | null })[]> {
@@ -84,9 +84,11 @@ export class NotificationsService {
 
     const proposals = await this.prisma.eventProposal.findMany({
       where: { id: { in: ids } },
-      select: { id: true, title: true, votingEndsAt: true },
+      select: { id: true, title: true, status: true, votingEndsAt: true },
     });
-    const byId = new Map(proposals.map((p) => [p.id, p]));
+    const byId = new Map(
+      proposals.map(({ status, ...p }) => [p.id, status === 'OPEN' ? p : { ...p, votingEndsAt: null }]),
+    );
     return notifications.map((n) => (isProposal(n) ? { ...n, proposal: byId.get(n.entityId as string) ?? null } : n));
   }
 
