@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { removeUploadedFiles } from '../uploads/remove-uploaded-files';
 
@@ -45,6 +45,15 @@ export class GdprService {
     });
   }
 
+  /** Records that the member saw the current notice. The first time stays; it is not a consent. */
+  async acknowledgeNotice(userId: string, version: unknown) {
+    const settings = await this.prisma.platformSettings.findUnique({ where: { id: 'default' }, select: { privacyNoticeEnabled: true, privacyNoticeVersion: true } });
+    const current = settings?.privacyNoticeEnabled ? settings.privacyNoticeVersion?.trim() : undefined;
+    if (!current || version !== current) throw new ConflictException('This is not the current version of the notice');
+    await this.prisma.privacyAcknowledgement.createMany({ data: [{ userId, version: current }], skipDuplicates: true });
+    return this.prisma.privacyAcknowledgement.findUnique({ where: { userId_version: { userId, version: current } }, select: { version: true, createdAt: true } });
+  }
+
   async exportUserData(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -61,6 +70,7 @@ export class GdprService {
         reactions: { take: 1000, orderBy: { createdAt: 'desc' } },
         courseProgress: { include: { course: { select: { id: true, title: true } } } },
         eventRsvps: { include: { event: { select: { id: true, title: true, startsAt: true } } } },
+        privacyAcknowledgements: { orderBy: { createdAt: 'desc' }, select: { version: true, createdAt: true } },
         cookieConsents: { take: 10, orderBy: { createdAt: 'desc' } },
         // The member's own journal; for a child profile (#113) it is most of what they wrote.
         journalEntries: { orderBy: { date: 'desc' }, select: { date: true, content: true, moods: true, createdAt: true, updatedAt: true } },
@@ -190,6 +200,7 @@ export class GdprService {
       this.prisma.oAuthAccount.deleteMany(mine),
       this.prisma.refreshToken.deleteMany(mine),
       this.prisma.cookieConsent.deleteMany(mine),
+      this.prisma.privacyAcknowledgement.deleteMany(mine),
       // Invitations to this address, sent by others (#153).
       ...(user.email ? [this.prisma.invite.deleteMany({ where: { email: { equals: user.email, mode: 'insensitive' as const } } })] : []),
       // Shared with others: kept, but no longer says who wrote it beyond "deleted"

@@ -56,7 +56,8 @@ public. Profiles never appear in the member directory, search or mail.
 - A child's records belong to the child's own user id. Nothing is shared with the
   parent or siblings.
 - The parent's export (**Settings → Privacy**) has one section per child, with the
-  journal, learning progress, plugin saves and virtual coins. A child cannot export.
+  journal, learning progress, plugin saves, virtual coins and everything else
+  listed in [PRIVACY.md](PRIVACY.md). A child cannot export.
 - Deleting a profile deletes everything the child stored. Deleting the parent's
   account also deletes all profiles, their data and the family devices. Neither can
   be undone. Copies in the operator's backups remain until those expire.

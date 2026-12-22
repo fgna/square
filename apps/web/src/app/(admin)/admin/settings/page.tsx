@@ -233,6 +233,13 @@ export default function PlatformSettingsPage() {
             <Label htmlFor="privacy-notice-toggle">{t('privacyNoticeToggle')}</Label>
             <Switch id="privacy-notice-toggle" checked={form.privacyNoticeEnabled ?? false} onCheckedChange={v => set('privacyNoticeEnabled', v)} />
           </div>
+          {form.privacyNoticeEnabled && (
+            <div className="space-y-1.5 mt-4">
+              <Label htmlFor="privacy-notice-version">{t('privacyNoticeVersion')}</Label>
+              <Input id="privacy-notice-version" maxLength={64} value={form.privacyNoticeVersion ?? ''} onChange={e => set('privacyNoticeVersion', e.target.value)} />
+              <p className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>{t('privacyNoticeVersionHint')}</p>
+            </div>
+          )}
         </CardContent>
       </Card>
 

@@ -51,6 +51,7 @@ function buildMockPrisma() {
     refreshToken: {
       deleteMany: vi.fn(),
     },
+    privacyAcknowledgement: { deleteMany: vi.fn() },
     cookieConsent: {
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       findFirst: vi.fn(),
