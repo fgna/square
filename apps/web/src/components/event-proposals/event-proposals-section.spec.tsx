@@ -75,6 +75,32 @@ describe('event proposals with a deadline', () => {
     expect(h.update.mock.calls[0][0]).not.toHaveProperty('votingEndsAt');
   });
 
+  it('does not refuse a title change over a deadline another admin set further west', async () => {
+    // End of the first proposed day in Honolulu: already the next day further east.
+    const first = day(10);
+    h.proposals = [proposal({ votingEndsAt: new Date(`${first}T23:59:59.999-10:00`).toISOString() })];
+    vi.stubEnv('TZ', 'Europe/Berlin');
+    try {
+      show();
+      fireEvent.click(screen.getByText(EN.edit));
+      fireEvent.click(screen.getByText(EN.save));
+      await waitFor(() => expect(h.update).toHaveBeenCalled());
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(h.update.mock.calls[0][0]).not.toHaveProperty('votingEndsAt');
+  });
+
+  it('refuses moving the first date before the running deadline', () => {
+    h.proposals = [proposal({ votingEndsAt: endOfDayIso(day(5)) })];
+    show();
+    fireEvent.click(screen.getByText(EN.edit));
+    fireEvent.change(screen.getAllByLabelText(EN.start)[0], { target: { value: `${day(3)}T18:00` } });
+    fireEvent.click(screen.getByText(EN.save));
+    expect(screen.getByRole('alert').textContent).toMatch(/first proposed date/);
+    expect(h.update).not.toHaveBeenCalled();
+  });
+
   it('can remove the deadline', async () => {
     h.proposals = [proposal({ votingEndsAt: endOfDayIso(day(5)) })];
     show();

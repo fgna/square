@@ -19,6 +19,8 @@ import {
 } from '@/hooks/use-event-proposals';
 import { endOfDayIso, formatDeadline, formatProposedDate, joinProposedDate, splitProposedDate, toDateInput } from '@/lib/proposal-dates';
 
+const firstDayOf = (dates: string[]) => dates.map((d) => d.slice(0, 10)).sort()[0] ?? '';
+
 interface EventProposalsSectionProps {
   compact?: boolean;
 }
@@ -45,6 +47,7 @@ export function EventProposalsSection({ compact = false }: EventProposalsSection
   // The last day to vote (date input); initialDeadline tells whether an edit changed it.
   const [deadline, setDeadline] = useState('');
   const [initialDeadline, setInitialDeadline] = useState('');
+  const [initialFirstDay, setInitialFirstDay] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -60,6 +63,7 @@ export function EventProposalsSection({ compact = false }: EventProposalsSection
     const day = proposal.votingEndsAt ? toDateInput(proposal.votingEndsAt) : '';
     setDeadline(day);
     setInitialDeadline(day);
+    setInitialFirstDay(firstDayOf((proposal.proposedDates as string[]) || []));
     setDates(
       ((proposal.proposedDates as string[]) || []).map((value) => {
         const { start, end } = splitProposedDate(value);
@@ -76,6 +80,7 @@ export function EventProposalsSection({ compact = false }: EventProposalsSection
     setDescription('');
     setDeadline('');
     setInitialDeadline('');
+    setInitialFirstDay('');
     setDates([{ start: '', end: '' }, { start: '', end: '' }]);
     setEditingId(null);
     setShowForm(false);
@@ -105,8 +110,10 @@ export function EventProposalsSection({ compact = false }: EventProposalsSection
     }
     // An expired deadline that stays as it is must not block correcting the title.
     const expiredUnchanged = !deadlineChanged && !!deadline && endOfDayIso(deadline) < new Date().toISOString();
-    const firstDay = validDates.map((d) => d.slice(0, 10)).sort()[0];
-    if (deadline && !expiredUnchanged && deadline > firstDay) {
+    // Nor may one set by an admin further west, whose day can read as the next one here.
+    const firstDay = firstDayOf(validDates);
+    const recheck = deadlineChanged || (firstDay !== initialFirstDay && !expiredUnchanged);
+    if (deadline && recheck && deadline > firstDay) {
       setFormError(t('proposals.errorDeadlineLate'));
       return;
     }
