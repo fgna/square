@@ -123,6 +123,7 @@ class MainActivity : Activity() {
     private var problem: View? = null
     private var pendingUpload: ValueCallback<Array<Uri>>? = null
     private var pendingSave: WebFiles.Blob? = null
+    private val speech by lazy { DeviceSpeech(this) }
     // From Android 16 on, apps targeting API 36 no longer get onBackPressed(). The
     // callback is registered only while the app itself has somewhere to go back to,
     // so Android keeps its own back animation when the gesture leaves the app.
@@ -267,6 +268,12 @@ class MainActivity : Activity() {
                         "playing" -> BackgroundAudioService.update(this, sender, true)
                         "idle" -> BackgroundAudioService.update(this, sender, false)
                     }
+                }
+            }
+            // WebView has no speech synthesis; pages may use a voice of this device instead.
+            WebViewCompat.addWebMessageListener(view, "SquareSpeech", origins) { sender, message, source, isMainFrame, reply ->
+                if (sender === browser && isMainFrame && TrustedOrigin.matches(allowedOrigin, source.toString())) {
+                    speech.handle(message.data) { reply.postMessage(it) }
                 }
             }
             val script = assets.open("background-audio.js").bufferedReader().use { it.readText() }
@@ -425,6 +432,7 @@ class MainActivity : Activity() {
     // The session cookie must survive Android stopping the app in the background.
     override fun onPause() {
         CookieManager.getInstance().flush()
+        speech.stop()
         super.onPause()
     }
 
@@ -474,6 +482,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         BackgroundAudioService.detach(this, browser)
+        speech.close()
         browser?.destroy()
         super.onDestroy()
     }
