@@ -49,7 +49,7 @@ export function buildCspHeader(nonce: string): string {
     // `style="..."` attributes. Nonces do not apply to style attributes (only
     // <style>/<link> tags), so there is no nonce-based alternative for this pattern.
     "style-src 'self' 'unsafe-inline'",
-    // Fonts are self-hosted by next/font; nothing is loaded from Google.
+    // Fonts are part of the repository (src/fonts); nothing is loaded from Google.
     "font-src 'self'",
     `img-src 'self' data: blob: ${api} https://avatars.githubusercontent.com https://images.unsplash.com https://via.placeholder.com`,
     `connect-src 'self' ${api}`,

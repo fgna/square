@@ -56,5 +56,4 @@ missing or unsafe.
   ([DEPLOYMENT-BOUNDARY.md](DEPLOYMENT-BOUNDARY.md)). The settings above are therefore
   requirements, not something this repository enforces.
 - `docker-secrets.adversarial.spec.ts` cannot run until that configuration exists.
-- The web build sometimes fails while loading the font (#83).
 - No outside penetration test. The tests here are written by the project itself.
