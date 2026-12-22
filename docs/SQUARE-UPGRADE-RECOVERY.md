@@ -37,7 +37,7 @@ Production deployment requires separate operator authorization after the rehears
 Use the instance repository's reviewed deployment commands, rather than treating this document as a generic deployer.
 
 1. Enter maintenance mode and stop all writers, including workers and integrations. Keep ordinary members off the instance.
-2. Take a consistent database backup plus uploads/object-storage snapshot and deployment configuration record.
+2. Take a consistent database backup plus uploads/object-storage snapshot ([scripts](BACKUP-AND-RECOVERY.md)) and deployment configuration record.
    Verify backup readability and retain the previous build and pinned pair. A database dump alone does not back up uploads or secrets.
 3. Apply the reviewed migration plan once, then start the candidate API/Web/workers in the documented order.
    Verify health, schema migration status, permissions and representative instance functionality before reopening writes.
