@@ -80,9 +80,11 @@ export function useAuth() {
       clearAccessToken();
       clearAuth();
       queryClient.clear();
-      router.push('/login');
+      // A full load: nothing this tab remembers about the member, or about
+      // where "/login" led while signed in, outlives the sign-out.
+      window.location.assign('/login');
     }
-  }, [clearAuth, queryClient, router]);
+  }, [clearAuth, queryClient]);
 
   return {
     user,

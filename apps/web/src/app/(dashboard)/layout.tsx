@@ -10,9 +10,18 @@ import { useProfileSync } from '@/hooks/use-profile-sync';
 import { MediaDock } from '@/components/media/media-dock';
 import { useRememberPage } from '@/hooks/use-remember-page';
 import { ChildShell } from '@/components/family/child-shell';
+import { MemberGate } from '@/components/layout/member-gate';
 import { useAuthStore } from '@/store/auth.store';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <MemberGate>
+      <DashboardFrame>{children}</DashboardFrame>
+    </MemberGate>
+  );
+}
+
+function DashboardFrame({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
   useProfileSync();

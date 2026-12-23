@@ -1,0 +1,6 @@
+{
+  "title": "No empty page after signing in or out",
+  "category": "fixed",
+  "audience": "members",
+  "description": "Sometimes the app showed its frame with an empty page and the letter U instead of the member. The frame now appears only for a signed-in member. If the sign-in is no longer known in this browser, the sign-in form opens and leads back to the page. Signing out loads the sign-in form afresh. This also removes a hydration warning on every page of the frame."
+}
