@@ -309,6 +309,8 @@
     "noAccount": "Noch kein Konto?",
     "signUp": "Registrieren",
     "invalidCredentials": "Ungültige Anmeldedaten",
+    "signInNoConnection": "Keine Verbindung zum Server. Prüfe deine Internetverbindung und versuche es noch einmal.",
+    "signInTooMany": "Zu viele Versuche. Bitte warte 15 Minuten und versuche es dann noch einmal.",
     "createAccount": "Konto erstellen",
     "creatingAccount": "Konto wird erstellt...",
     "createAccountTitle": "Erstelle dein Konto",
