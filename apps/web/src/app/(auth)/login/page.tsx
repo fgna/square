@@ -79,8 +79,11 @@ export default function LoginPage() {
           }}
         >
           {(() => {
-            const msg = (loginError as { response?: { data?: { message?: string | string[] } } })
-              ?.response?.data?.message;
+            const answer = (loginError as { response?: { status?: number; data?: { message?: string | string[] } } })
+              ?.response;
+            if (!answer) return t('signInNoConnection');
+            if (answer.status === 429) return t('signInTooMany');
+            const msg = answer.data?.message;
             return Array.isArray(msg) ? msg[0] : (msg || t('invalidCredentials'));
           })()}
         </div>

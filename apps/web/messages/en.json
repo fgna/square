@@ -309,6 +309,8 @@
     "noAccount": "Don't have an account?",
     "signUp": "Sign up",
     "invalidCredentials": "Invalid credentials",
+    "signInNoConnection": "The server cannot be reached. Check your connection and try again.",
+    "signInTooMany": "Too many attempts. Please wait 15 minutes and try again.",
     "createAccount": "Create account",
     "creatingAccount": "Creating account...",
     "createAccountTitle": "Create your account",
