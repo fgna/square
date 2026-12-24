@@ -1,5 +1,5 @@
 import { Injectable, UnauthorizedException, ConflictException, BadRequestException, ForbiddenException, Inject, Logger, Optional, ServiceUnavailableException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { InvitesService } from '../invites/invites.service';
 import { LoginDto } from './dto/login.dto';
@@ -325,7 +325,7 @@ export class AuthService {
       }
       return {
         accessToken: this.jwtService.sign({ sub: userId, email, role }, {
-          expiresIn: process.env.JWT_EXPIRES_IN || '15m',
+          expiresIn: (process.env.JWT_EXPIRES_IN || '15m') as JwtSignOptions['expiresIn'],
           secret: process.env.JWT_SECRET,
         }),
         refreshToken: consumed.replacedBy,
@@ -382,7 +382,7 @@ export class AuthService {
     const payload = { sub: userId, email, role };
 
     const accessToken = this.jwtService.sign(payload, {
-      expiresIn: process.env.JWT_EXPIRES_IN || '15m',
+      expiresIn: (process.env.JWT_EXPIRES_IN || '15m') as JwtSignOptions['expiresIn'],
       secret: process.env.JWT_SECRET,
     });
 
@@ -398,7 +398,7 @@ export class AuthService {
     const refreshToken = this.jwtService.sign(
       refreshPayload,
       {
-        expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+        expiresIn: (process.env.JWT_REFRESH_EXPIRES_IN || '7d') as JwtSignOptions['expiresIn'],
         secret: process.env.JWT_REFRESH_SECRET,
       },
     );

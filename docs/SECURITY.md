@@ -45,8 +45,8 @@ missing or unsafe.
 - `UPLOAD_QUOTA_MB`: what one member may store in total, 1024 by default. Admins have no limit.
 - With S3 storage (`S3_ENDPOINT` and so on): allow public reading for `uploads/*` (pictures)
   **only**, never for the whole bucket. Lesson files are stored under `private/` and reach
-  members through the API against a signed link. Files stored before this change keep their
-  public address; upload them again to protect them.
+  members through the API against a signed link. Files stored before `private/` existed
+  keep their public address until they are moved, see below.
 - `CORS_ORIGINS` and `NEXT_PUBLIC_APP_URL` also decide where a payment may return to.
 - HTTPS only. The reverse proxy ends TLS, redirects HTTP, sends HSTS and is the only
   service reachable from outside. PostgreSQL, Redis, the API and the web server are not.
@@ -59,6 +59,20 @@ missing or unsafe.
   verification carry their token there.
 - Keep Redis running: without it the limit per account is skipped (the limit per address
   stays) and family unlock is refused.
+
+### Moving older lesson files (S3 storage only)
+
+After a backup, in `apps/api` of the updated and built instance, with the API's environment:
+
+```bash
+node dist/uploads/protect-stored-files.js          # only lists what would move
+node dist/uploads/protect-stored-files.js --apply  # moves the files and changes their links
+```
+
+Pictures stay where they are. A file that is also linked inside a text (a post, a lesson)
+is listed and left public, because that link would break: attach it to the lesson instead,
+then remove the link. A run that was cut off can be repeated. Copies in a CDN cache
+stay reachable until they expire or are cleared.
 
 ## Open before a public release
 

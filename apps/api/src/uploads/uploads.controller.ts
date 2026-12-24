@@ -38,11 +38,11 @@ export class UploadsController {
     return this.uploads.uploadFile(user.id, file, user.role);
   }
 
-  @Delete(':key(*)')
+  @Delete('*key')
   deleteUpload(
-    @Param('key') key: string,
+    @Param('key') key: string[],
     @CurrentUser() user: { id: string; role: string },
   ) {
-    return this.uploads.deleteUpload(key, user.id, user.role);
+    return this.uploads.deleteUpload(key.join('/'), user.id, user.role);
   }
 }
