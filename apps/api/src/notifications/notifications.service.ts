@@ -21,6 +21,8 @@ export class NotificationsService {
   }
 
   async findAll(userId: string, page = 1, limit = 20) {
+    limit = Math.max(1, Math.min(limit, 100));
+    page = Math.max(1, page);
     const skip = (page - 1) * limit;
     const where = await this.visibleWhere(userId);
     const [data, total] = await Promise.all([

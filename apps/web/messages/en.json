@@ -354,7 +354,10 @@
     "verifyEmailButton": "Create account",
     "verifyEmailInvalid": "The link is invalid or has expired. Please sign up again.",
     "verifyEmailError": "Please try again later.",
-    "sessionEnded": "Your session has ended. Please sign in again."
+    "sessionEnded": "Your session has ended. Please sign in again.",
+    "passwordRemovedTitle": "Your old password was removed",
+    "passwordRemovedText": "Your email address had not been confirmed yet. To keep your account safe, the old password and your calendar links no longer work, and other devices are signed out. You can set a new password at any time.",
+    "passwordRemovedLink": "Set a new password"
   },
   "bookmarks": {
     "title": "Saved Posts",

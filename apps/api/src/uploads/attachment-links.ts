@@ -50,6 +50,12 @@ export function protectLessonAttachments(prisma: PrismaService) {
     } catch {
       return res.status(400).end();
     }
+    // The static route resolves "." and ".." and ignores a trailing slash, so
+    // such a spelling would open a file the checks below do not recognise.
+    // Stored paths never look like this.
+    if (/[\\\0]/.test(path) || path.split('/').slice(1).some((part) => part === '' || part === '.' || part === '..')) {
+      return res.status(404).end();
+    }
     if (verifyUploadPath(path, req.query.exp, req.query.sig)) return next();
     const isProtected =
       PROTECTED_EXTENSIONS.test(path) ||

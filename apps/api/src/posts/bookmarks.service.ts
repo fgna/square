@@ -7,8 +7,6 @@ export class BookmarksService {
 
   async toggle(userId: string, postId: string) {
     const post = await this.prisma.post.findUnique({ where: { id: postId } });
-    if (!post || post.publishAt) throw new NotFoundException('Post not found');
-
     const existing = await this.prisma.bookmark.findUnique({
       where: { userId_postId: { userId, postId } },
     });
@@ -17,6 +15,9 @@ export class BookmarksService {
       await this.prisma.bookmark.delete({ where: { id: existing.id } });
       return { bookmarked: false };
     }
+
+    // Hidden and scheduled posts cannot be saved; an old bookmark can still be removed.
+    if (!post || post.isHidden || post.publishAt) throw new NotFoundException('Post not found');
 
     await this.prisma.bookmark.create({
       data: { userId, postId },
@@ -30,9 +31,12 @@ export class BookmarksService {
     page = Math.max(1, page);
     const skip = (page - 1) * limit;
 
+    // A post hidden after it was saved is no longer readable here either.
+    const where = { userId, post: { isHidden: false, publishAt: null } };
+
     const [data, total] = await Promise.all([
       this.prisma.bookmark.findMany({
-        where: { userId },
+        where,
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
@@ -64,7 +68,7 @@ export class BookmarksService {
           },
         },
       }),
-      this.prisma.bookmark.count({ where: { userId } }),
+      this.prisma.bookmark.count({ where }),
     ]);
 
     return {

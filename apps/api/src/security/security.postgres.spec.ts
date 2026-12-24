@@ -31,7 +31,7 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('public instance secur
     const email = randomUUID() + '@example.test';
     const { id } = await prisma.user.create({ data: { name: 'Synthetic member', email, passwordHash } });
     const res = await login(email).expect(200);
-    return { id, email, token: res.body.accessToken as string, refresh: cookie(res, 'refresh_token') };
+    return { id, email, token: res.body.accessToken as string, refresh: cookie(res, 'refresh_token'), device: cookie(res, 'known_device') };
   }
   /** The application's own route table, so routes added later are covered. */
   const routes = () => {
@@ -70,7 +70,7 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('public instance secur
       if (status !== 401) open.push(`${method.toUpperCase()} ${path} ${status}`);
     }
     expect(open.map((r) => r.replace(/ \d+$/, '')).filter((r) =>
-      !/^(GET|POST) \/api\/(calendar\/(all\/)?x\/feed\.ics|categories(\/x(\/content)?)?|platform\/branding|testimonials|auth\/.*|family\/devices\/current(\/\w+)?|billing\/webhook|gamification\/issuer\/(events|spends)|gdpr\/consent\/anonymous)$/.test(r))).toEqual([]);
+      !/^(GET|POST) \/api\/(calendar\/(all\/)?x\/feed\.ics|categories(\/x)?|platform\/branding|testimonials|auth\/.*|family\/devices\/current(\/\w+)?|billing\/webhook|gamification\/issuer\/(events|spends)|gdpr\/consent\/anonymous)$/.test(r))).toEqual([]);
   }, 60_000);
 
   it('gives a member no admin route and no way to a higher role', async () => {
@@ -88,6 +88,62 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('public instance secur
     }
     expect(before?.role).toBe('MEMBER');
     expect(await stored()).toEqual(before);
+  });
+
+  it('gives an account registered in advance to the person the provider confirms, and to nobody else', async () => {
+    const { OAuthService } = await import('../auth/oauth.service');
+    const oauth = app.get(OAuthService) as any;
+    const signIn = (email: string) => oauth.handleOAuthLogin('google', { providerAccountId: randomUUID(), email, emailVerified: true, name: 'Owner' });
+    const email = randomUUID() + '@example.test';
+    const early = await http().post('/api/auth/register').set('X-Forwarded-For', from()).send({ email, name: 'Somebody else', password }).expect(201);
+    await prisma.oAuthAccount.create({ data: { userId: early.body.user.id, provider: 'linkedin', providerAccountId: randomUUID(), email: 'other@example.test' } });
+
+    const owner = await signIn(email);
+    expect(owner.user).toMatchObject({ id: early.body.user.id });
+    expect(owner.user).not.toHaveProperty('emailVerifiedAt');
+    expect(owner.passwordRemoved).toBe(true);
+    await http().get('/api/users/me').set(bearer(owner.accessToken)).expect(200);
+    await http().get('/api/users/me').set(bearer(early.body.accessToken)).expect(401);
+    await http().post('/api/auth/refresh').set('Cookie', cookie(early, 'refresh_token')).send({}).expect(401);
+    await login(email).expect(401);
+    expect((await prisma.oAuthAccount.findMany({ where: { userId: owner.user.id } })).map((a) => a.provider)).toEqual(['google']);
+
+    // Two providers at once: only the first ends the older ways in, and both sign-ins hold.
+    const twice = await member();
+    const both = await Promise.all(['google', 'linkedin'].map((provider) =>
+      oauth.handleOAuthLogin(provider, { providerAccountId: randomUUID(), email: twice.email, emailVerified: true, name: 'Owner' })));
+    expect((await prisma.oAuthAccount.findMany({ where: { userId: twice.id } })).map((a) => a.provider).sort()).toEqual(['google', 'linkedin']);
+    expect(both.filter((result) => result.passwordRemoved)).toHaveLength(1);
+    for (const { refreshToken } of both) expect(await prisma.refreshToken.count({ where: { token: refreshToken } })).toBe(1);
+    await login(twice.email).expect(401);
+
+    // An address that was already confirmed keeps its password and sessions.
+    const known = await member();
+    await prisma.user.update({ where: { id: known.id }, data: { emailVerifiedAt: new Date() } });
+    expect(await signIn(known.email)).not.toHaveProperty('passwordRemoved');
+    await http().get('/api/users/me').set(bearer(known.token)).expect(200);
+    await login(known.email).expect(200);
+  });
+
+  it('ends a session when one of its replaced refresh tokens is used again later', async () => {
+    const m = await member();
+    const elsewhere = await login(m.email).expect(200);
+    const refresh = (value: string) => http().post('/api/auth/refresh').set('Cookie', value).send({});
+    const second = cookie(await refresh(m.refresh).expect(200), 'refresh_token');
+    const third = cookie(await refresh(second).expect(200), 'refresh_token');
+    await prisma.refreshToken.updateMany({ where: { userId: m.id, rotatedAt: { not: null } }, data: { rotatedAt: new Date(Date.now() - 60_000) } });
+    await refresh(m.refresh).expect(401);
+    await refresh(third).expect(401);
+    await refresh(cookie(elsewhere, 'refresh_token')).expect(200);
+  });
+
+  it('takes as long for an unknown address as for a wrong password', async () => {
+    const m = await member();
+    const timed = async (email: string) => { const start = performance.now(); await login(email, 'Wrong-password-1').expect(401); return performance.now() - start; };
+    const [wrong, unknown] = [[] as number[], [] as number[]];
+    for (let i = 0; i < 5; i++) { wrong.push(await timed(m.email)); unknown.push(await timed(randomUUID() + '@example.test')); }
+    const median = (values: number[]) => values.sort((a, b) => a - b)[2];
+    expect(median(unknown)).toBeGreaterThan(median(wrong) / 2);
   });
 
   it('signs every device out when the password is replaced', async () => {
@@ -138,6 +194,13 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('public instance secur
     expect(refused).not.toBe('');
     await login(m.email).expect(401);
     await login(other.email).expect(200);
+    // The owner still gets in where they signed in before, but cannot guess without end there either.
+    const known = (value: string, mark: string) => login(m.email, value).set('Cookie', mark);
+    const again = await known(password, m.device).expect(200);
+    expect(cookie(again, 'known_device')).not.toBe('');
+    await known(password, other.device).expect(401);
+    for (let i = 0; i < 10; i++) await known('Wrong-password-1', m.device).expect(401);
+    expect((await known(password, m.device).expect(401)).body.message).toMatch(/Too many/);
     // A stolen session cannot try out the current password either.
     const statuses: number[] = [];
     for (let i = 0; i < 11; i++) statuses.push((await http().post('/api/users/me/password').set(bearer(other.token)).send({ currentPassword: 'wrong', newPassword: 'Another-2-x' })).status);

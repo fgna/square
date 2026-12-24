@@ -10,6 +10,8 @@ import * as fs from 'fs';
 import { AppModule } from './app.module';
 import { configProblems } from './config/production-config';
 import { protectLessonAttachments } from './uploads/attachment-links';
+import { servePrivateFiles } from './uploads/private-files';
+import { S3Service } from './uploads/s3.service';
 import { setUploadHeaders } from './uploads/sandboxed-files';
 import { PrismaService } from './prisma/prisma.service';
 import { GlobalExceptionFilter } from './common/filters/http-exception.filter';
@@ -42,6 +44,7 @@ async function bootstrap() {
   app.use('/uploads', protectLessonAttachments(app.get(PrismaService)));
   // HTML and anything else a browser could run opens as an isolated page.
   app.useStaticAssets(uploadsDir, { prefix: '/uploads', setHeaders: setUploadHeaders });
+  app.use('/uploads', servePrivateFiles(app.get(S3Service, { strict: false })));
 
   // Security
   app.use(

@@ -4,8 +4,9 @@ import { isPathEnabled } from './lib/capabilities';
 import { HOME_PATH, HOME_PLUGIN } from './plugins/home.generated';
 import { LAST_PAGE_COOKIE, START_PAGE_COOKIE, resumeTarget, startPageChoice } from './lib/start-page';
 
+// /auth/callback/ is where Google and LinkedIn return to: the sign-in is only finished there.
 // /profiles is the picker on a family device (#113): it has no adult session, only the family cookie.
-const PUBLIC_PATHS = ['/', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/profiles', '/api/health'];
+const PUBLIC_PATHS = ['/', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/auth/callback/', '/profiles', '/api/health'];
 const AUTH_PATHS = ['/login', '/register'];
 const ADMIN_PATHS = ['/admin'];
 

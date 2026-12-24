@@ -481,9 +481,9 @@ export class PostsService {
   async votePoll(postId: string, optionId: string, userId: string) {
     const poll = await this.prisma.poll.findUnique({
       where: { postId },
-      include: { options: { select: { id: true } } },
+      include: { options: { select: { id: true } }, post: { select: { isHidden: true, publishAt: true } } },
     });
-    if (!poll) throw new NotFoundException('Poll not found');
+    if (!poll || poll.post.isHidden || poll.post.publishAt) throw new NotFoundException('Poll not found');
     if (poll.endsAt && poll.endsAt < new Date()) {
       throw new BadRequestException('Poll has ended');
     }

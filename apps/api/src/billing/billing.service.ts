@@ -2,6 +2,15 @@ import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import Stripe from 'stripe';
 
+/** Stripe sends the member back to this address, so it has to be one of the instance's own. */
+function assertOwnAddress(url: string): void {
+  const own = [...(process.env.CORS_ORIGINS || 'http://localhost:3000').split(','), process.env.NEXT_PUBLIC_APP_URL ?? '']
+    .map((address) => address.trim()).filter((address) => URL.canParse(address)).map((address) => new URL(address).origin);
+  if (!URL.canParse(url) || !own.includes(new URL(url).origin)) {
+    throw new BadRequestException('Return address does not belong to this site');
+  }
+}
+
 @Injectable()
 export class BillingService {
   private stripe: Stripe | null = null;
@@ -20,6 +29,8 @@ export class BillingService {
 
   async createCheckoutSession(userId: string, successUrl: string, cancelUrl: string) {
     const stripe = this.requireStripe();
+    assertOwnAddress(successUrl);
+    assertOwnAddress(cancelUrl);
     const priceId = process.env.STRIPE_PRICE_ID;
     if (!priceId) throw new BadRequestException('Billing is not configured');
 
@@ -62,6 +73,7 @@ export class BillingService {
 
   async createPortalSession(userId: string, returnUrl: string) {
     const stripe = this.requireStripe();
+    assertOwnAddress(returnUrl);
 
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },

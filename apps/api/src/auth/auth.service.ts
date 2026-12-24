@@ -6,9 +6,10 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { REDIS_CLIENT } from '../redis/redis.module';
 import { INVALID_VERIFICATION_LINK, RegistrationVerificationService } from './registration-verification.service';
+import { isKnownDevice } from './known-device';
 import * as argon2 from 'argon2';
 import { v4 as uuidv4 } from 'uuid';
-import { createHash } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import type Redis from 'ioredis';
 
 @Injectable()
@@ -109,6 +110,8 @@ export class AuthService {
         email,
         name: dto.name,
         passwordHash,
+        // The invitation was sent to exactly this address.
+        ...(dto.inviteToken && { emailVerifiedAt: new Date() }),
       },
       select: {
         id: true,
@@ -144,7 +147,7 @@ export class AuthService {
     let user;
     try {
       user = await this.prisma.user.create({
-        data: { email: pending.email, name: pending.name, passwordHash: pending.passwordHash },
+        data: { email: pending.email, name: pending.name, passwordHash: pending.passwordHash, emailVerifiedAt: new Date() },
         select: { id: true, email: true, name: true, role: true, avatarUrl: true, membershipTier: true, createdAt: true },
       });
     } catch (error) {
@@ -156,32 +159,38 @@ export class AuthService {
     return { user, ...tokens };
   }
 
-  async login(dto: LoginDto, fingerprint?: string) {
-    const email = dto.email.toLowerCase().trim();
+  /** Verified when there is no password to check, so the answer takes equally long for every address. */
+  private static readonly placeholderHash = argon2.hash(randomBytes(32));
 
-    await this.checkLoginAttempts(email);
+  private static async verifyNothing(password: string): Promise<void> {
+    await argon2.verify(await AuthService.placeholderHash, password);
+  }
+
+  async login(dto: LoginDto, fingerprint?: string, knownDevice?: string) {
+    const email = dto.email.toLowerCase().trim();
+    // Browsers that signed in to this account before count apart from everyone else:
+    // strangers guessing its password cannot lock its owner out there.
+    const counter = isKnownDevice(knownDevice, email) ? `known:${email}` : email;
+
+    await this.checkLoginAttempts(counter);
 
     const user = await this.prisma.user.findUnique({
       where: { email },
     });
 
-    if (!user || !user.isActive) {
-      await this.recordFailedAttempt(email);
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
-    if (!user.passwordHash) {
-      await this.recordFailedAttempt(email);
+    if (!user?.isActive || !user.passwordHash) {
+      await AuthService.verifyNothing(dto.password);
+      await this.recordFailedAttempt(counter);
       throw new UnauthorizedException('Invalid credentials');
     }
 
     const isPasswordValid = await argon2.verify(user.passwordHash, dto.password);
     if (!isPasswordValid) {
-      await this.recordFailedAttempt(email);
+      await this.recordFailedAttempt(counter);
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    await this.clearLoginAttempts(email);
+    await this.clearLoginAttempts(counter);
 
     const tokens = await this.issueForCurrentPassword(user.id, user.email, user.role, user.passwordHash, fingerprint);
 
@@ -324,17 +333,30 @@ export class AuthService {
     });
   }
 
+  /**
+   * Deletes a refresh token and everything it was rotated into. Under the
+   * user-row lock, so a rotation running meanwhile cannot leave a successor behind.
+   */
+  static async revokeSession(prisma: PrismaService, refreshToken: string): Promise<void> {
+    const first = await prisma.refreshToken.findUnique({ where: { token: refreshToken }, select: { userId: true } });
+    if (!first) return;
+    await prisma.$transaction(async (db) => {
+      await db.$queryRaw`SELECT id FROM "User" WHERE id = ${first.userId} FOR UPDATE`;
+      // One rotation per access token lifetime for a week is well below the bound.
+      let token: string | null = refreshToken;
+      for (let i = 0; token && i < 5000; i++) {
+        const record: { replacedBy: string | null } | null = await db.refreshToken.findUnique({ where: { token }, select: { replacedBy: true } });
+        if (!record) break;
+        await db.refreshToken.deleteMany({ where: { token } });
+        token = record.replacedBy;
+      }
+    }, { timeout: 30_000 });
+  }
+
   async logout(refreshToken: string) {
-    // Also revoke the active descendant when a response to a rotation was lost.
-    // Follow all successors (bounded by the token lifetime), so an old cookie
-    // cannot be used to reinstate the session after logout.
-    let token: string | null = refreshToken;
-    for (let i = 0; token && i < 100; i++) {
-      const record = await this.prisma.refreshToken.findUnique({ where: { token } });
-      if (!record) break;
-      await this.prisma.refreshToken.deleteMany({ where: { token } });
-      token = record.replacedBy;
-    }
+    // Also revoke the active descendant when a response to a rotation was lost,
+    // so an old cookie cannot be used to reinstate the session after logout.
+    await AuthService.revokeSession(this.prisma, refreshToken);
     return { message: 'Logged out successfully' };
   }
 

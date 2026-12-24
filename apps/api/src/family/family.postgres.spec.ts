@@ -315,5 +315,5 @@ const PUBLIC_ROUTES = [
   'get /api/calendar/:token/feed.ics', 'get /api/calendar/all/:token/feed.ics', 'post /api/billing/webhook',
   'post /api/gamification/issuer/events', 'post /api/gamification/issuer/spends',
   'get /api/platform/branding', 'post /api/gdpr/consent/anonymous', 'get /api/categories', 'get /api/categories/:slug',
-  'get /api/categories/:slug/content', 'get /api/testimonials',
+  'get /api/testimonials',
 ];

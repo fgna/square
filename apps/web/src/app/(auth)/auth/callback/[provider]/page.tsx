@@ -5,6 +5,7 @@ import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { Suspense } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { verifyOAuthState } from '@/lib/oauth';
+import { toast } from '@/store/toast.store';
 import apiClient from '@/lib/api-client';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -45,11 +46,14 @@ function CallbackHandler() {
         .then(() => router.replace('/settings'))
         .catch(() => router.replace('/settings?error=link_failed'));
     } else {
-      oauthLogin({ provider, code, redirectUri }).catch(() => {
+      oauthLogin({ provider, code, redirectUri }).then(({ passwordRemoved }) => {
+        if (!passwordRemoved) return;
+        toast.notice(t('passwordRemovedTitle'), t('passwordRemovedText'), { label: t('passwordRemovedLink'), href: '/settings#password' });
+      }, () => {
         router.replace('/login?error=oauth_failed');
       });
     }
-  }, [code, state, error, provider, oauthLogin, isAuthenticated, router]);
+  }, [code, state, error, provider, oauthLogin, isAuthenticated, router, t]);
 
   return (
     <div className="glass rounded-2xl p-8 text-center" style={{ border: '1px solid var(--theme-border)' }}>

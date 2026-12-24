@@ -13,6 +13,7 @@ import { PasswordRecoveryService } from './password-recovery.service';
 import { VerifyRegistrationDto } from './dto/verify-registration.dto';
 import { IS_PUBLIC_KEY } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
+import { KNOWN_DEVICE_COOKIE, setKnownDeviceCookie } from './known-device';
 import { REFRESH_COOKIE, clearRefreshCookie, setRefreshCookie } from './refresh-cookie';
 
 @ApiTags('auth')
@@ -84,8 +85,9 @@ export class AuthController {
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.login(dto, this.getFingerprint(req));
+    const result = await this.authService.login(dto, this.getFingerprint(req), req.cookies?.[KNOWN_DEVICE_COOKIE]);
     this.setRefreshCookie(res, result.refreshToken);
+    setKnownDeviceCookie(res, dto.email);
     const { refreshToken: _, ...body } = result;
     return body;
   }

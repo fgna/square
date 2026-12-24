@@ -13,7 +13,6 @@ const PUBLIC_ROUTES: Record<string, string> = {
   'GET /calendar/all/:token/feed.ics': 'the secret token in the address',
   'GET /categories': 'public content',
   'GET /categories/:slug': 'public content',
-  'GET /categories/:slug/content': 'public content',
   'GET /family/devices/current': 'family device cookie',
   'GET /health': 'no data',
   'GET /platform/branding': 'name and look of the sign-in page',

@@ -25,8 +25,9 @@ export class CategoriesController {
     return this.categoriesService.findBySlug(slug);
   }
 
+  // Member posts with their authors: signed-in members only, like /posts.
   @Get(':slug/content')
-  @SetMetadata(IS_PUBLIC_KEY, true)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Get content for a category' })
   @ApiQuery({ name: 'type', required: false, enum: ['posts', 'courses', 'events'] })
   @ApiQuery({ name: 'page', required: false })

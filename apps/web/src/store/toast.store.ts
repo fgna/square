@@ -7,6 +7,8 @@ export interface ToastItem {
   title: string;
   description?: string;
   variant: ToastVariant;
+  /** Stays until the member closes it or follows the link. */
+  link?: { label: string; href: string };
 }
 
 interface ToastStore {
@@ -41,4 +43,7 @@ export const toast = {
     useToastStore.getState().push({ title, description, variant: 'success' }),
   info: (title: string, description?: string) =>
     useToastStore.getState().push({ title, description, variant: 'default' }),
+  /** For something the member has to know: stays on screen and leads to the place to act. */
+  notice: (title: string, description: string, link: { label: string; href: string }) =>
+    useToastStore.getState().push({ title, description, link, variant: 'default' }),
 };

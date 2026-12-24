@@ -48,6 +48,9 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
       // The same windows as the rotation itself: any retry right after it, and a lost
       // response for longer while the successor is still unused.
       if (!AuthService.mayRetryRotated(storedToken, successor)) {
+        // Used again long after it was replaced: the token has a second holder, and
+        // nobody can tell which one is the member. The whole session ends.
+        await AuthService.revokeSession(this.prisma, refreshToken);
         throw new UnauthorizedException('Refresh token already used or revoked');
       }
     }
@@ -68,13 +71,7 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
         // Fingerprint mismatch — revoke the token to prevent replay
         // Revoke the active successor too if a rotated token is replayed
         // from another fingerprint during the grace window.
-        let current: string | null = refreshToken;
-        for (let i = 0; current && i < 100; i++) {
-          const row = await this.prisma.refreshToken.findUnique({ where: { token: current } });
-          if (!row) break;
-          await this.prisma.refreshToken.deleteMany({ where: { token: current } });
-          current = row.replacedBy;
-        }
+        await AuthService.revokeSession(this.prisma, refreshToken);
         throw new UnauthorizedException('Token fingerprint mismatch — session invalidated');
       }
     }

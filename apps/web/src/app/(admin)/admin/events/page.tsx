@@ -90,7 +90,7 @@ function EventDialog({
   const create = useMutation({
     // Reported inline by the form itself; a toast would say it twice.
     meta: { silent: true },
-    mutationFn: () => {
+    mutationFn: (): Promise<unknown> => {
       const common = {
         title: title.trim(),
         description: description.trim(),
