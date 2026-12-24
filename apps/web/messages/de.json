@@ -354,7 +354,10 @@
     "verifyEmailButton": "Konto anlegen",
     "verifyEmailInvalid": "Der Link ist ungültig oder abgelaufen. Bitte registriere dich erneut.",
     "verifyEmailError": "Bitte versuche es später erneut.",
-    "sessionEnded": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an."
+    "sessionEnded": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+    "passwordRemovedTitle": "Dein altes Passwort wurde entfernt",
+    "passwordRemovedText": "Deine E-Mail-Adresse war noch nicht bestätigt. Zu deiner Sicherheit gelten das alte Passwort und deine Kalender-Links nicht mehr, und andere Geräte sind abgemeldet. Du kannst jederzeit ein neues Passwort festlegen.",
+    "passwordRemovedLink": "Neues Passwort festlegen"
   },
   "bookmarks": {
     "title": "Gespeicherte Beiträge",

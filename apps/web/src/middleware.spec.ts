@@ -76,3 +76,13 @@ describe('auth redirects behind a TLS reverse proxy', () => {
     expect(response.headers.get('location')).toBe('https://192.168.1.121:4443/dashboard');
   });
 });
+
+describe('return from Google or LinkedIn', () => {
+  it('opens without a session, because the sign-in is only finished there', () => {
+    const at = (path: string) => middleware(new NextRequest(`http://localhost:3000${path}`)).headers.get('location');
+
+    expect(at('/auth/callback/google?code=c&state=s')).toBeNull();
+    expect(at('/auth/callback/linkedin?code=c&state=s')).toBeNull();
+    expect(at('/settings')).toContain('/login');
+  });
+});

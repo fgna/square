@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import * as ToastPrimitives from '@radix-ui/react-toast';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { X } from 'lucide-react';
@@ -133,11 +134,11 @@ export function Toaster() {
 
   return (
     <ToastProvider>
-      {toasts.map(({ id, title, description, variant }) => (
+      {toasts.map(({ id, title, description, variant, link }) => (
         <Toast
           key={id}
           variant={variant}
-          duration={variant === 'destructive' ? 8000 : 4000}
+          duration={link ? Infinity : variant === 'destructive' ? 8000 : 4000}
           onOpenChange={(open) => {
             if (!open) dismiss(id);
           }}
@@ -145,8 +146,19 @@ export function Toaster() {
           <div className="grid gap-0.5">
             <ToastTitle>{title}</ToastTitle>
             {description && <ToastDescription>{description}</ToastDescription>}
+            {link && (
+              <Link
+                href={link.href}
+                onClick={() => dismiss(id)}
+                className="mt-1 text-sm font-medium underline"
+                style={{ color: 'var(--theme-primary)' }}
+              >
+                {link.label}
+              </Link>
+            )}
           </div>
-          <ToastClose />
+          {/* A notice that stays needs a visible way out, on touch screens as well. */}
+          <ToastClose className={link ? 'opacity-100' : undefined} />
         </Toast>
       ))}
       <ToastViewport />

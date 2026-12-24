@@ -101,6 +101,7 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('public instance secur
     const owner = await signIn(email);
     expect(owner.user).toMatchObject({ id: early.body.user.id });
     expect(owner.user).not.toHaveProperty('emailVerifiedAt');
+    expect(owner.passwordRemoved).toBe(true);
     await http().get('/api/users/me').set(bearer(owner.accessToken)).expect(200);
     await http().get('/api/users/me').set(bearer(early.body.accessToken)).expect(401);
     await http().post('/api/auth/refresh').set('Cookie', cookie(early, 'refresh_token')).send({}).expect(401);
@@ -112,13 +113,14 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('public instance secur
     const both = await Promise.all(['google', 'linkedin'].map((provider) =>
       oauth.handleOAuthLogin(provider, { providerAccountId: randomUUID(), email: twice.email, emailVerified: true, name: 'Owner' })));
     expect((await prisma.oAuthAccount.findMany({ where: { userId: twice.id } })).map((a) => a.provider).sort()).toEqual(['google', 'linkedin']);
+    expect(both.filter((result) => result.passwordRemoved)).toHaveLength(1);
     for (const { refreshToken } of both) expect(await prisma.refreshToken.count({ where: { token: refreshToken } })).toBe(1);
     await login(twice.email).expect(401);
 
     // An address that was already confirmed keeps its password and sessions.
     const known = await member();
     await prisma.user.update({ where: { id: known.id }, data: { emailVerifiedAt: new Date() } });
-    await signIn(known.email);
+    expect(await signIn(known.email)).not.toHaveProperty('passwordRemoved');
     await http().get('/api/users/me').set(bearer(known.token)).expect(200);
     await login(known.email).expect(200);
   });

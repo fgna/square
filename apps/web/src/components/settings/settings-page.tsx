@@ -143,6 +143,11 @@ function PasswordCard({ hasPassword }: { hasPassword: boolean }) {
     },
   });
 
+  // The notice about a removed password links here; the card appears after the page has loaded.
+  useEffect(() => {
+    if (window.location.hash === '#password') document.getElementById('password')?.scrollIntoView({ block: 'start' });
+  }, []);
+
   useEffect(() => {
     if (!saved) return;
     const timer = setTimeout(() => setSaved(false), 2000);
@@ -150,7 +155,7 @@ function PasswordCard({ hasPassword }: { hasPassword: boolean }) {
   }, [saved]);
 
   return (
-    <Card>
+    <Card id="password" className="scroll-mt-24">
       <CardHeader>
         <CardTitle className="text-base">{hasPassword ? t('password.changeTitle') : t('password.setTitle')}</CardTitle>
         <CardDescription>

@@ -129,11 +129,13 @@ export class OAuthService {
         email: userInfo.email,
         userId: existingUser.id,
       };
+      let passwordRemoved = false;
       if (existingUser.emailVerifiedAt) await this.prisma.oAuthAccount.create({ data: link });
-      else await this.claimUnverifiedAccount(link);
+      else passwordRemoved = await this.claimUnverifiedAccount(link);
       const tokens = await this.authService.generateTokens(existingUser.id, existingUser.email, existingUser.role, fingerprint);
       const { isActive: _, emailVerifiedAt: _verified, ...user } = existingUser;
-      return { user, ...tokens };
+      // The web app then tells the member why the old password no longer works.
+      return { user, ...tokens, ...(passwordRemoved && { passwordRemoved }) };
     }
 
     if (!(await this.authService.signupsAllowed())) {
@@ -164,15 +166,15 @@ export class OAuthService {
   /**
    * Nobody has shown yet that this account's address is theirs, so somebody else
    * may have registered it in advance. The provider has now confirmed the owner:
-   * every older way in (password, sessions, other providers, calendar feed) ends.
+   * every older way in (password, sessions, other providers, calendar feed) ends. Returns whether there was a password.
    */
-  private async claimUnverifiedAccount(link: { provider: string; providerAccountId: string; email: string; userId: string }) {
+  private async claimUnverifiedAccount(link: { provider: string; providerAccountId: string; email: string; userId: string }): Promise<boolean> {
     const { userId } = link;
-    const changedAt = await this.prisma.$transaction(async (db) => {
+    const claimed = await this.prisma.$transaction(async (db) => {
       // Same lock and order as a password reset, so an overlapping sign-in cannot survive.
       await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
       // Another provider's sign-in may have confirmed the owner while this one waited.
-      const current = await db.user.findUnique({ where: { id: userId }, select: { emailVerifiedAt: true } });
+      const current = await db.user.findUnique({ where: { id: userId }, select: { emailVerifiedAt: true, passwordHash: true } });
       if (current?.emailVerifiedAt) {
         await db.oAuthAccount.create({ data: link });
         return null;
@@ -186,13 +188,14 @@ export class OAuthService {
       await db.oAuthAccount.deleteMany({ where: { userId } });
       await db.allCalendarSubscription.deleteMany({ where: { userId } });
       await db.oAuthAccount.create({ data: link });
-      return now;
+      return { at: now, hadPassword: !!current?.passwordHash };
     });
-    if (!changedAt) return;
+    if (!claimed) return false;
     // Access tokens from the second of the change are refused (see issuedAfter),
     // so the owner's own token has to be issued in the next one.
-    const nextSecond = (Math.floor(changedAt.getTime() / 1000) + 1) * 1000;
+    const nextSecond = (Math.floor(claimed.at.getTime() / 1000) + 1) * 1000;
     await new Promise((resolve) => setTimeout(resolve, Math.max(0, nextSecond - Date.now())));
+    return claimed.hadPassword;
   }
 
   private async exchangeGoogleCode(code: string, redirectUri: string) {
