@@ -37,7 +37,7 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('public instance secur
   const routes = () => {
     const server = app.getHttpAdapter().getInstance();
     const stack = (server._router?.stack ?? server.router.stack) as { route?: { path: string; methods: Record<string, boolean> } }[];
-    return stack.flatMap(({ route }) => !route?.path.startsWith('/api/') || route.path === '/api/*' ? [] :
+    return stack.flatMap(({ route }) => !route?.path.startsWith('/api/') || route.path === '/api/{*path}' ? [] :
       (['get', 'post', 'put', 'patch', 'delete'] as const).filter((m) => route.methods[m])
         .map((method) => ({ method, path: route.path.replace(/:[a-zA-Z]+(\([^)]*\))?\??/g, 'x') })));
   };

@@ -148,7 +148,7 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('managed child profile
     const reached: string[] = [];
     let child = await token(f, f.kids[0]);
     for (const { route } of routes) {
-      if (!route || !route.path.startsWith('/api/') || route.path === '/api/*') continue;
+      if (!route || !route.path.startsWith('/api/') || route.path === '/api/{*path}') continue;
       for (const method of ['get', 'post', 'put', 'patch', 'delete'].filter((m) => route.methods[m])) {
         const path = route.path.replace(/:\w+/g, 'x').replace(/\*.*$/, 'x');
         if (allowed.test(path) && !(path === '/api/users/me' && method !== 'get')) continue;

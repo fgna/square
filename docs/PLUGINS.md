@@ -177,7 +177,9 @@ an API client limited to `/api/p/<id>/…`. Texts come from `useTranslations('pl
 the Core mounts under `/api/p/<id>`. The global guards apply as for Core routes:
 members must be signed in, `ctx.Roles('ADMIN')` restricts a route,
 `ctx.CurrentUser()` gives the signed-in member. Plugins import NestJS decorators
-from `@nestjs/common` themselves.
+from `@nestjs/common` themselves. The API runs on NestJS 11 and Express 5: a wildcard
+needs a name (`*path`, which arrives as a list of segments), and `?a[b]=c` in an
+address is no longer read as a nested object.
 
 **Data and content pack** (usable in request handlers, not during `register`):
 

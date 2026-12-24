@@ -14,6 +14,7 @@ import { servePrivateFiles } from './uploads/private-files';
 import { S3Service } from './uploads/s3.service';
 import { setUploadHeaders } from './uploads/sandboxed-files';
 import { PrismaService } from './prisma/prisma.service';
+import { emptyBody } from './common/empty-body';
 import { GlobalExceptionFilter } from './common/filters/http-exception.filter';
 
 function validateConfig() {
@@ -36,6 +37,7 @@ async function bootstrap() {
   app.enableShutdownHooks();
   app.set('trust proxy', 1);
   app.use(cookieParser());
+  app.use(emptyBody);
 
   // Ensure uploads directory exists and serve as static files
   const uploadsDir = join(process.cwd(), 'uploads');
