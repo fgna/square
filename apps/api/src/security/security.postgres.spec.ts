@@ -31,7 +31,7 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('public instance secur
     const email = randomUUID() + '@example.test';
     const { id } = await prisma.user.create({ data: { name: 'Synthetic member', email, passwordHash } });
     const res = await login(email).expect(200);
-    return { id, email, token: res.body.accessToken as string, refresh: cookie(res, 'refresh_token') };
+    return { id, email, token: res.body.accessToken as string, refresh: cookie(res, 'refresh_token'), device: cookie(res, 'known_device') };
   }
   /** The application's own route table, so routes added later are covered. */
   const routes = () => {
@@ -115,6 +115,27 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('public instance secur
     await login(known.email).expect(200);
   });
 
+  it('ends a session when one of its replaced refresh tokens is used again later', async () => {
+    const m = await member();
+    const elsewhere = await login(m.email).expect(200);
+    const refresh = (value: string) => http().post('/api/auth/refresh').set('Cookie', value).send({});
+    const second = cookie(await refresh(m.refresh).expect(200), 'refresh_token');
+    const third = cookie(await refresh(second).expect(200), 'refresh_token');
+    await prisma.refreshToken.updateMany({ where: { userId: m.id, rotatedAt: { not: null } }, data: { rotatedAt: new Date(Date.now() - 60_000) } });
+    await refresh(m.refresh).expect(401);
+    await refresh(third).expect(401);
+    await refresh(cookie(elsewhere, 'refresh_token')).expect(200);
+  });
+
+  it('takes as long for an unknown address as for a wrong password', async () => {
+    const m = await member();
+    const timed = async (email: string) => { const start = performance.now(); await login(email, 'Wrong-password-1').expect(401); return performance.now() - start; };
+    const [wrong, unknown] = [[] as number[], [] as number[]];
+    for (let i = 0; i < 5; i++) { wrong.push(await timed(m.email)); unknown.push(await timed(randomUUID() + '@example.test')); }
+    const median = (values: number[]) => values.sort((a, b) => a - b)[2];
+    expect(median(unknown)).toBeGreaterThan(median(wrong) / 2);
+  });
+
   it('signs every device out when the password is replaced', async () => {
     const m = await member();
     const second = await login(m.email).expect(200);
@@ -163,6 +184,13 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('public instance secur
     expect(refused).not.toBe('');
     await login(m.email).expect(401);
     await login(other.email).expect(200);
+    // The owner still gets in where they signed in before, but cannot guess without end there either.
+    const known = (value: string, mark: string) => login(m.email, value).set('Cookie', mark);
+    const again = await known(password, m.device).expect(200);
+    expect(cookie(again, 'known_device')).not.toBe('');
+    await known(password, other.device).expect(401);
+    for (let i = 0; i < 10; i++) await known('Wrong-password-1', m.device).expect(401);
+    expect((await known(password, m.device).expect(401)).body.message).toMatch(/Too many/);
     // A stolen session cannot try out the current password either.
     const statuses: number[] = [];
     for (let i = 0; i < 11; i++) statuses.push((await http().post('/api/users/me/password').set(bearer(other.token)).send({ currentPassword: 'wrong', newPassword: 'Another-2-x' })).status);

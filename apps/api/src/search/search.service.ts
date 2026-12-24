@@ -10,6 +10,7 @@ export class SearchService {
   async search(q: string, limit = 10) {
     if (!q || q.trim().length < 2) return { posts: [], users: [], courses: [], events: [], recordings: [] };
 
+    limit = Math.max(1, Math.min(limit, 50));
     const term = q.trim();
     // Areas this instance has switched off are not searched.
     const on = instanceCapabilities;

@@ -98,6 +98,8 @@ export class MessagesService {
   async getMessages(conversationId: string, userId: string, page = 1, limit = 50) {
     await this.assertParticipant(conversationId, userId);
 
+    limit = Math.max(1, Math.min(limit, 100));
+    page = Math.max(1, page);
     const skip = (page - 1) * limit;
     const [data, total] = await Promise.all([
       this.prisma.message.findMany({

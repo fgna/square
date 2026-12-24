@@ -2,6 +2,6 @@
   "title": "Security fixes for sign-in, files and member content",
   "category": "fixed",
   "audience": "members and administrators",
-  "description": "Posts on topic pages can only be read after signing in, and hidden posts no longer open from bookmarks. Protected lesson files cannot be opened without a valid link any more. Areas an instance has switched off stay closed however the address is written, and no longer appear in search. If an address was never confirmed, the first sign-in with Google or LinkedIn removes a password set earlier and signs out all devices; a new password can be set in the settings. Libraries with known vulnerabilities were updated.",
+  "description": "Posts on topic pages can only be read after signing in, and hidden posts no longer open from bookmarks. Protected lesson files cannot be opened without a valid link any more. Areas an instance has switched off stay closed however the address is written, and no longer appear in search. If an address was never confirmed, the first sign-in with Google or LinkedIn removes a password set earlier and signs out all devices; a new password can be set in the settings. Somebody guessing a password can no longer lock its owner out of browsers they already use. A session ends if one of its old keys turns up again. Members can store up to 1 GB of uploads unless the operator sets another limit. Member exports no longer contain text that a spreadsheet would run as a formula. Square now needs Node.js 22.12 or newer. Libraries with known vulnerabilities were updated.",
   "pr": 198
 }

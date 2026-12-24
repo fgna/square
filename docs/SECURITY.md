@@ -8,12 +8,14 @@ before an instance goes on the internet (#154).
 | Attempt | Control | Proof |
 |---|---|---|
 | A stranger reads or changes data | Every route needs a sign-in unless it is on a short list of exceptions | `route-access.spec.ts`, `security.postgres.spec.ts` |
-| A stranger guesses passwords | At most 10 sign-ins per address in 15 minutes, and a limit per account across addresses | `security.postgres.spec.ts` |
-| A stranger finds out who has an account | Same answer for every address on password reset and verified registration ([PUBLIC-REGISTRATION.md](PUBLIC-REGISTRATION.md)) | `registration-verification.spec.ts` |
+| A stranger guesses passwords | At most 10 sign-ins per address in 15 minutes, and a limit per account across addresses. Browsers that signed in to the account before are counted apart, so guessing does not lock its owner out there | `security.postgres.spec.ts` |
+| A stranger finds out who has an account | Same answer for every address on sign-in, password reset and verified registration; sign-in also takes equally long ([PUBLIC-REGISTRATION.md](PUBLIC-REGISTRATION.md)) | `registration-verification.spec.ts` |
 | A member becomes admin or uses forged fields | Admin areas need the role from the database; unknown fields are refused | `security.postgres.spec.ts` |
 | A child or parent reaches another family | Child tokens are checked against profile, guardian and device on every request | `family.postgres.spec.ts` |
 | Someone keeps using a known password or a lost device | Replacing the password ends all sessions and family devices | `security.postgres.spec.ts` |
-| A member floods others or fills the disk | Limits per member for posts, comments, messages, groups, testimonials and uploads | both |
+| Somebody uses a stolen refresh token | A replaced token that turns up again later ends the whole session | `security.postgres.spec.ts` |
+| A member floods others or fills the disk | Limits per member for posts, comments, messages, groups, testimonials and uploads, and for the storage they use in total | both, `private-files.spec.ts` |
+| A member plants a formula in an admin's CSV export | Such text is exported as plain text | `input-limits.spec.ts` |
 | Somebody registers another person's address in advance | The first Google or LinkedIn sign-in with a never confirmed address removes the older password, sessions, linked providers and calendar links | `security.postgres.spec.ts` |
 | A stranger opens lesson files without a valid link | Files need a signed link; other spellings of their path are refused | `attachment-links.spec.ts` |
 | Someone reads the logs | No addresses, subjects, cookies, tokens or query strings in request and e-mail log lines | `log-content.spec.ts` |
@@ -40,6 +42,12 @@ missing or unsafe.
   Areas that are off are refused by the API as well, and left out of search and topic pages. A site for families usually needs
   neither feed nor messages.
 - **Require email verification** in Admin → Settings before public sign-ups are allowed.
+- `UPLOAD_QUOTA_MB`: what one member may store in total, 1024 by default. Admins have no limit.
+- With S3 storage (`S3_ENDPOINT` and so on): allow public reading for `uploads/*` (pictures)
+  **only**, never for the whole bucket. Lesson files are stored under `private/` and reach
+  members through the API against a signed link. Files stored before this change keep their
+  public address; upload them again to protect them.
+- `CORS_ORIGINS` and `NEXT_PUBLIC_APP_URL` also decide where a payment may return to.
 - HTTPS only. The reverse proxy ends TLS, redirects HTTP, sends HSTS and is the only
   service reachable from outside. PostgreSQL, Redis, the API and the web server are not.
 - The proxy sends `/api` and `/uploads` **directly to the API** and **replaces**

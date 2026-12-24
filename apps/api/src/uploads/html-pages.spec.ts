@@ -6,8 +6,8 @@ import { protectLessonAttachments } from './attachment-links';
 import { imageExtension } from './image-extension';
 
 function service() {
-  const prisma: any = { upload: { create: vi.fn(async ({ data }: any) => ({ id: 'u1', ...data })) } };
-  const s3: any = { upload: vi.fn(async (key: string) => `/uploads/${key}`) };
+  const prisma: any = { upload: { aggregate: vi.fn(async () => ({ _sum: { size: null } })), create: vi.fn(async ({ data }: any) => ({ id: 'u1', ...data })) } };
+  const s3: any = { privatePrefix: 'uploads', upload: vi.fn(async (key: string) => `/uploads/${key}`) };
   return { uploads: new UploadsService(prisma, s3), s3 };
 }
 

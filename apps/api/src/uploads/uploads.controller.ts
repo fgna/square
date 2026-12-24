@@ -22,10 +22,10 @@ export class UploadsController {
   @WriteLimit(30)
   @UseInterceptors(FileInterceptor('file', { storage: undefined, limits: { fileSize: 10 * 1024 * 1024 } }))
   uploadImage(
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: { id: string; role: string },
     @UploadedFile() file: Express.Multer.File,
   ) {
-    return this.uploads.uploadImage(user.id, file);
+    return this.uploads.uploadImage(user.id, file, user.role);
   }
 
   @Post('file')
