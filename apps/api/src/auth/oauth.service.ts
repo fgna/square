@@ -113,7 +113,7 @@ export class OAuthService {
 
     const existingUser = await this.prisma.user.findUnique({
       where: { email: userInfo.email.toLowerCase().trim() },
-      select: { id: true, email: true, name: true, role: true, avatarUrl: true, membershipTier: true, isActive: true },
+      select: { id: true, email: true, name: true, role: true, avatarUrl: true, membershipTier: true, isActive: true, emailVerifiedAt: true },
     });
 
     if (existingUser) {
@@ -123,16 +123,16 @@ export class OAuthService {
       if (!existingUser.isActive) {
         throw new UnauthorizedException('Account is deactivated');
       }
-      await this.prisma.oAuthAccount.create({
-        data: {
-          provider,
-          providerAccountId: userInfo.providerAccountId,
-          email: userInfo.email,
-          userId: existingUser.id,
-        },
-      });
+      const link = {
+        provider,
+        providerAccountId: userInfo.providerAccountId,
+        email: userInfo.email,
+        userId: existingUser.id,
+      };
+      if (existingUser.emailVerifiedAt) await this.prisma.oAuthAccount.create({ data: link });
+      else await this.claimUnverifiedAccount(link);
       const tokens = await this.authService.generateTokens(existingUser.id, existingUser.email, existingUser.role, fingerprint);
-      const { isActive: _, ...user } = existingUser;
+      const { isActive: _, emailVerifiedAt: _verified, ...user } = existingUser;
       return { user, ...tokens };
     }
 
@@ -145,6 +145,7 @@ export class OAuthService {
         email: userInfo.email.toLowerCase().trim(),
         name: userInfo.name,
         avatarUrl: userInfo.avatarUrl,
+        ...(userInfo.emailVerified && { emailVerifiedAt: new Date() }),
         oauthAccounts: {
           create: {
             provider,
@@ -158,6 +159,33 @@ export class OAuthService {
 
     const tokens = await this.authService.generateTokens(newUser.id, newUser.email, newUser.role, fingerprint);
     return { user: newUser, ...tokens };
+  }
+
+  /**
+   * Nobody has shown yet that this account's address is theirs, so somebody else
+   * may have registered it in advance. The provider has now confirmed the owner:
+   * every older way in (password, sessions, other providers, calendar feed) ends.
+   */
+  private async claimUnverifiedAccount(link: { provider: string; providerAccountId: string; email: string; userId: string }) {
+    const { userId } = link;
+    const changedAt = await this.prisma.$transaction(async (db) => {
+      // Same lock and order as a password reset, so an overlapping sign-in cannot survive.
+      await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      const now = new Date();
+      await db.user.update({
+        where: { id: userId },
+        data: { passwordHash: null, passwordChangedAt: now, emailVerifiedAt: now, calendarToken: null },
+      });
+      await db.refreshToken.deleteMany({ where: { userId } });
+      await db.oAuthAccount.deleteMany({ where: { userId } });
+      await db.allCalendarSubscription.deleteMany({ where: { userId } });
+      await db.oAuthAccount.create({ data: link });
+      return now;
+    });
+    // Access tokens from the second of the change are refused (see issuedAfter),
+    // so the owner's own token has to be issued in the next one.
+    const nextSecond = (Math.floor(changedAt.getTime() / 1000) + 1) * 1000;
+    await new Promise((resolve) => setTimeout(resolve, Math.max(0, nextSecond - Date.now())));
   }
 
   private async exchangeGoogleCode(code: string, redirectUri: string) {

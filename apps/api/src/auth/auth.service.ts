@@ -109,6 +109,8 @@ export class AuthService {
         email,
         name: dto.name,
         passwordHash,
+        // The invitation was sent to exactly this address.
+        ...(dto.inviteToken && { emailVerifiedAt: new Date() }),
       },
       select: {
         id: true,
@@ -144,7 +146,7 @@ export class AuthService {
     let user;
     try {
       user = await this.prisma.user.create({
-        data: { email: pending.email, name: pending.name, passwordHash: pending.passwordHash },
+        data: { email: pending.email, name: pending.name, passwordHash: pending.passwordHash, emailVerifiedAt: new Date() },
         select: { id: true, email: true, name: true, role: true, avatarUrl: true, membershipTier: true, createdAt: true },
       });
     } catch (error) {

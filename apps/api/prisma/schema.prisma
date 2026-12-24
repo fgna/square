@@ -18,6 +18,9 @@ model User {
   id            String         @id @default(cuid())
   /// Null only for managed child profiles (#113), which have no email address.
   email         String?        @unique
+  /// When control of the address was shown: verification link, invitation or a
+  /// provider sign-in. Null: unknown, also for accounts from before this field.
+  emailVerifiedAt DateTime?
   passwordHash  String?
   /// Set by password recovery (#88); access tokens issued before it are rejected.
   passwordChangedAt DateTime?

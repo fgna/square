@@ -14,6 +14,8 @@ before an instance goes on the internet (#154).
 | A child or parent reaches another family | Child tokens are checked against profile, guardian and device on every request | `family.postgres.spec.ts` |
 | Someone keeps using a known password or a lost device | Replacing the password ends all sessions and family devices | `security.postgres.spec.ts` |
 | A member floods others or fills the disk | Limits per member for posts, comments, messages, groups, testimonials and uploads | both |
+| Somebody registers another person's address in advance | The first Google or LinkedIn sign-in with a never confirmed address removes the older password, sessions, linked providers and calendar links | `security.postgres.spec.ts` |
+| A stranger opens lesson files without a valid link | Files need a signed link; other spellings of their path are refused | `attachment-links.spec.ts` |
 | Someone reads the logs | No addresses, subjects, cookies, tokens or query strings in request and e-mail log lines | `log-content.spec.ts` |
 
 Adding a public route without listing it, or an admin route without the role, fails
@@ -35,7 +37,7 @@ missing or unsafe.
 - `CORS_ORIGINS`*: exactly the instance's own addresses.
 - `THROTTLE_DISABLE`*: never set. It is for isolated tests.
 - `SQUARE_CAPABILITIES` and `NEXT_PUBLIC_SQUARE_CAPABILITIES`: only what the instance uses.
-  Areas that are off are refused by the API as well. A site for families usually needs
+  Areas that are off are refused by the API as well, and left out of search and topic pages. A site for families usually needs
   neither feed nor messages.
 - **Require email verification** in Admin → Settings before public sign-ups are allowed.
 - HTTPS only. The reverse proxy ends TLS, redirects HTTP, sends HSTS and is the only

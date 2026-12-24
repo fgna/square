@@ -43,7 +43,7 @@
     "dompurify": "^3.4.11",
     "lowlight": "^3.3.0",
     "lucide-react": "^0.468.0",
-    "next": "^15.5.24",
+    "next": "^15.5.28",
     "next-intl": "^4.13.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

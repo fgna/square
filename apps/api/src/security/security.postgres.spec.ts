@@ -70,7 +70,7 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('public instance secur
       if (status !== 401) open.push(`${method.toUpperCase()} ${path} ${status}`);
     }
     expect(open.map((r) => r.replace(/ \d+$/, '')).filter((r) =>
-      !/^(GET|POST) \/api\/(calendar\/(all\/)?x\/feed\.ics|categories(\/x(\/content)?)?|platform\/branding|testimonials|auth\/.*|family\/devices\/current(\/\w+)?|billing\/webhook|gamification\/issuer\/(events|spends)|gdpr\/consent\/anonymous)$/.test(r))).toEqual([]);
+      !/^(GET|POST) \/api\/(calendar\/(all\/)?x\/feed\.ics|categories(\/x)?|platform\/branding|testimonials|auth\/.*|family\/devices\/current(\/\w+)?|billing\/webhook|gamification\/issuer\/(events|spends)|gdpr\/consent\/anonymous)$/.test(r))).toEqual([]);
   }, 60_000);
 
   it('gives a member no admin route and no way to a higher role', async () => {
@@ -88,6 +88,31 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('public instance secur
     }
     expect(before?.role).toBe('MEMBER');
     expect(await stored()).toEqual(before);
+  });
+
+  it('gives an account registered in advance to the person the provider confirms, and to nobody else', async () => {
+    const { OAuthService } = await import('../auth/oauth.service');
+    const oauth = app.get(OAuthService) as any;
+    const signIn = (email: string) => oauth.handleOAuthLogin('google', { providerAccountId: randomUUID(), email, emailVerified: true, name: 'Owner' });
+    const email = randomUUID() + '@example.test';
+    const early = await http().post('/api/auth/register').set('X-Forwarded-For', from()).send({ email, name: 'Somebody else', password }).expect(201);
+    await prisma.oAuthAccount.create({ data: { userId: early.body.user.id, provider: 'linkedin', providerAccountId: randomUUID(), email: 'other@example.test' } });
+
+    const owner = await signIn(email);
+    expect(owner.user).toMatchObject({ id: early.body.user.id });
+    expect(owner.user).not.toHaveProperty('emailVerifiedAt');
+    await http().get('/api/users/me').set(bearer(owner.accessToken)).expect(200);
+    await http().get('/api/users/me').set(bearer(early.body.accessToken)).expect(401);
+    await http().post('/api/auth/refresh').set('Cookie', cookie(early, 'refresh_token')).send({}).expect(401);
+    await login(email).expect(401);
+    expect((await prisma.oAuthAccount.findMany({ where: { userId: owner.user.id } })).map((a) => a.provider)).toEqual(['google']);
+
+    // An address that was already confirmed keeps its password and sessions.
+    const known = await member();
+    await prisma.user.update({ where: { id: known.id }, data: { emailVerifiedAt: new Date() } });
+    await signIn(known.email);
+    await http().get('/api/users/me').set(bearer(known.token)).expect(200);
+    await login(known.email).expect(200);
   });
 
   it('signs every device out when the password is replaced', async () => {

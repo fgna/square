@@ -44,7 +44,8 @@ export function parseCapabilities(value: string | undefined): ReadonlySet<Capabi
 }
 
 export function disabledApiCapability(path: string, enabled: ReadonlySet<Capability>): Capability | undefined {
-  const pathname = path.split('?')[0];
+  // Express matches routes without regard to case, so this check must as well.
+  const pathname = path.split('?')[0].toLowerCase();
   // Recording endpoints share the events controller, but have their own switch.
   if (ROUTES.recordings.some((pattern) => pattern.test(pathname))) {
     return enabled.has('recordings') ? undefined : 'recordings';
