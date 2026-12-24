@@ -3,5 +3,5 @@
   "category": "fixed",
   "audience": "members and administrators",
   "description": "Posts on topic pages can only be read after signing in, and hidden posts no longer open from bookmarks. Protected lesson files cannot be opened without a valid link any more. Areas an instance has switched off stay closed however the address is written, and no longer appear in search. If an address was never confirmed, the first sign-in with Google or LinkedIn removes a password set earlier and signs out all devices; a new password can be set in the settings. Libraries with known vulnerabilities were updated.",
-  "pr": 0
+  "pr": 198
 }
