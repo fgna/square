@@ -1,6 +1,6 @@
 {
   "title": "Newer server framework and protection for older lesson files",
-  "category": "changed",
+  "category": "improved",
   "audience": "administrators",
   "description": "The API now runs on NestJS 11, which closes the last known vulnerabilities in the libraries it uses at run time. Instances with S3 storage can move lesson files uploaded before the last security update out of the public folder with one command, described in docs/SECURITY.md. Plugins with wildcard routes need the new notation.",
   "pr": 199
