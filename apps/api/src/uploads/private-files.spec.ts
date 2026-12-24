@@ -77,6 +77,10 @@ describe('lesson files with S3 storage', () => {
   it('keeps pages isolated and pictures at the public address', async () => {
     const page = await uploads.uploadFile('a1', file('page.html', 'text/html', '<p>x</p>'), 'ADMIN');
     await request(app).get(signUploadPath(page.url)).expect(200).expect('Content-Security-Policy', /^sandbox/);
+    // Named like a document, it is served as one and never runs.
+    const disguised = await uploads.uploadFile('a1', file('page.docx', 'text/html', '<script>1</script>'), 'ADMIN');
+    const served = await request(app).get(signUploadPath(disguised.url)).expect(200).expect('X-Content-Type-Options', 'nosniff');
+    expect(served.headers['content-type']).toMatch(/wordprocessingml/);
     const picture = await uploads.uploadImage('m1', file('a.gif', 'image/gif', 'GIF89a'));
     expect(picture.url).toMatch(/^https:\/\/cdn\.example\.test\/uploads\/m1\//);
     // Only private objects are read through this route.

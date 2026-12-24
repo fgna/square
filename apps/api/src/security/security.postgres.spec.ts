@@ -107,6 +107,14 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('public instance secur
     await login(email).expect(401);
     expect((await prisma.oAuthAccount.findMany({ where: { userId: owner.user.id } })).map((a) => a.provider)).toEqual(['google']);
 
+    // Two providers at once: only the first ends the older ways in, and both sign-ins hold.
+    const twice = await member();
+    const both = await Promise.all(['google', 'linkedin'].map((provider) =>
+      oauth.handleOAuthLogin(provider, { providerAccountId: randomUUID(), email: twice.email, emailVerified: true, name: 'Owner' })));
+    expect((await prisma.oAuthAccount.findMany({ where: { userId: twice.id } })).map((a) => a.provider).sort()).toEqual(['google', 'linkedin']);
+    for (const { refreshToken } of both) expect(await prisma.refreshToken.count({ where: { token: refreshToken } })).toBe(1);
+    await login(twice.email).expect(401);
+
     // An address that was already confirmed keeps its password and sessions.
     const known = await member();
     await prisma.user.update({ where: { id: known.id }, data: { emailVerifiedAt: new Date() } });

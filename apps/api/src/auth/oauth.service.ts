@@ -171,6 +171,12 @@ export class OAuthService {
     const changedAt = await this.prisma.$transaction(async (db) => {
       // Same lock and order as a password reset, so an overlapping sign-in cannot survive.
       await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      // Another provider's sign-in may have confirmed the owner while this one waited.
+      const current = await db.user.findUnique({ where: { id: userId }, select: { emailVerifiedAt: true } });
+      if (current?.emailVerifiedAt) {
+        await db.oAuthAccount.create({ data: link });
+        return null;
+      }
       const now = new Date();
       await db.user.update({
         where: { id: userId },
@@ -182,6 +188,7 @@ export class OAuthService {
       await db.oAuthAccount.create({ data: link });
       return now;
     });
+    if (!changedAt) return;
     // Access tokens from the second of the change are refused (see issuedAfter),
     // so the owner's own token has to be issued in the next one.
     const nextSecond = (Math.floor(changedAt.getTime() / 1000) + 1) * 1000;

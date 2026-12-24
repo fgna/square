@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
+import { extname } from 'path';
 import type { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import type { S3Service } from './s3.service';
@@ -26,7 +27,9 @@ export function servePrivateFiles(s3: S3Service) {
       res.status(object.ContentRange ? 206 : 200);
       res.setHeader('Accept-Ranges', 'bytes');
       res.setHeader('Cache-Control', 'private, max-age=0');
-      res.setHeader('Content-Type', object.ContentType ?? 'application/octet-stream');
+      // By extension, as on disk: the type sent with the upload could turn a
+      // document's name into a page without the isolation above.
+      res.type(extname(key) || 'application/octet-stream');
       if (object.ContentLength !== undefined) res.setHeader('Content-Length', object.ContentLength);
       if (object.ContentRange) res.setHeader('Content-Range', object.ContentRange);
       const body = object.Body as Readable;
