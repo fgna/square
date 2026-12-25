@@ -2,5 +2,6 @@
   "title": "Show visitors a trailer",
   "category": "new",
   "audience": "admins",
-  "description": "Admins can upload a video, or link one from Loom, Vimeo or YouTube, as a trailer for visitors under Admin → Settings. It appears on the public landing page and as a button on the sign-in page, and loads only when somebody taps it. This video can be watched without an account. Without a trailer both pages stay as they were. Requires a database migration."
+  "description": "Admins can upload a video, or link one from Loom, Vimeo or YouTube, as a trailer for visitors under Admin → Settings. It appears on the public landing page and as a button on the sign-in page, and loads only when somebody taps it. This video can be watched without an account. Without a trailer both pages stay as they were. Requires a database migration.",
+  "pr": 200
 }
