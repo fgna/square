@@ -11,6 +11,8 @@ export interface Branding {
   joinUrl?: string | null;
   androidAppDownloadEnabled?: boolean;
   androidAppDownloadUrl?: string | null;
+  /** An admin set a trailer for visitors. */
+  hasTrailer?: boolean;
 }
 
 /** Name, logo and sign-up setting from Admin → Settings (public: also used before sign-in). */

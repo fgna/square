@@ -573,6 +573,8 @@ model PlatformSettings {
   androidAppDownloadUrl     String?
   /// Loom/Vimeo/YouTube link shown to new members in onboarding and on the dashboard.
   welcomeVideoUrl String?
+  /// Uploaded video or Loom/Vimeo/YouTube link on the public landing page. Everybody can watch it.
+  trailerVideoUrl String?
   /// Daily e-mail reminding members to complete their journal (off by default).
   journalReminders    Boolean @default(false)
   /// Default time of that reminder in PLATFORM_TIME_ZONE ("HH:MM").

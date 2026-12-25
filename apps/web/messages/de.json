@@ -1265,6 +1265,9 @@
     "markComplete": "Als erledigt markieren"
   },
   "landingUI": {
+    "trailer": "Trailer ansehen",
+    "trailerLoading": "Trailer wird geladen …",
+    "trailerFailed": "Der Trailer lässt sich gerade nicht abspielen. Noch einmal versuchen",
     "signin": "Anmelden",
     "start": "Jetzt starten",
     "heroPrefix": "Deine Community.",
@@ -1409,6 +1412,10 @@
     "logoHint": "Erscheint oben links anstelle des Namens. Am besten wirkt ein breites Logo auf transparentem oder dunklem Hintergrund.",
     "appIcon": "App-Icon",
     "appIconHint": "Erscheint auf dem Startbildschirm, wenn Mitglieder die Seite dort ablegen, und im Browser-Tab. Quadratisches Bild, mindestens 512 × 512 Pixel. Ohne Icon erscheint der Anfangsbuchstabe des Namens.",
+    "trailer": "Trailer für Besucher",
+    "trailerDescription": "Er erscheint auf der Startseite und bei der Anmeldung. Er wird erst geladen, wenn jemand darauf tippt.",
+    "trailerLink": "Link zum Trailer",
+    "trailerHint": "Achtung: Dieses Video ist öffentlich. Jeder kann es ohne Konto ansehen. Lade ein Video hoch oder füge einen Freigabelink von Loom, Vimeo oder YouTube ein. Leer lassen für keinen Trailer. Nach dem Speichern dauert es bis zu fünf Minuten, bis er auf der Startseite erscheint.",
     "welcomeVideoPreview": "Gespeichertes Video, so wie Mitglieder es sehen",
     "saved": "Einstellungen gespeichert",
     "onboarding": "Willkommenstour",

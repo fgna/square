@@ -16,6 +16,16 @@ plays only inside the platform. External links keep working.
   screen while the link is valid; the signature only prevents passing a
   permanent link around.
 
+## Trailer for visitors
+
+Admin → Settings → "Trailer for visitors" takes an uploaded video or a
+Loom, Vimeo or YouTube link. **This one video is public**: visitors watch it
+on the landing page or on the sign-in page. With a start page plugin only the
+sign-in page is shown, so the button there is the one they meet. A page loads nothing until somebody taps it; then
+`GET /api/platform/trailer` returns a fresh signed link (or the player address).
+Emptying the field removes the trailer, and the uploaded file if nothing else
+uses it. The landing page is cached, so a change can take up to five minutes.
+
 ## Format
 
 **MP4 or QuickTime MOV with H.264 video** is accepted; every current browser

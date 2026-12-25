@@ -16,6 +16,7 @@ const PUBLIC_ROUTES: Record<string, string> = {
   'GET /family/devices/current': 'family device cookie',
   'GET /health': 'no data',
   'GET /platform/branding': 'name and look of the sign-in page',
+  'GET /platform/trailer': 'video an admin chose for visitors',
   'GET /testimonials': 'approved testimonials only',
   'POST /auth/login': 'password',
   'POST /auth/logout': 'refresh cookie',
