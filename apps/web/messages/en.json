@@ -1265,6 +1265,9 @@
     "markComplete": "Mark completed"
   },
   "landingUI": {
+    "trailer": "Watch the trailer",
+    "trailerLoading": "Loading the trailer…",
+    "trailerFailed": "The trailer cannot be played right now. Try again",
     "signin": "Sign in",
     "start": "Get started",
     "heroPrefix": "Your community.",
@@ -1409,6 +1412,10 @@
     "logoHint": "Shown top left instead of the name. A wide logo on a transparent or dark background works best.",
     "appIcon": "App icon",
     "appIconHint": "Shown on the home screen when members add the site to it, and in the browser tab. Square image, at least 512 × 512 pixels. Without one, the first letter of the name is shown.",
+    "trailer": "Trailer for visitors",
+    "trailerDescription": "It appears on the landing page and on the sign-in page. It loads only when somebody taps it.",
+    "trailerLink": "Trailer link",
+    "trailerHint": "This video is public: everybody can watch it without an account. Upload a video, or paste a Loom, Vimeo or YouTube share link. Leave empty for no trailer. After saving it can take up to five minutes until it appears on the landing page.",
     "welcomeVideoPreview": "Saved video, as members see it",
     "saved": "Settings saved",
     "onboarding": "Onboarding",

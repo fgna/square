@@ -377,27 +377,30 @@ export class AdminService {
       if (icon && !isOwnUploadPath(icon)) throw new BadRequestException('App icon must be an uploaded image');
       data.appIconUrl = icon;
     }
-    if (data.welcomeVideoUrl !== undefined) {
-      const url = data.welcomeVideoUrl?.trim() || null;
+    const videos = (['welcomeVideoUrl', 'trailerVideoUrl'] as const).filter((field) => data[field] !== undefined);
+    for (const field of videos) {
+      const url = data[field]?.trim() || null;
       // Same as course videos: an uploaded video (must exist), or a host that
       // is embedded and allowed by frame-src.
       if (url && isHostedVideo(url)) {
         if (!hostedVideoExists(url)) throw new BadRequestException('Uploaded video not found');
       } else if (url && !toVideoEmbed(url)) {
-        throw new BadRequestException('Welcome video must be an uploaded video or a Loom, Vimeo or YouTube link');
+        const name = field === 'welcomeVideoUrl' ? 'Welcome video' : 'Trailer';
+        throw new BadRequestException(`${name} must be an uploaded video or a Loom, Vimeo or YouTube link`);
       }
-      data.welcomeVideoUrl = url;
-      previousWelcome = (await this.prisma.platformSettings.findUnique({ where: { id: 'default' }, select: { welcomeVideoUrl: true } }))?.welcomeVideoUrl ?? null;
+      data[field] = url;
     }
+    const previous = videos.length
+      ? await this.prisma.platformSettings.findUnique({ where: { id: 'default' }, select: { welcomeVideoUrl: true, trailerVideoUrl: true } })
+      : null;
     const settings = await this.prisma.platformSettings.upsert({
       where: { id: 'default' },
       create: { id: 'default', ...data, updatedAt: new Date() },
       update: { ...data, updatedAt: new Date() },
     });
-    // A replaced uploaded welcome video is deleted unless something else uses it.
-    if (previousWelcome && previousWelcome !== settings.welcomeVideoUrl) {
-      await deleteUnusedHostedVideos(this.prisma, [previousWelcome], this.logger);
-    }
+    // A replaced uploaded video is deleted unless something else uses it.
+    const replaced = videos.map((field) => previous?.[field]).filter((url, i) => url && url !== settings[videos[i]]);
+    if (replaced.length) await deleteUnusedHostedVideos(this.prisma, replaced, this.logger);
     return settings;
   }
 }

@@ -263,6 +263,23 @@ export default function PlatformSettingsPage() {
 
       <Card>
         <CardHeader>
+          <CardTitle className="text-base">{t('trailer')}</CardTitle>
+          <CardDescription>{t('trailerDescription')}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <Input
+            aria-label={t('trailerLink')}
+            placeholder="https://www.loom.com/share/… · https://vimeo.com/… · https://youtu.be/…"
+            value={form.trailerVideoUrl ?? ''}
+            onChange={e => set('trailerVideoUrl', e.target.value)}
+          />
+          <p className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>{t('trailerHint')}</p>
+          <VideoUploadButton onUploaded={(url) => set('trailerVideoUrl', url)} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="text-base">{t('journalReminderTitle')}</CardTitle>
           <CardDescription>{t('journalReminderDescription')}</CardDescription>
         </CardHeader>

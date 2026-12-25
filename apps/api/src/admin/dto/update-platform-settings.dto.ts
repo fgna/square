@@ -83,6 +83,13 @@ export class UpdatePlatformSettingsDto {
   @MaxLength(500)
   welcomeVideoUrl?: string | null;
 
+  @ApiPropertyOptional({ description: 'Public trailer on the landing page: uploaded video or Loom, Vimeo or YouTube link; empty or null removes it' })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsString()
+  @MaxLength(500)
+  trailerVideoUrl?: string | null;
+
   @ApiPropertyOptional({ description: 'Send members a daily journal reminder (off by default)' })
   @IsOptional()
   @IsBoolean()

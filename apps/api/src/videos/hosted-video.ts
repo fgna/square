@@ -50,7 +50,7 @@ export function videoMaxBytes(): number {
 
 /**
  * Deletes hosted video files that no lesson, recording, post attachment or
- * the welcome video points to any more. Called after a video was replaced or its
+ * the welcome video or trailer points to any more. Called after a video was replaced or its
  * lesson/recording deleted, and by the daily clean-up.
  */
 export async function deleteUnusedHostedVideos(prisma: PrismaService, urls: (string | null | undefined)[], logger: Logger) {
@@ -59,7 +59,7 @@ export async function deleteUnusedHostedVideos(prisma: PrismaService, urls: (str
     const [lessons, recordings, welcome, posts] = await Promise.all([
       prisma.lesson.count({ where: { videoUrl: url } }),
       prisma.recording.count({ where: { url } }),
-      prisma.platformSettings.count({ where: { welcomeVideoUrl: url } }),
+      prisma.platformSettings.count({ where: { OR: [{ welcomeVideoUrl: url }, { trailerVideoUrl: url }] } }),
       prisma.postAttachment.count({ where: { url } }),
     ]);
     if (lessons > 0 || recordings > 0 || welcome > 0 || posts > 0) continue;
