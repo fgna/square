@@ -2,5 +2,5 @@
   "title": "The forum shows new posts without a reload",
   "category": "fixed",
   "audience": "members",
-  "description": "An open forum kept showing the old list, even while the bell already announced a new post. The forum now updates when members return to the tab and when the bell reports something new."
+  "description": "An open forum kept showing the old list, even while the bell already announced a new post. The forum now updates when members return to the tab and when the bell reports something new. The post being read or commented on stays in place, and the bell also keeps checking in a tab that was opened in the background."
 }

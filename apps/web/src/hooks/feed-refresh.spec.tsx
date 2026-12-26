@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FEED_FRESH_MS, useFeed } from './use-feed';
-import { useRefreshFeedOnNewNotification } from './use-notifications';
+import { useRefreshFeedOnNewNotification, useUnreadCount } from './use-notifications';
+import { useAuthStore } from '@/store/auth.store';
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api-client', () => ({ default: { get } }));
@@ -71,5 +72,29 @@ describe('the open forum shows new posts without a reload', () => {
 
     rerender({ unread: 1 });
     await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  });
+
+  it('keeps polling the bell in a tab that was loaded in the background', async () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      useAuthStore.setState({ isAuthenticated: true });
+      get.mockResolvedValue({ data: { count: 0 } });
+      const client = new QueryClient();
+      renderHook(() => useUnreadCount(), {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
+      });
+      await act(() => vi.advanceTimersByTimeAsync(35_000));
+      expect(get).toHaveBeenCalledTimes(1);
+
+      visibility.mockReturnValue('visible');
+      await act(() => vi.advanceTimersByTimeAsync(35_000));
+      expect(get).toHaveBeenCalledTimes(2);
+    } finally {
+      useAuthStore.setState({ isAuthenticated: false });
+      vi.useRealTimers();
+    }
   });
 });

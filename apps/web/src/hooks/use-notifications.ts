@@ -10,10 +10,10 @@ export function useUnreadCount() {
     queryKey: ['notifications', 'unread-count'],
     queryFn: () => apiClient.get('/notifications/unread-count').then((r) => r.data),
     enabled: isAuthenticated,
-    // This is foreground polling, not operating-system push delivery.
-    refetchInterval: () =>
-      typeof document !== 'undefined' && document.visibilityState === 'visible' &&
-      typeof navigator !== 'undefined' && navigator.onLine ? 30_000 : false,
+    // Foreground polling, not operating-system push delivery: React Query skips
+    // hidden tabs and waits while offline. Do not turn the interval off here for
+    // a hidden tab: nothing would turn it back on when the member returns.
+    refetchInterval: 30_000,
   });
 }
 
