@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import { useAuthStore } from '@/store/auth.store';
@@ -9,11 +10,26 @@ export function useUnreadCount() {
     queryKey: ['notifications', 'unread-count'],
     queryFn: () => apiClient.get('/notifications/unread-count').then((r) => r.data),
     enabled: isAuthenticated,
-    // This is foreground polling, not operating-system push delivery.
-    refetchInterval: () =>
-      typeof document !== 'undefined' && document.visibilityState === 'visible' &&
-      typeof navigator !== 'undefined' && navigator.onLine ? 30_000 : false,
+    // Foreground polling, not operating-system push delivery: React Query skips
+    // hidden tabs and waits while offline. Do not turn the interval off here for
+    // a hidden tab: nothing would turn it back on when the member returns.
+    refetchInterval: 30_000,
   });
+}
+
+/**
+ * Reloads the feed when the unread count rises. The bell polls but the feed
+ * does not, so the bell could announce a post the open forum did not show.
+ */
+export function useRefreshFeedOnNewNotification(count: number | undefined) {
+  const queryClient = useQueryClient();
+  const previous = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (count === undefined) return;
+    const rose = previous.current !== undefined && count > previous.current;
+    previous.current = count;
+    if (rose) queryClient.invalidateQueries({ queryKey: ['feed'] });
+  }, [count, queryClient]);
 }
 
 export function useNotifications(page = 1) {

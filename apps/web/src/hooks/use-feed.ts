@@ -2,10 +2,18 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import type { PaginatedPosts } from '@community/shared';
 
+/**
+ * How long a loaded feed counts as current. Shorter than the app-wide five
+ * minutes: a member coming back to the tab expects to see what was posted.
+ */
+export const FEED_FRESH_MS = 30_000;
+
 export function useFeed(page = 1, limit = 20, type?: string, prioritize?: string, enabled = true) {
   return useQuery({
     queryKey: ['feed', page, limit, type, prioritize],
     enabled,
+    staleTime: FEED_FRESH_MS,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const params: Record<string, any> = { page, limit };
       if (type) params.type = type;
