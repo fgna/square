@@ -1,3 +1,4 @@
+import { escapeHtml } from './escape-html';
 import { firstName } from './mail-format';
 import { htmlToText } from './html-to-text';
 
@@ -15,15 +16,6 @@ export interface AnnouncementMail {
   content: string;
   /** e.g. ['audio/mpeg', 'video/mp4'], to say what the post carries. */
   attachmentTypes: string[];
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 function cut(text: string, max: number): string {
