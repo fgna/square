@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useUnreadCount, useNotifications, useMarkAllRead, useMarkRead } from '@/hooks/use-notifications';
+import { useUnreadCount, useNotifications, useMarkAllRead, useMarkRead, useRefreshFeedOnNewNotification } from '@/hooks/use-notifications';
 import { getInitials } from '@community/shared';
 import type { Notification, NotificationType } from '@community/shared';
 
@@ -113,6 +113,7 @@ export function NotificationBell() {
   const t = useTranslations('notifications');
   const [open, setOpen] = useState(false);
   const { data: countData } = useUnreadCount();
+  useRefreshFeedOnNewNotification(countData?.count);
   const { data: notifications, refetch, isFetching } = useNotifications(1);
   const markAllRead = useMarkAllRead();
 
