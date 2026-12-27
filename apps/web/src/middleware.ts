@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { isPathEnabled } from './lib/capabilities';
-import { HOME_PATH, HOME_PLUGIN } from './plugins/home.generated';
+import { HOME_PATH, HOME_PLUGIN, WASM } from './plugins/home.generated';
 import { LAST_PAGE_COOKIE, START_PAGE_COOKIE, resumeTarget, startPageChoice } from './lib/start-page';
 
 // /auth/callback/ is where Google and LinkedIn return to: the sign-in is only finished there.
@@ -36,9 +36,13 @@ function apiOrigin(): string {
   }
 }
 
-export function buildCspHeader(nonce: string): string {
+// Compiling WebAssembly only; eval and inline scripts stay blocked.
+const WASM_SOURCE = "'wasm-unsafe-eval'";
+
+export function buildCspHeader(nonce: string, wasm = WASM): string {
   const api = apiOrigin();
   const scriptSrc = ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'"];
+  if (wasm) scriptSrc.push(WASM_SOURCE);
   if (process.env.NODE_ENV !== 'production') {
     scriptSrc.push("'unsafe-eval'");
   }
@@ -68,9 +72,9 @@ export function buildCspHeader(nonce: string): string {
 
 // The offline page a plugin ships is static and anonymous: no nonce, so no
 // inline script, and it talks to nobody but this site.
-const OFFLINE_CSP = [
+export const buildOfflineCsp = (wasm = WASM) => [
   "default-src 'self'",
-  "script-src 'self'",
+  `script-src 'self'${wasm ? ` ${WASM_SOURCE}` : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "media-src 'self' data: blob:",
@@ -79,6 +83,7 @@ const OFFLINE_CSP = [
   "base-uri 'none'",
   "form-action 'self'",
 ].join('; ');
+const OFFLINE_CSP = buildOfflineCsp();
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

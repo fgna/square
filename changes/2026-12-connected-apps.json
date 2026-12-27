@@ -1,0 +1,7 @@
+{
+  "title": "Native apps of games and other plugins can connect with a short code",
+  "category": "new",
+  "audience": "members",
+  "description": "A plugin can show a short code that connects its own app, so that a game started in the browser goes on in the app. The app reaches only this plugin's data of the one account or child profile. Settings and Family list the connected apps, and a parent can remove each of them at any time. A plugin can also ask for WebAssembly, which game engines need.",
+  "pr": 204
+}

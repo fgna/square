@@ -18,6 +18,7 @@ const PUBLIC_ROUTES: Record<string, string> = {
   'GET /platform/branding': 'name and look of the sign-in page',
   'GET /platform/trailer': 'video an admin chose for visitors',
   'GET /testimonials': 'approved testimonials only',
+  'POST /app-connections': 'the short code shown to a signed-in member',
   'POST /auth/login': 'password',
   'POST /auth/logout': 'refresh cookie',
   'POST /auth/oauth/google': 'provider code',

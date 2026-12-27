@@ -16,7 +16,7 @@ derived from others. Lists of posts and comments stop at the newest 1000.
 
 | | |
 |---|---|
-| Removed at once | journal, assessments, notes, goals, progress, saves, coins, memberships, sign-ins, confirmations, invitations to the address, profile picture, all child profiles and family devices |
+| Removed at once | journal, assessments, notes, goals, progress, saves, coins, memberships, sign-ins, confirmations, invitations to the address, profile picture, all child profiles, family devices and connected apps |
 | Kept, shown as "Gelöschtes Mitglied" | posts, comments, messages, testimonials, proposals, reports and the files in them, so that conversations stay readable |
 | Kept | the record of admin actions |
 | Later | copies in backups, until those expire ([BACKUP-AND-RECOVERY.md](BACKUP-AND-RECOVERY.md)). After a restore, delete the account again |

@@ -2,7 +2,7 @@
 import type { ApiPlugin } from '@community/plugin-sdk/api';
 import plugin0 from './bundled/journal';
 
-// childProfiles: the plugin opted in to managed child profiles (#113).
-export const apiPlugins: { id: string; plugin: ApiPlugin; childProfiles?: true }[] = [
+// childProfiles: the plugin opted in to managed child profiles (#113). apps: a native app may connect to it.
+export const apiPlugins: { id: string; plugin: ApiPlugin; childProfiles?: true; apps?: true }[] = [
   { id: 'journal', plugin: plugin0, childProfiles: true },
 ];

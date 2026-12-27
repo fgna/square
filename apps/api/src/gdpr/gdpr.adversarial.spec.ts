@@ -28,7 +28,7 @@ const OWN_DATA_MODELS = [
   'journalEntry', 'assessment', 'courseNote', 'progress', 'goal', 'challenge', 'userInterest',
   'bookmark', 'notification', 'eventRsvp', 'pollVote', 'proposalVote', 'reaction', 'testimonialLike',
   'follow', 'learningGroupMember', 'learningGroupInvite', 'oAuthAccount', 'testimonial',
-  'pluginClubRequest', 'pluginClubMember', 'pluginClub', 'profileDevice',
+  'pluginClubRequest', 'pluginClubMember', 'pluginClub', 'profileDevice', 'appConnection',
   'taskAttempt', 'taskHintSession', 'gameEquipment', 'gameInventory', 'gamePurchase', 'gameRewardEvent', 'gameSpendEvent',
   'gameTransaction', 'gameWallet', 'allCalendarSubscription',
 ] as const;
@@ -217,6 +217,7 @@ describe('GdprService — adversarial', () => {
       await service.deleteAccount('u1');
 
       expect(prisma.profileDevice.deleteMany).toHaveBeenCalledWith({ where: { guardianId: 'u1' } });
+      expect(prisma.appConnection.deleteMany).toHaveBeenCalledWith({ where: { userId: 'u1' } });
       expect(prisma.user.deleteMany).toHaveBeenCalledWith({ where: { guardianId: 'u1', accountType: 'MANAGED_PROFILE' } });
       const ops = prisma.$transaction.mock.calls[0][0] as unknown[];
       expect(ops).toContain(prisma.user.deleteMany.mock.results[0].value);

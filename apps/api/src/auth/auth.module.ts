@@ -12,6 +12,8 @@ import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { ProfileContextGuard } from '../family/profile-context.guard';
+import { AppKeyGuard } from '../app-connections/app-key.guard';
+import { AppConnectionsModule } from '../app-connections/app-connections.module';
 import { InvitesModule } from '../invites/invites.module';
 
 @Module({
@@ -22,6 +24,7 @@ import { InvitesModule } from '../invites/invites.module';
       signOptions: { expiresIn: '15m' },
     }),
     InvitesModule,
+    AppConnectionsModule,
   ],
   providers: [
     AuthService,
@@ -30,6 +33,11 @@ import { InvitesModule } from '../invites/invites.module';
     RegistrationVerificationService,
     JwtStrategy,
     JwtRefreshStrategy,
+    // Before the sign-in guard: apps of plugins sign in with their own key and reach only that plugin.
+    {
+      provide: APP_GUARD,
+      useClass: AppKeyGuard,
+    },
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,

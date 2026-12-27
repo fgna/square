@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ConnectedAppsCard } from '@/components/settings/connected-apps-card';
 import apiClient from '@/lib/api-client';
 import { PROFILE_AVATARS, avatarUrlFor, startFamilyMode, type ProfileAvatar } from '@/lib/family';
 
@@ -154,6 +155,8 @@ export function FamilyPage() {
           )}
         </CardContent>
       </Card>
+
+      <ConnectedAppsCard />
     </div>
   );
 }

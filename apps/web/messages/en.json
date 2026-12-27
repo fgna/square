@@ -1873,5 +1873,14 @@
       "lion": "Lion",
       "rabbit": "Rabbit"
     }
+  },
+  "connectedApps": {
+    "title": "Connected apps",
+    "subtitle": "These apps load and save data for the account shown. After removal the data stays here, but the app can no longer reach it.",
+    "forChild": "for {name}",
+    "since": "connected since {date}, last used {used}",
+    "remove": "Remove",
+    "removeConfirm": "Withdraw access for this app?",
+    "failed": "That did not work. Please try again."
   }
 }

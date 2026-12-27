@@ -291,3 +291,21 @@ test('a broken offline page stops the sync', () => {
   expectFailure(offline('manifest.json'), /written by the Core/);
   expectFailure(offline('a b.js'), /may use only letters/);
 });
+
+test('"apps" and "wasm" are off unless the plugin asks for them', () => {
+  const read = (env, file) => readFileSync(join(env.root, file), 'utf8');
+  const env = setup();
+  try {
+    assert.equal(syncIn(env).status, 0);
+    assert.doesNotMatch(read(env, 'apps/api/src/plugins/registry.generated.ts'), /apps: true/);
+    assert.match(read(env, 'apps/web/src/plugins/home.generated.ts'), /WASM: boolean = false;/);
+    editJson(join(env.plugin, 'plugin.json'), (m) => Object.assign(m, { apps: true, wasm: true }));
+    assert.equal(syncIn(env).status, 0);
+    assert.match(read(env, 'apps/api/src/plugins/registry.generated.ts'), /id: 'hello-world', plugin: plugin0, apps: true/);
+    assert.match(read(env, 'apps/web/src/plugins/home.generated.ts'), /WASM: boolean = true;/);
+  } finally {
+    rmSync(env.root, { recursive: true, force: true });
+  }
+  expectFailure((dir) => editJson(join(dir, 'plugin.json'), (m) => { m.apps = 'yes'; }), /apps must be true or false/);
+  expectFailure((dir) => { editJson(join(dir, 'plugin.json'), (m) => { m.apps = true; }); rmSync(join(dir, 'api'), { recursive: true }); }, /apps needs api\/index.ts/);
+});

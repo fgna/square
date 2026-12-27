@@ -96,6 +96,7 @@ export class GdprService {
         uploads: { select: { filename: true, mimeType: true, size: true, url: true, createdAt: true } },
         oauthAccounts: { select: { provider: true, email: true, createdAt: true } },
         profileDevices: { select: { createdAt: true, lastSeenAt: true, revokedAt: true } },
+        appConnections: { select: { pluginId: true, createdAt: true, lastSeenAt: true } },
         // Learning progress and saves of installed plugins. A child cannot call the task export itself,
         // so without this the guardian's export would miss everything a child did there.
         taskAttempts: {
@@ -195,6 +196,7 @@ export class GdprService {
       // #113: the guardian's child profiles and family devices go with the account;
       // each profile's own data cascades with its user row.
       this.prisma.profileDevice.deleteMany({ where: { guardianId: userId } }),
+      this.prisma.appConnection.deleteMany(mine),
       this.prisma.user.deleteMany({ where: { guardianId: userId, accountType: 'MANAGED_PROFILE' } }),
       this.prisma.pluginClub.deleteMany({ where: { members: { none: {} } } }),
       this.prisma.oAuthAccount.deleteMany(mine),

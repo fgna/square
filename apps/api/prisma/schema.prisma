@@ -102,6 +102,7 @@ model User {
   guardian             User?            @relation("Guardian", fields: [guardianId], references: [id], onDelete: Cascade)
   profiles             User[]           @relation("Guardian")
   profileDevices       ProfileDevice[]
+  appConnections       AppConnection[]
 
   @@index([guardianId])
 }
@@ -109,6 +110,21 @@ model User {
 enum AccountType {
   MEMBER
   MANAGED_PROFILE
+}
+
+/// A native app a member connected with a short code. Its key reaches only this
+/// member's data in one plugin (docs/PLUGINS.md, "Native app"). Withdrawing deletes the row.
+model AppConnection {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pluginId   String
+  /// SHA-256 of the key. The key itself lives only in the app.
+  keyHash    String   @unique
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 /// #113: a shared device in family mode. Its token can only list the guardian's
