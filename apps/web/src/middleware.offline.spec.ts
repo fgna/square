@@ -14,6 +14,11 @@ describe('offline files', () => {
     expect(script).toBe("script-src 'self'");
   });
 
+  it('the worker leaves the browser cache alone while a page loads the same files', () => {
+    // With 'reload' a game of 30 MB broke off on the first visit (Chromium: net::ERR_ABORTED).
+    expect(readFileSync(join(__dirname, '../public/sw.js'), 'utf8')).not.toContain("cache: 'reload'");
+  });
+
   it('every file the worker needs to install exists', () => {
     const dir = join(__dirname, '../public');
     const worker = readFileSync(join(dir, 'sw.js'), 'utf8');
