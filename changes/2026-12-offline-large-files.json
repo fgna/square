@@ -1,0 +1,7 @@
+{
+  "title": "Large plugin games start on the first visit",
+  "category": "fixed",
+  "audience": "members",
+  "description": "While a page was loading a large game, the offline storage fetched the same files and broke the download off, so the game did not start on the first visit.",
+  "pr": 204
+}

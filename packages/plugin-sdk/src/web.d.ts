@@ -13,10 +13,21 @@ export interface PluginApiClient {
   delete<T = unknown>(path: string): Promise<T>;
 }
 
+/** What a member types into the plugin's native app to connect it. */
+export interface AppCode {
+  /** Address of this instance's API, e.g. https://community.example.com. */
+  address: string;
+  /** Works once. */
+  code: string;
+  expiresInSeconds: number;
+}
+
 export interface PluginPageProps {
   /** Path segments below /p/<plugin id>; empty on the start page. */
   path: string[];
   api: PluginApiClient;
+  /** Only for a plugin with "apps": true in plugin.json; otherwise the call is refused. */
+  connectApp(): Promise<AppCode>;
 }
 
 export interface WebPlugin {

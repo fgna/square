@@ -17,6 +17,7 @@ import { CalendarFeedCard } from './calendar-feed-card';
 import { InterestPicker } from './interest-picker';
 import { AllCalendarFeedCard } from './all-calendar-feed-card';
 import { LocaleSwitcher } from './locale-switcher';
+import { ConnectedAppsCard } from './connected-apps-card';
 import { StartPagePicker } from './start-page-picker';
 import { digestOptionDescription, type DigestSchedule } from './digest-schedule';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -523,6 +524,7 @@ export function SettingsPage() {
           </Card>
 
           <ConnectedAccountsCard />
+          <ConnectedAppsCard />
 
           <PasswordCard hasPassword={profile?.hasPassword ?? true} />
 

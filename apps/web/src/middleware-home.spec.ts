@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 // An instance whose community.plugins.json names a start page plugin.
-vi.mock('./plugins/home.generated', () => ({ HOME_PLUGIN: 'game', HOME_PATH: '/p/game' }));
+vi.mock('./plugins/home.generated', () => ({ HOME_PLUGIN: 'game', HOME_PATH: '/p/game', WASM: false }));
 const { middleware } = await import('./middleware');
 
 const visit = (path: string, signedIn: boolean) => middleware(new NextRequest(`http://localhost:4300${path}`, {

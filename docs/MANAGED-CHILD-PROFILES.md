@@ -48,6 +48,9 @@ uses the browser's developer tools; keep personal data on the server.
 
 Every route is refused with 403 unless it is marked for child profiles. That leaves
 the profile picker, the child's own name and picture, and the plugins that opted in.
+If such a plugin has a [native app](PLUGINS.md#native-app), the child can connect it.
+The app reaches this child's data in this plugin only. The parent sees it under
+**Family** and can remove it there.
 Routes that need no sign-in at all, such as the community's name and logo, stay
 public. Profiles never appear in the member directory, search or mail.
 

@@ -2,3 +2,5 @@
 // Kept apart from the registry: the middleware imports it without any plugin code.
 export const HOME_PLUGIN: string | null = null;
 export const HOME_PATH: string = '/dashboard';
+// True when a plugin declares "wasm": the content security policy then lets the pages compile WebAssembly.
+export const WASM: boolean = false;

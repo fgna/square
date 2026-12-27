@@ -56,4 +56,12 @@ export interface PluginManifest {
    * available to a child profile. Without it a child gets 403 and no entries.
    */
   childProfiles?: boolean;
+  /**
+   * true lets a native app of this plugin connect with a short code (docs/PLUGINS.md,
+   * "Native app"). Its key reaches all API routes of this plugin, as the member who
+   * asked for the code, and nothing else.
+   */
+  apps?: boolean;
+  /** true lets the pages of this instance compile WebAssembly, e.g. for a game engine. */
+  wasm?: boolean;
 }

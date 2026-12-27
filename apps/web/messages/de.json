@@ -1873,5 +1873,14 @@
       "lion": "Löwe",
       "rabbit": "Hase"
     }
+  },
+  "connectedApps": {
+    "title": "Verbundene Apps",
+    "subtitle": "Diese Apps laden und speichern Daten für das genannte Konto. Nach dem Entfernen bleiben die Daten hier, die App kommt aber nicht mehr heran.",
+    "forChild": "für {name}",
+    "since": "verbunden seit {date}, zuletzt genutzt {used}",
+    "remove": "Entfernen",
+    "removeConfirm": "Dieser App den Zugang entziehen?",
+    "failed": "Das hat nicht geklappt. Bitte versuch es noch einmal."
   }
 }
