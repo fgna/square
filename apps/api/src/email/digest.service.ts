@@ -1,3 +1,4 @@
+import { hiddenNotificationTypes } from '../config/notification-capabilities';
 import { instanceCapabilities } from '../config/capabilities';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
@@ -166,8 +167,9 @@ export class DigestService {
     periodStart: Date,
     shared: Awaited<ReturnType<DigestService['sharedContent']>>,
   ): Promise<DigestContent> {
+    const hidden = hiddenNotificationTypes();
     const unreadNotifications = await this.prisma.notification.count({
-      where: { userId: user.id, read: false, createdAt: { gte: user.lastDigestAt || periodStart } },
+      where: { userId: user.id, read: false, createdAt: { gte: user.lastDigestAt || periodStart }, ...(hidden.length ? { type: { notIn: hidden } } : {}) },
     });
     return {
       ...shared,

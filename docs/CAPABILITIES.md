@@ -32,7 +32,8 @@ between API and web configuration can cause a misleading UI. Run
 values set before starting or building an instance. Neither toggle
 removes stored data. Turning a capability back on exposes its existing data
 according to normal authorization. Disabled feed, events, journal and recording background jobs are skipped;
-digest content omits disabled feed, event and course sections. Member reports
+digest content omits disabled feed, event and course sections; notifications and
+admin dashboard/analytics omit disabled features. Member reports
 remain available independently of feature-specific reports.
 A deployment accepting only identity/user administration should validate its
 actual browser and API flows before production rollout.

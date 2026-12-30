@@ -1,3 +1,4 @@
+import { hiddenNotificationTypes } from '../config/notification-capabilities';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,7 +14,7 @@ export class NotificationsService {
     entityId?: string,
     entityType?: string,
   ) {
-    if (actorId && userId === actorId) return null;
+    if (hiddenNotificationTypes().includes(type) || (actorId && userId === actorId)) return null;
 
     return this.prisma.notification.create({
       data: { userId, actorId, type, entityId, entityType },
@@ -86,6 +87,8 @@ export class NotificationsService {
   // Filter before pagination and counting. Entities are polymorphic, so resolve
   // only this member's reminder targets, without changing historical records.
   private async visibleWhere(userId: string): Promise<Prisma.NotificationWhereInput> {
+    const hidden = hiddenNotificationTypes();
+    if (hidden.includes('EVENT_REMINDER')) return { userId, type: { notIn: hidden } };
     const now = new Date();
     const reminders = await this.prisma.notification.findMany({
       where: { userId, type: 'EVENT_REMINDER', entityType: 'event', entityId: { not: null } },
@@ -98,6 +101,7 @@ export class NotificationsService {
     }) : [];
     return {
       userId,
+      ...(hidden.length ? { type: { notIn: hidden } } : {}),
       OR: [
         { type: { not: 'EVENT_REMINDER' } },
         { type: 'EVENT_REMINDER', entityType: 'event', entityId: { in: events.map(e => e.id) } },

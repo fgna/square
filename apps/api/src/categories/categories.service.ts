@@ -13,9 +13,9 @@ export class CategoriesService {
       include: {
         _count: {
           select: {
-            posts: true,
-            courses: true,
-            events: { where: { event: { startsAt: { gte: new Date() } } } },
+            posts: instanceCapabilities.has('feed') ? true : { where: { postId: { in: [] } } },
+            courses: instanceCapabilities.has('courses') ? true : { where: { courseId: { in: [] } } },
+            events: { where: instanceCapabilities.has('events') ? { event: { startsAt: { gte: new Date() } } } : { eventId: { in: [] } } },
           },
         },
       },
@@ -28,9 +28,9 @@ export class CategoriesService {
       include: {
         _count: {
           select: {
-            posts: true,
-            courses: true,
-            events: { where: { event: { startsAt: { gte: new Date() } } } },
+            posts: instanceCapabilities.has('feed') ? true : { where: { postId: { in: [] } } },
+            courses: instanceCapabilities.has('courses') ? true : { where: { courseId: { in: [] } } },
+            events: { where: instanceCapabilities.has('events') ? { event: { startsAt: { gte: new Date() } } } : { eventId: { in: [] } } },
           },
         },
       },

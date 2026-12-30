@@ -1,5 +1,7 @@
 'use client';
 
+import { enabledCapabilities, isPathEnabled } from '@/lib/capabilities';
+
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Users, MessageCircle, BookOpen, Calendar, TrendingUp, Shield } from 'lucide-react';
@@ -41,9 +43,9 @@ export default function AdminDashboardPage() {
         ) : (
           <>
             <Link href="/admin/users" aria-label={t('manageUsers')} className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current [&>*]:h-full"><StatsCard title={t('users')} value={stats?.users ?? 0} icon={Users} description={t('usersDesc')} /></Link>
-            <StatsCard title={t('posts')} value={stats?.posts ?? 0} icon={MessageCircle} description={t('postsDesc')} />
-            <Link href="/admin/courses" aria-label={t('publish')} className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current [&>*]:h-full"><StatsCard title={t('courses')} value={stats?.courses ?? 0} icon={BookOpen} description={t('coursesDesc')} /></Link>
-            <Link href="/admin/events" aria-label={t('createEvent')} className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current [&>*]:h-full"><StatsCard title={t('events')} value={stats?.events ?? 0} icon={Calendar} description={t('eventsDesc')} /></Link>
+            {enabledCapabilities.has('feed') && <StatsCard title={t('posts')} value={stats?.posts ?? 0} icon={MessageCircle} description={t('postsDesc')} />}
+            {enabledCapabilities.has('courses') && <Link href="/admin/courses" aria-label={t('publish')} className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current [&>*]:h-full"><StatsCard title={t('courses')} value={stats?.courses ?? 0} icon={BookOpen} description={t('coursesDesc')} /></Link>}
+            {enabledCapabilities.has('events') && <Link href="/admin/events" aria-label={t('createEvent')} className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current [&>*]:h-full"><StatsCard title={t('events')} value={stats?.events ?? 0} icon={Calendar} description={t('eventsDesc')} /></Link>}
           </>
         )}
       </div>
@@ -81,7 +83,7 @@ export default function AdminDashboardPage() {
               { label: t('review'), href: '/admin/moderation' },
               { label: t('publish'), href: '/admin/courses' },
               { label: t('createEvent'), href: '/admin/events' },
-            ].map(({ label, href }) => (
+            ].filter(({ href }) => isPathEnabled(href)).map(({ label, href }) => (
               <a
                 key={href}
                 href={href}
