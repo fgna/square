@@ -45,5 +45,26 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('direct-message permis
     await expect(service.sendMessage(thread, { content: 'revoked' }, b)).rejects.toThrow('Contact unavailable');
     expect(await prisma.message.count({ where: { conversationId: thread } })).toBe(1);
     expect(await prisma.directMessageContact.count({ where: { firstUserId: { in: ids }, secondUserId: { in: ids } } })).toBe(1);
+    // Account deletion anonymises the user row rather than physically deleting it.
+    // Permission rows of either orientation must disappear, while the unrelated
+    // pair and the messages of the old thread remain intact.
+    await service.setContactPermission(admin, a, c, { approved: true, blocked: false });
+    await service.setContactPermission(admin, b, c, { approved: true, blocked: false });
+    const { GdprService } = await import('../gdpr/gdpr.service');
+    const gdpr = new GdprService(prisma as never);
+    const exported = await gdpr.exportUserData(a);
+    expect(exported.user.directMessageContactsFirst).toHaveLength(2);
+    expect(exported.user.directMessageContactsFirst).toEqual(expect.arrayContaining([
+      { secondUserId: b, approved: false, blocked: false },
+      { secondUserId: c, approved: true, blocked: false },
+    ]));
+    expect((await gdpr.exportUserData(b)).user.directMessageContactsSecond).toEqual([
+      { firstUserId: a, approved: false, blocked: false },
+    ]);
+    await gdpr.deleteAccount(b);
+    expect(await prisma.directMessageContact.count({ where: { OR: [{ firstUserId: b }, { secondUserId: b }] } })).toBe(0);
+    expect(await prisma.directMessageContact.count({ where: { firstUserId: a, secondUserId: c } })).toBe(1);
+    expect(await prisma.message.count({ where: { conversationId: thread } })).toBe(1);
+
   });
 });

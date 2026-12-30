@@ -27,7 +27,7 @@ import { NotFoundException, BadRequestException } from '@nestjs/common';
 const OWN_DATA_MODELS = [
   'journalEntry', 'assessment', 'courseNote', 'progress', 'goal', 'challenge', 'userInterest',
   'bookmark', 'notification', 'eventRsvp', 'pollVote', 'proposalVote', 'reaction', 'testimonialLike',
-  'follow', 'learningGroupMember', 'learningGroupInvite', 'oAuthAccount', 'testimonial',
+  'follow', 'directMessageContact', 'learningGroupMember', 'learningGroupInvite', 'oAuthAccount', 'testimonial',
   'pluginClubRequest', 'pluginClubMember', 'pluginClub', 'profileDevice', 'appConnection',
   'taskAttempt', 'taskHintSession', 'gameEquipment', 'gameInventory', 'gamePurchase', 'gameRewardEvent', 'gameSpendEvent',
   'gameTransaction', 'gameWallet', 'allCalendarSubscription',
@@ -110,6 +110,25 @@ describe('GdprService — adversarial', () => {
       expect(callArg.include.posts.take).toBe(1000);
       expect(callArg.include.cookieConsents.take).toBe(10);
       expect(callArg.include.posts.include.comments.take).toBe(100);
+    });
+
+    it('exports only the two contact relations belonging to the caller, with minimal counterpart data', async () => {
+      const first = [{ secondUserId: 'other-1', approved: true, blocked: false }];
+      const second = [{ firstUserId: 'other-2', approved: false, blocked: true }];
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1', directMessageContactsFirst: first, directMessageContactsSecond: second,
+      });
+
+      const result = await service.exportUserData('u1');
+      expect(prisma.user.findUnique).toHaveBeenCalledWith(expect.objectContaining({
+        where: { id: 'u1' },
+        include: expect.objectContaining({
+          directMessageContactsFirst: { select: { secondUserId: true, approved: true, blocked: true } },
+          directMessageContactsSecond: { select: { firstUserId: true, approved: true, blocked: true } },
+        }),
+      }));
+      expect(result.user.directMessageContactsFirst).toEqual(first);
+      expect(result.user.directMessageContactsSecond).toEqual(second);
     });
 
     it('password hash is excluded from export', async () => {
@@ -196,6 +215,9 @@ describe('GdprService — adversarial', () => {
         'allCalendarSubscription'] as const) {
         expect(prisma[model].deleteMany).toHaveBeenCalledWith({ where: { userId: 'u1' } });
       }
+      expect(prisma.directMessageContact.deleteMany).toHaveBeenCalledWith({
+        where: { OR: [{ firstUserId: 'u1' }, { secondUserId: 'u1' }] },
+      });
       // A club the member was the last one in closes; other clubs carry on without them.
       expect(prisma.pluginClub.deleteMany).toHaveBeenCalledWith({ where: { members: { none: {} } } });
       // The member's clubs are locked first, before their membership rows go.
