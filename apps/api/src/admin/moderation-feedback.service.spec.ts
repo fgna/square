@@ -43,6 +43,12 @@ describe('ModerationFeedbackService.hideWithFeedback', () => {
     expect(content).not.toContain('<p>');
   });
 
+  it('does not hide a post if contact permission rejects the feedback conversation', async () => {
+    messages.getOrCreateConversation.mockRejectedValueOnce(new Error('Contact unavailable'));
+    await expect(service.hideWithFeedback('p1', 'admin-1', 'Feedback')).rejects.toThrow('Contact unavailable');
+    expect(prisma.post.update).not.toHaveBeenCalled();
+  });
+
   it('refuses a post by the admin themselves', async () => {
     prisma.post.findUnique.mockResolvedValue({ id: 'p1', authorId: 'admin-1', content: 'x' });
     await expect(service.hideWithFeedback('p1', 'admin-1', 'x')).rejects.toThrow('This is your own post');

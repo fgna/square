@@ -4,6 +4,15 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import type { Conversation, PaginatedMessages } from '@community/shared';
 
+export function useMessageContacts() {
+  return useQuery<{ id: string; name: string; avatarUrl: string | null }[]>({
+    queryKey: ['message-contacts'],
+    queryFn: () => apiClient.get('/messages/contacts').then(r => r.data),
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+}
+
 export function useConversations() {
   return useQuery<Conversation[]>({
     queryKey: ['conversations'],

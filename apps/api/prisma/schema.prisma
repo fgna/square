@@ -48,6 +48,8 @@ model User {
   followers     Follow[]       @relation("Followers")
   conversationParticipants ConversationParticipant[]
   sentMessages  Message[]
+  directMessageContactsFirst DirectMessageContact[] @relation("ContactFirst")
+  directMessageContactsSecond DirectMessageContact[] @relation("ContactSecond")
   sentInvites   Invite[]
   pollVotes     PollVote[]
   emailDigest      EmailDigestFrequency @default(WEEKLY)
@@ -520,6 +522,19 @@ model Follow {
 
   @@unique([followerId, followingId])
   @@index([followingId])
+}
+
+/// Administrator-controlled bilateral contact permission. A block always wins.
+model DirectMessageContact {
+  firstUserId  String
+  secondUserId String
+  firstUser    User @relation("ContactFirst", fields: [firstUserId], references: [id], onDelete: Cascade)
+  secondUser   User @relation("ContactSecond", fields: [secondUserId], references: [id], onDelete: Cascade)
+  approved     Boolean @default(false)
+  blocked      Boolean @default(false)
+
+  @@id([firstUserId, secondUserId])
+  @@index([secondUserId])
 }
 
 model Conversation {

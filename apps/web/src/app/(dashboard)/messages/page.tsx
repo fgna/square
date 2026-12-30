@@ -3,8 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useState, useRef, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useConversations, useMessages, useSendMessage, useGetOrCreateConversation } from '@/hooks/use-messages';
-import { useMembers } from '@/hooks/use-members';
+import { useConversations, useMessages, useSendMessage, useGetOrCreateConversation, useMessageContacts } from '@/hooks/use-messages';
 import { useAuth } from '@/hooks/use-auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -29,7 +28,7 @@ function NewMessageModal({
 }) {
   const t = useTranslations('messages');
   const [search, setSearch] = useState('');
-  const { data: membersData, isLoading } = useMembers(1, 50);
+  const { data: membersData, isLoading } = useMessageContacts();
   const startConversation = useGetOrCreateConversation();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -37,8 +36,8 @@ function NewMessageModal({
     inputRef.current?.focus();
   }, []);
 
-  const members = (membersData?.data ?? membersData?.users ?? []).filter(
-    (m: any) => m.id !== myId && m.name.toLowerCase().includes(search.toLowerCase()),
+  const members = (membersData ?? []).filter(
+    (m) => m.id !== myId && m.name.toLowerCase().includes(search.toLowerCase()),
   );
 
   const handleSelect = (userId: string) => {
@@ -90,7 +89,7 @@ function NewMessageModal({
             {search ? t('noMembersFound') : t('noOtherMembers')}
           </p>
         ) : (
-          members.map((member: any) => (
+          members.map((member) => (
             <button
               key={member.id}
               onClick={() => handleSelect(member.id)}
@@ -106,11 +105,6 @@ function NewMessageModal({
                 <p className="text-sm font-medium truncate" style={{ color: 'var(--theme-text)' }}>
                   {member.name}
                 </p>
-                {member.bio && (
-                  <p className="text-xs truncate" style={{ color: 'var(--theme-text-muted)' }}>
-                    {member.bio}
-                  </p>
-                )}
               </div>
             </button>
           ))

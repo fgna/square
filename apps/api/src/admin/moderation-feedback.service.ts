@@ -27,10 +27,10 @@ export class ModerationFeedbackService {
     if (!post) throw new NotFoundException('Post not found');
     if (post.authorId === adminId) throw new BadRequestException('This is your own post');
 
+    const conversation = await this.messages.getOrCreateConversation(adminId, post.authorId);
     await this.prisma.post.update({ where: { id: postId }, data: { isHidden: true } });
     await this.prisma.postReport.updateMany({ where: { postId, resolvedAt: null }, data: { resolvedAt: new Date() } });
 
-    const conversation = await this.messages.getOrCreateConversation(adminId, post.authorId);
     await this.messages.sendMessage(
       conversation.id,
       {
