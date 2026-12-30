@@ -27,10 +27,13 @@ admin navigation, command palette, and user menu omit disabled destinations.
 The `journal` capability includes the bundled journal plugin.
 
 **Deployment safety:** Keep both environment values identical; a difference
-between API and web configuration can cause a misleading UI. Neither toggle
+between API and web configuration can cause a misleading UI. Run
+`node --experimental-strip-types scripts/check-capabilities.mjs` with both
+values set before starting or building an instance. Neither toggle
 removes stored data. Turning a capability back on exposes its existing data
-according to normal authorization. Feature disabling does not stop every
-background job or every cross-feature recommendation on the dashboard.
+according to normal authorization. Disabled feed, events, journal and recording background jobs are skipped;
+digest content omits disabled feed, event and course sections. Member reports
+remain available independently of feature-specific reports.
 A deployment accepting only identity/user administration should validate its
 actual browser and API flows before production rollout.
 

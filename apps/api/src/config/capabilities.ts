@@ -14,11 +14,11 @@ const KNOWN: readonly Capability[] = [...CAPABILITIES, ...OPT_IN_CAPABILITIES];
 const DEPENDENCIES: Partial<Record<Capability, Capability[]>> = {};
 const ROUTES: Record<Capability, RegExp[]> = {
   'learning-groups': [/^\/api\/learning-groups(?:\/|$)/],
-  feed: [/^\/api\/posts(?:\/|$)/, /^\/api\/admin\/(?:posts|reports)(?:\/|$)/],
+  feed: [/^\/api\/users\/me\/announcement-emails(?:\/|$)/, /^\/api\/posts(?:\/|$)/, /^\/api\/admin\/(?:posts|moderation|reports\/posts)(?:\/|$)/],
   messages: [/^\/api\/messages(?:\/|$)/],
-  events: [/^\/api\/(?:events|event-proposals|calendar)(?:\/|$)/, /^\/api\/admin\/(?:events|event-proposals)(?:\/|$)/],
-  courses: [/^\/api\/courses(?:\/|$)/, /^\/api\/admin\/courses(?:\/|$)/],
-  journal: [/^\/api\/p\/journal(?:\/|$)/, /^\/api\/admin\/journal(?:\/|$)/],
+  events: [/^\/api\/users\/me\/(?:calendar-invites|event-reminders)(?:\/|$)/, /^\/api\/(?:events|event-proposals|calendar)(?:\/|$)/, /^\/api\/admin\/(?:events|event-proposals|reports\/events)(?:\/|$)/],
+  courses: [/^\/api\/courses(?:\/|$)/, /^\/api\/admin\/(?:courses|reports\/course-progress)(?:\/|$)/],
+  journal: [/^\/api\/p\/journal(?:\/|$)/, /^\/api\/users\/me\/journal-reminder(?:\/|$)/, /^\/api\/admin\/journal(?:\/|$)/],
   assessments: [/^\/api\/assessments(?:\/|$)/, /^\/api\/admin\/assessment(?:\/|$)/],
   testimonials: [/^\/api\/testimonials(?:\/|$)/, /^\/api\/admin\/testimonials(?:\/|$)/],
   gamification: [/^\/api\/gamification(?:\/|$)/],

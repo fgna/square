@@ -1,3 +1,4 @@
+import { instanceCapabilities } from '../config/capabilities';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
@@ -112,25 +113,25 @@ export class DigestService {
   /** Content that is the same for every member. */
   private async sharedContent(periodStart: Date, now: Date) {
     const [newPosts, topPosts, upcoming, upcomingEventCount, newCourses, platformName] = await Promise.all([
-      this.prisma.post.count({ where: { createdAt: { gte: periodStart }, isHidden: false, publishAt: null } }),
-      this.prisma.post.findMany({
+      instanceCapabilities.has('feed') ? this.prisma.post.count({ where: { createdAt: { gte: periodStart }, isHidden: false, publishAt: null } }) : Promise.resolve(0),
+      instanceCapabilities.has('feed') ? this.prisma.post.findMany({
         where: { createdAt: { gte: periodStart }, isHidden: false, publishAt: null },
         orderBy: { reactions: { _count: 'desc' } },
         take: 5,
         select: { content: true, author: { select: { name: true } }, _count: { select: { reactions: true, comments: true } } },
-      }),
-      this.prisma.event.findMany({
+      }) : Promise.resolve([]),
+      instanceCapabilities.has('events') ? this.prisma.event.findMany({
         where: { startsAt: { gte: now } },
         orderBy: { startsAt: 'asc' },
         take: 40,
         select: { id: true, title: true, startsAt: true, seriesId: true },
-      }),
-      this.prisma.event.count({ where: { startsAt: { gte: now } } }),
-      this.prisma.course.findMany({
+      }) : Promise.resolve([]),
+      instanceCapabilities.has('events') ? this.prisma.event.count({ where: { startsAt: { gte: now } } }) : Promise.resolve(0),
+      instanceCapabilities.has('courses') ? this.prisma.course.findMany({
         where: { isPublished: true, createdAt: { gte: periodStart } },
         select: { title: true },
         take: 5,
-      }),
+      }) : Promise.resolve([]),
       this.getPlatformName(),
     ]);
     // A daily series would fill the list: show each series once, with its next date.
