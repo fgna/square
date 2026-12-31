@@ -17,6 +17,10 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [full, restricted]
     services:
       postgres:
         image: postgres:16
@@ -37,6 +41,8 @@ jobs:
           - 6379:6379
     env:
       SQUARE_E2E_DISPOSABLE: '1'
+      SQUARE_E2E_VARIANT: ${{ matrix.variant }}
+      THROTTLE_DISABLE: 'true'
       DATABASE_URL: postgresql://square_pw:disposable_only@127.0.0.1:5432/square_playwright_test?schema=public
       REDIS_URL: redis://127.0.0.1:6379
       API_PORT: '4311'
@@ -92,6 +98,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [ "$SQUARE_E2E_VARIANT" = "restricted" ]; then
+            export SQUARE_DIRECT_MESSAGE_POLICY=approved-contacts
+          fi
           API_ENTRY=$(find apps/api/dist -name main.js -type f -print -quit)
           test -n "$API_ENTRY"
           (cd apps/api; node "${GITHUB_WORKSPACE}/$API_ENTRY" > /tmp/square-pw-api.log 2>&1) &
@@ -120,4 +129,10 @@ jobs:
           })().catch(e=>{console.error(e.message);process.exitCode=1});
           NODE
       - name: Run shared #102 Chromium smoke and #107 gamification flows
+        if: matrix.variant == 'full'
         run: pnpm --dir apps/web exec playwright test --config=e2e/playwright.auth.config.ts
+      - name: Run restricted authenticated browser regression
+        if: matrix.variant == 'restricted'
+        env:
+          SQUARE_TEST_RESTRICTED_MESSAGES: '1'
+        run: pnpm --dir apps/web exec playwright test --config=e2e/playwright.auth.config.ts authenticated.smoke.spec.ts direct-message-policy.auth.spec.ts
