@@ -55,7 +55,8 @@ test('administrator approval enables messaging and a block prevents further send
   const sent = page.waitForResponse(r => r.url() === send && r.request().method() === 'POST' && r.ok());
   await input.press('Enter');
   expect((await sent).ok()).toBe(true);
-  await expect(page.getByText(message, { exact: true })).toBeVisible();
+  // The sidebar also previews the message in a paragraph; assert the thread bubble.
+  await expect(page.getByText(message, { exact: true }).and(page.locator('div'))).toBeVisible();
 
   expect((await request.put(contact, { headers: admin, data: { approved: true, blocked: true } })).ok()).toBe(true);
   expect((await request.post(send, { headers: member, data: { content: 'Must not be sent' } })).status()).toBe(403);
