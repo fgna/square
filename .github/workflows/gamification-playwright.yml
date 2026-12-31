@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [full, minimal]
+        variant: [full, minimal, restricted]
     services:
       postgres:
         image: postgres:16
@@ -100,6 +100,8 @@ jobs:
           set -euo pipefail
           if [ "$SQUARE_E2E_VARIANT" = "minimal" ]; then
             export SQUARE_CAPABILITIES=courses NEXT_PUBLIC_SQUARE_CAPABILITIES=courses
+          elif [ "$SQUARE_E2E_VARIANT" = "restricted" ]; then
+            export SQUARE_DIRECT_MESSAGE_POLICY=approved-contacts
           fi
           API_ENTRY=$(find apps/api/dist -name main.js -type f -print -quit)
           test -n "$API_ENTRY"
@@ -136,3 +138,8 @@ jobs:
         env:
           SQUARE_TEST_MINIMAL_CAPABILITIES: '1'
         run: pnpm --dir apps/web exec playwright test --config=e2e/playwright.auth.config.ts authenticated.smoke.spec.ts dashboard-capabilities.auth.spec.ts
+      - name: Run restricted authenticated browser regression
+        if: matrix.variant == 'restricted'
+        env:
+          SQUARE_TEST_RESTRICTED_MESSAGES: '1'
+        run: pnpm --dir apps/web exec playwright test --config=e2e/playwright.auth.config.ts authenticated.smoke.spec.ts direct-message-policy.auth.spec.ts

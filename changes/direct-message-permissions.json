@@ -1,0 +1,7 @@
+{
+  "title": "Administrator-controlled messaging permissions",
+  "category": "new",
+  "audience": "members and instance operators",
+  "description": "Operators can disable direct messaging or require administrator approval for each pair of members. A block overrides approval and revoking permission stops new messages in existing threads. The restricted message composer lists only eligible contacts.",
+  "pr": 206
+}

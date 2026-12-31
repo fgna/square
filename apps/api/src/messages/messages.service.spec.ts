@@ -6,6 +6,8 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 
 const mockPrisma = {
+  $transaction: vi.fn(),
+  directMessageContact: { findUnique: vi.fn(), upsert: vi.fn() },
   conversation: {
     findFirst: vi.fn(),
     create: vi.fn(),
@@ -45,13 +47,17 @@ describe('MessagesService', () => {
     }).compile();
 
     service = module.get<MessagesService>(MessagesService);
-    vi.clearAllMocks();
+    vi.resetAllMocks();
+    mockPrisma.$transaction.mockImplementation(async (work) => work(mockPrisma));
+    mockPrisma.user.findUnique.mockResolvedValue({ isActive: true, accountType: 'MEMBER' });
+    mockPrisma.directMessageContact.findUnique.mockResolvedValue(null);
+    mockPrisma.conversationParticipant.findMany.mockImplementation(async ({ where }) => where.userId?.not ? [{ userId: 'user-2' }] : [{ userId: 'user-1' }, { userId: 'user-2' }]);
   });
 
   describe('sendMessage', () => {
     it('should send a message when user is a participant', async () => {
       mockPrisma.conversationParticipant.findUnique.mockResolvedValue({ id: 'p-1' });
-      mockPrisma.conversationParticipant.findMany.mockResolvedValue([]);
+
       const mockMessage = {
         id: 'm-1',
         content: 'Hello',
@@ -67,7 +73,7 @@ describe('MessagesService', () => {
     });
 
     it('should throw ForbiddenException when user is not a participant', async () => {
-      mockPrisma.conversationParticipant.findUnique.mockResolvedValue(null);
+      mockPrisma.conversationParticipant.findMany.mockResolvedValue([{ userId: "other" }, { userId: "another" }]);
 
       await expect(service.sendMessage('conv-1', { content: 'Hi' }, 'user-1')).rejects.toThrow(ForbiddenException);
     });
@@ -94,7 +100,7 @@ describe('MessagesService', () => {
       mockPrisma.conversationParticipant.findUnique.mockResolvedValue({ id: 'p-1' });
       mockPrisma.message.create.mockResolvedValue({ id: 'm-1' });
       mockPrisma.conversation.update.mockResolvedValue({});
-      mockPrisma.conversationParticipant.findMany.mockResolvedValue([{ userId: 'alice' }]);
+      mockPrisma.conversationParticipant.findMany.mockImplementation(async ({ where }) => where.userId?.not ? [{ userId: 'alice' }] : [{ userId: 'bob' }, { userId: 'alice' }]);
     });
 
     it('notifies the other participant, not the sender', async () => {

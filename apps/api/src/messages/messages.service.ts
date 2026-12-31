@@ -1,6 +1,10 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMessageDto } from './dto/create-message.dto';
+import { Prisma } from '@prisma/client';
+import { instanceCapabilities } from '../config/capabilities';
+import { contactKey, directMessagePolicy } from '../config/direct-message-policy';
+import { ContactPermissionDto } from './dto/contact-permission.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
@@ -10,67 +14,151 @@ export class MessagesService {
     private notifications: NotificationsService,
   ) {}
 
-  async getOrCreateConversation(userId: string, otherUserId: string) {
-    const existing = await this.prisma.conversation.findFirst({
-      where: {
-        participants: {
-          every: { userId: { in: [userId, otherUserId] } },
-        },
-        AND: {
-          participants: { some: { userId } },
-        },
-      },
-      include: {
-        participants: {
-          include: {
-            user: { select: { id: true, name: true, avatarUrl: true } },
-          },
-        },
-        messages: {
-          orderBy: { createdAt: 'desc' },
-          take: 1,
-          select: { id: true, content: true, senderId: true, createdAt: true },
-        },
-      },
-    });
-
-    if (existing) {
-      const participants = await this.prisma.conversationParticipant.findMany({
-        where: { conversationId: existing.id },
-      });
-      if (participants.length === 2 &&
-          participants.some(p => p.userId === userId) &&
-          participants.some(p => p.userId === otherUserId)) {
-        return existing;
-      }
+  private assertMessagingEnabled() {
+    if (!instanceCapabilities.has('messages') || directMessagePolicy === 'disabled') {
+      throw new NotFoundException('Messaging unavailable');
     }
+  }
 
-    const other = await this.prisma.user.findUnique({ where: { id: otherUserId } });
-    // #113: no conversations with managed child profiles.
-    if (!other || other.accountType === 'MANAGED_PROFILE') throw new NotFoundException('User not found');
+  private async assertEligible(db: Prisma.TransactionClient, userId: string, otherUserId: string) {
+    this.assertMessagingEnabled();
+    if (userId === otherUserId) throw new ForbiddenException('Contact unavailable');
+    const contact = await db.directMessageContact.findUnique({
+      where: { firstUserId_secondUserId: contactKey(userId, otherUserId) },
+    });
+    if (contact?.blocked || (directMessagePolicy === 'approved-contacts' && !contact?.approved)) {
+      throw new ForbiddenException('Contact unavailable');
+    }
+    for (const id of [userId, otherUserId]) {
+      const account = await db.user.findUnique({ where: { id }, select: { isActive: true, accountType: true } });
+      if (!account || !account.isActive || account.accountType !== 'MEMBER') throw new NotFoundException('Contact unavailable');
+    }
+  }
 
-    return this.prisma.conversation.create({
-      data: {
-        participants: {
-          create: [{ userId }, { userId: otherUserId }],
-        },
+  private async transaction<T>(work: (db: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    try {
+      return await this.prisma.$transaction(work, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+        throw new ConflictException('Contact changed; please retry');
+      }
+      throw error;
+    }
+  }
+
+  async setContactPermission(adminId: string, a: string, b: string, permission: ContactPermissionDto) {
+    // Check the database role again, not a supplied role or a member's grant.
+    return this.transaction(async db => {
+      const admin = await db.user.findUnique({ where: { id: adminId }, select: { role: true, isActive: true, accountType: true } });
+      if (admin?.role !== 'ADMIN' || !admin.isActive || admin.accountType !== 'MEMBER') throw new ForbiddenException('Access denied');
+      if (a === b) throw new ForbiddenException('Contact unavailable');
+      for (const id of [a, b]) {
+        const account = await db.user.findUnique({ where: { id }, select: { accountType: true, isActive: true } });
+        if (!account || account.accountType !== 'MEMBER' || (permission.approved && !account.isActive)) {
+          throw new NotFoundException('Contact unavailable');
+        }
+      }
+      const key = contactKey(a, b);
+      const saved = await db.directMessageContact.upsert({
+        where: { firstUserId_secondUserId: key },
+        create: { ...key, approved: permission.approved, blocked: permission.blocked },
+        update: { approved: permission.approved, blocked: permission.blocked },
+        select: { approved: true, blocked: true },
+      });
+      await db.auditLog.create({
+        data: { action: 'DIRECT_MESSAGE_CONTACT_PERMISSION', resource: 'DirectMessageContact', userId: adminId, metadata: { ...key, ...permission } },
+      });
+      return saved;
+    });
+  }
+
+  async listContactCandidates(userId: string) {
+    this.assertMessagingEnabled();
+    const allowed: Prisma.UserWhereInput = directMessagePolicy === 'approved-contacts' ? {
+      OR: [
+        { directMessageContactsFirst: { some: { secondUserId: userId, approved: true, blocked: false } } },
+        { directMessageContactsSecond: { some: { firstUserId: userId, approved: true, blocked: false } } },
+      ],
+    } : {};
+    return this.prisma.user.findMany({
+      where: {
+        id: { not: userId },
+        accountType: 'MEMBER',
+        isActive: true,
+        ...allowed,
+        NOT: [
+          { directMessageContactsFirst: { some: { secondUserId: userId, blocked: true } } },
+          { directMessageContactsSecond: { some: { firstUserId: userId, blocked: true } } },
+        ],
       },
-      include: {
-        participants: {
-          include: {
-            user: { select: { id: true, name: true, avatarUrl: true } },
+      select: { id: true, name: true, avatarUrl: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      take: 50,
+    });
+  }
+
+  async getOrCreateConversation(userId: string, otherUserId: string) {
+    this.assertMessagingEnabled();
+    return this.transaction(async db => {
+      await this.assertEligible(db, userId, otherUserId);
+      const existing = await db.conversation.findFirst({
+        where: {
+          participants: {
+            every: { userId: { in: [userId, otherUserId] } },
+          },
+          AND: {
+            participants: { some: { userId } },
           },
         },
-        messages: {
-          orderBy: { createdAt: 'desc' },
-          take: 1,
-          select: { id: true, content: true, senderId: true, createdAt: true },
+        include: {
+          participants: {
+            include: {
+              user: { select: { id: true, name: true, avatarUrl: true } },
+            },
+          },
+          messages: {
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+            select: { id: true, content: true, senderId: true, createdAt: true },
+          },
         },
-      },
+      });
+
+      if (existing) {
+        const participants = await db.conversationParticipant.findMany({
+          where: { conversationId: existing.id },
+        });
+        if (participants.length === 2 &&
+            participants.some(p => p.userId === userId) &&
+            participants.some(p => p.userId === otherUserId)) {
+          return existing;
+        }
+      }
+
+      return db.conversation.create({
+        data: {
+          participants: {
+            create: [{ userId }, { userId: otherUserId }],
+          },
+        },
+        include: {
+          participants: {
+            include: {
+              user: { select: { id: true, name: true, avatarUrl: true } },
+            },
+          },
+          messages: {
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+            select: { id: true, content: true, senderId: true, createdAt: true },
+          },
+        },
+      });
     });
   }
 
   async listConversations(userId: string) {
+    this.assertMessagingEnabled();
     const participations = await this.prisma.conversationParticipant.findMany({
       where: { userId },
       include: {
@@ -96,6 +184,7 @@ export class MessagesService {
   }
 
   async getMessages(conversationId: string, userId: string, page = 1, limit = 50) {
+    this.assertMessagingEnabled();
     await this.assertParticipant(conversationId, userId);
 
     limit = Math.max(1, Math.min(limit, 100));
@@ -133,24 +222,36 @@ export class MessagesService {
   }
 
   async sendMessage(conversationId: string, dto: CreateMessageDto, senderId: string) {
-    await this.assertParticipant(conversationId, senderId);
+    this.assertMessagingEnabled();
+    const message = await this.transaction(async db => {
+      const participants = await db.conversationParticipant.findMany({
+        where: { conversationId },
+        select: { userId: true },
+      });
+      if (participants.length !== 2 || !participants.some(p => p.userId === senderId)) {
+        throw new ForbiddenException('Not a participant of this conversation');
+      }
+      const other = participants.find(p => p.userId !== senderId);
+      if (!other) throw new ForbiddenException('Contact unavailable');
+      await this.assertEligible(db, senderId, other.userId);
+      const created = await db.message.create({
+        data: { conversationId, senderId, content: dto.content },
+        select: {
+          id: true,
+          content: true,
+          senderId: true,
+          createdAt: true,
+          sender: { select: { id: true, name: true, avatarUrl: true } },
+        },
+      });
 
-    const message = await this.prisma.message.create({
-      data: { conversationId, senderId, content: dto.content },
-      select: {
-        id: true,
-        content: true,
-        senderId: true,
-        createdAt: true,
-        sender: { select: { id: true, name: true, avatarUrl: true } },
-      },
+      await db.conversation.update({
+        where: { id: conversationId },
+        data: { updatedAt: new Date() },
+      });
+
+      return created;
     });
-
-    await this.prisma.conversation.update({
-      where: { id: conversationId },
-      data: { updatedAt: new Date() },
-    });
-
     await this.notifyRecipients(conversationId, senderId);
 
     return message;
