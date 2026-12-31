@@ -1,5 +1,7 @@
 'use client';
 
+import { enabledCapabilities } from '@/lib/capabilities';
+
 import { useTranslations } from 'next-intl';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/hooks/use-auth';
@@ -637,6 +639,7 @@ export function SettingsPage() {
             </CardContent>
           </Card>
 
+          {enabledCapabilities.has('events') && (
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
@@ -667,7 +670,9 @@ export function SettingsPage() {
               </div>
             </CardContent>
           </Card>
+          )}
 
+          {enabledCapabilities.has('events') && (
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
@@ -698,7 +703,9 @@ export function SettingsPage() {
               </div>
             </CardContent>
           </Card>
+          )}
 
+          {enabledCapabilities.has('feed') && (
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
@@ -730,8 +737,9 @@ export function SettingsPage() {
               </div>
             </CardContent>
           </Card>
+          )}
 
-          <JournalReminderCard />
+          {enabledCapabilities.has('journal') && <JournalReminderCard />}
 
           {/* An "In-App Notifications" card sat here with switches for push
               notifications and marketing emails. Neither was stored or acted

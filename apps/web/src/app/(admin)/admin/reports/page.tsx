@@ -6,12 +6,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Users, FileText, Calendar, BookOpen, Download, Loader2 } from 'lucide-react';
+import { enabledCapabilities, type Capability } from '@/lib/capabilities';
 import apiClient from '@/lib/api-client';
 import { toast } from '@/store/toast.store';
 import { describeError } from '@/lib/query-client';
 
 interface ReportConfig {
   key: string;
+  capability?: Capability;
   label: string;
   description: string;
   endpoint: string;
@@ -34,6 +36,7 @@ const REPORTS: ReportConfig[] = [
   },
   {
     key: 'posts',
+    capability: 'feed',
     label: 'posts',
     description: 'postsDesc',
     endpoint: '/admin/reports/posts',
@@ -44,6 +47,7 @@ const REPORTS: ReportConfig[] = [
   },
   {
     key: 'events',
+    capability: 'events',
     label: 'events',
     description: 'eventsDesc',
     endpoint: '/admin/reports/events',
@@ -54,6 +58,7 @@ const REPORTS: ReportConfig[] = [
   },
   {
     key: 'course-progress',
+    capability: 'courses',
     label: 'courseProgress',
     description: 'courseProgressDesc',
     endpoint: '/admin/reports/course-progress',
@@ -148,7 +153,7 @@ export default function ReportsPage() {
       </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {REPORTS.map((report) => {
+        {REPORTS.filter(report => !report.capability || enabledCapabilities.has(report.capability)).map((report) => {
           const Icon = report.icon;
           const isDownloading = downloading === report.key;
           return (

@@ -1,0 +1,7 @@
+{
+  "title": "More consistent instance capability switches",
+  "category": "fixed",
+  "audience": "members and instance operators",
+  "description": "Disabled features no longer appear in related statistics, notification settings, reports or digest sections, and their scheduled background jobs stop. Operators can check that the API and Web capability settings match before starting an instance.",
+  "pr": 205
+}

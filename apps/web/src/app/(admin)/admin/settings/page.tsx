@@ -1,5 +1,7 @@
 'use client';
 
+import { enabledCapabilities } from '@/lib/capabilities';
+
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -278,6 +280,7 @@ export default function PlatformSettingsPage() {
         </CardContent>
       </Card>
 
+      {enabledCapabilities.has('journal') && (
       <Card>
         <CardHeader>
           <CardTitle className="text-base">{t('journalReminderTitle')}</CardTitle>
@@ -296,6 +299,7 @@ export default function PlatformSettingsPage() {
           )}
         </CardContent>
       </Card>
+      )}
 
       <Card>
         <CardHeader>

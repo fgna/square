@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [full, restricted]
+        variant: [full, minimal, restricted]
     services:
       postgres:
         image: postgres:16
@@ -98,7 +98,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ "$SQUARE_E2E_VARIANT" = "restricted" ]; then
+          if [ "$SQUARE_E2E_VARIANT" = "minimal" ]; then
+            export SQUARE_CAPABILITIES=courses NEXT_PUBLIC_SQUARE_CAPABILITIES=courses
+          elif [ "$SQUARE_E2E_VARIANT" = "restricted" ]; then
             export SQUARE_DIRECT_MESSAGE_POLICY=approved-contacts
           fi
           API_ENTRY=$(find apps/api/dist -name main.js -type f -print -quit)
@@ -131,6 +133,11 @@ jobs:
       - name: Run shared #102 Chromium smoke and #107 gamification flows
         if: matrix.variant == 'full'
         run: pnpm --dir apps/web exec playwright test --config=e2e/playwright.auth.config.ts
+      - name: Run minimal authenticated browser regression
+        if: matrix.variant == 'minimal'
+        env:
+          SQUARE_TEST_MINIMAL_CAPABILITIES: '1'
+        run: pnpm --dir apps/web exec playwright test --config=e2e/playwright.auth.config.ts authenticated.smoke.spec.ts dashboard-capabilities.auth.spec.ts
       - name: Run restricted authenticated browser regression
         if: matrix.variant == 'restricted'
         env:

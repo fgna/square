@@ -1,3 +1,4 @@
+import { instanceCapabilities } from '../config/capabilities';
 import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { UpdatePlatformSettingsDto } from './dto/update-platform-settings.dto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -23,9 +24,9 @@ export class AdminService {
   async getStats() {
     const [users, posts, courses, events, activeUsers] = await Promise.all([
       this.prisma.user.count(),
-      this.prisma.post.count(),
-      this.prisma.course.count(),
-      this.prisma.event.count(),
+      instanceCapabilities.has('feed') ? this.prisma.post.count() : Promise.resolve(0),
+      instanceCapabilities.has('courses') ? this.prisma.course.count() : Promise.resolve(0),
+      instanceCapabilities.has('events') ? this.prisma.event.count() : Promise.resolve(0),
       this.prisma.user.count({ where: { isActive: true } }),
     ]);
 
@@ -302,30 +303,30 @@ export class AdminService {
       this.prisma.user.count({ where: { isActive: true } }),
       this.prisma.user.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
       this.prisma.user.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
-      this.prisma.post.count({ where: { isHidden: false } }),
-      this.prisma.post.count({ where: { isHidden: false, createdAt: { gte: thirtyDaysAgo } } }),
-      this.prisma.post.count({ where: { isHidden: false, createdAt: { gte: sevenDaysAgo } } }),
-      this.prisma.comment.count(),
-      this.prisma.reaction.count(),
-      this.prisma.course.count(),
-      this.prisma.course.count({ where: { isPublished: true } }),
-      this.prisma.event.count(),
-      this.prisma.event.count({ where: { startsAt: { gte: now } } }),
-      this.prisma.eventRsvp.count({ where: { status: 'GOING' } }),
-      this.prisma.message.count(),
-      this.prisma.conversation.count(),
-      this.prisma.post.groupBy({
+      instanceCapabilities.has('feed') ? this.prisma.post.count({ where: { isHidden: false } }) : Promise.resolve(0),
+      instanceCapabilities.has('feed') ? this.prisma.post.count({ where: { isHidden: false, createdAt: { gte: thirtyDaysAgo } } }) : Promise.resolve(0),
+      instanceCapabilities.has('feed') ? this.prisma.post.count({ where: { isHidden: false, createdAt: { gte: sevenDaysAgo } } }) : Promise.resolve(0),
+      instanceCapabilities.has('feed') ? this.prisma.comment.count() : Promise.resolve(0),
+      instanceCapabilities.has('feed') ? this.prisma.reaction.count() : Promise.resolve(0),
+      instanceCapabilities.has('courses') ? this.prisma.course.count() : Promise.resolve(0),
+      instanceCapabilities.has('courses') ? this.prisma.course.count({ where: { isPublished: true } }) : Promise.resolve(0),
+      instanceCapabilities.has('events') ? this.prisma.event.count() : Promise.resolve(0),
+      instanceCapabilities.has('events') ? this.prisma.event.count({ where: { startsAt: { gte: now } } }) : Promise.resolve(0),
+      instanceCapabilities.has('events') ? this.prisma.eventRsvp.count({ where: { status: 'GOING' } }) : Promise.resolve(0),
+      instanceCapabilities.has('messages') ? this.prisma.message.count() : Promise.resolve(0),
+      instanceCapabilities.has('messages') ? this.prisma.conversation.count() : Promise.resolve(0),
+      instanceCapabilities.has('feed') ? this.prisma.post.groupBy({
         by: ['authorId'],
         _count: { id: true },
         orderBy: { _count: { id: 'desc' } },
         take: 5,
-      }),
+      }) : Promise.resolve([]),
     ]);
 
-    const topAuthors = await this.prisma.user.findMany({
+    const topAuthors = topPostAuthors.length ? await this.prisma.user.findMany({
       where: { id: { in: topPostAuthors.map(a => a.authorId) } },
       select: { id: true, name: true, avatarUrl: true },
-    });
+    }) : [];
 
     return {
       users: { total: totalUsers, active: activeUsers, newLast30d: newUsersLast30d, newLast7d: newUsersLast7d },

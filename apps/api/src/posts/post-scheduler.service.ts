@@ -1,3 +1,4 @@
+import { instanceCapabilities } from '../config/capabilities';
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PostsService } from './posts.service';
@@ -15,6 +16,7 @@ export class PostSchedulerService {
 
   @Cron('* * * * *', { name: 'scheduled-posts' })
   async run() {
+    if (!instanceCapabilities.has('feed')) return;
     try {
       await this.posts.publishDue();
     } catch (err) {

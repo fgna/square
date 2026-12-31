@@ -1,3 +1,4 @@
+import { instanceCapabilities } from '../config/capabilities';
 import { countLabel, firstName, mailDate } from './mail-format';
 import { absoluteUploadUrl } from '../uploads/public-url';
 
@@ -89,6 +90,7 @@ function muted(text: string): string {
 function section(name: string, c: DigestContent, accent: string): string {
   switch (name) {
     case 'new_posts':
+      if (!instanceCapabilities.has('feed')) return '';
       return block(
         `Neue Beiträge (${c.newPosts})`,
         c.topPosts.length
@@ -103,6 +105,7 @@ function section(name: string, c: DigestContent, accent: string): string {
         accent,
       );
     case 'upcoming_events':
+      if (!instanceCapabilities.has('events')) return '';
       return block(
         `Anstehende Veranstaltungen (${c.upcomingEventCount})`,
         c.upcomingEvents.length
@@ -111,6 +114,7 @@ function section(name: string, c: DigestContent, accent: string): string {
         accent,
       );
     case 'new_courses':
+      if (!instanceCapabilities.has('courses')) return '';
       return c.newCourses.length
         ? block('Neue Kurse', c.newCourses.map((k) => line(escapeHtml(k.title))).join(''), accent)
         : '';
@@ -118,7 +122,7 @@ function section(name: string, c: DigestContent, accent: string): string {
       return block(
         'Für dich',
         muted(
-          `${countLabel(c.unreadNotifications, 'ungelesene Benachrichtigung', 'ungelesene Benachrichtigungen')} · ${countLabel(c.newPosts, 'neuer Beitrag', 'neue Beiträge')}`,
+          `${countLabel(c.unreadNotifications, 'ungelesene Benachrichtigung', 'ungelesene Benachrichtigungen')}${instanceCapabilities.has('feed') ? ' · ' + countLabel(c.newPosts, 'neuer Beitrag', 'neue Beiträge') : ''}`,
         ),
         accent,
       );

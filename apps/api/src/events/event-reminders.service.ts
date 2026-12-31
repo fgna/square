@@ -1,3 +1,4 @@
+import { instanceCapabilities } from '../config/capabilities';
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
@@ -17,6 +18,7 @@ export class EventRemindersService {
 
   @Cron('*/15 * * * *', { name: 'event-reminders' })
   async checkReminders() {
+    if (!instanceCapabilities.has('events')) return;
     await this.send24hReminders();
     await this.send1hReminders();
   }

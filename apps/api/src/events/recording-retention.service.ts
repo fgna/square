@@ -1,3 +1,4 @@
+import { instanceCapabilities } from '../config/capabilities';
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { EventsService } from './events.service';
@@ -11,6 +12,7 @@ export class RecordingRetentionService {
 
   @Cron('30 3 * * *', { name: 'recording-retention' })
   async run() {
+    if (!instanceCapabilities.has('recordings')) return;
     try {
       await this.events.deleteExpiredRecordings();
     } catch (err) {
