@@ -96,3 +96,23 @@ describe('notificationHref', () => {
     expect(notificationHref(notification({ type: 'EVENT_REMINDER', event: null }))).toBeNull();
   });
 });
+
+describe('event proposal notifications', () => {
+  afterEach(() => vi.useRealTimers());
+  const about = (proposal: Notification['proposal']) =>
+    notification({ type: 'EVENT_PROPOSAL', entityType: 'proposal', entityId: 'p1', actor: { id: 'a', name: 'Peter' }, proposal });
+
+  it('names the proposal and the deadline, and drops the deadline once it has passed', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-22T12:00:00Z'));
+    const proposal = { id: 'p1', title: 'Live session', votingEndsAt: '2026-12-27T12:00:00Z' };
+    expect(describeNotification(about(proposal), t).what).toBe('New event proposal: Live session. Please vote by Sunday, December 27.');
+    vi.setSystemTime(new Date('2026-12-28T12:00:00Z'));
+    expect(describeNotification(about(proposal), t).what).toBe('New event proposal: Live session');
+  });
+
+  it('stays readable when the proposal was deleted, and leads to the proposals', () => {
+    expect(describeNotification(about(null), t)).toEqual({ who: null, what: 'A new event proposal that is no longer available' });
+    expect(notificationHref(about(null))).toBe('/events#proposals');
+  });
+});

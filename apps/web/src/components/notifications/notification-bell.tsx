@@ -2,9 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Bell, Check, Heart, MessageCircle, Smile, Calendar, Mail, UsersRound, Megaphone } from 'lucide-react';
+import { Bell, Check, Heart, MessageCircle, Smile, Calendar, Mail, UsersRound, Megaphone, Vote } from 'lucide-react';
 import { formatDistanceToNow, type Locale as DateFnsLocale } from 'date-fns';
 import { useFormatters } from '@/lib/use-formatters';
+import { formatDeadline } from '@/lib/proposal-dates';
 import { useRouter } from 'next/navigation';
 import {
   DropdownMenu,
@@ -25,6 +26,7 @@ const TYPE_ICONS: Record<NotificationType, React.ReactNode> = {
   MESSAGE: <Mail size={12} className="text-purple-400" />,
   GROUP_INVITE: <UsersRound size={12} className="text-amber-400" />,
   ANNOUNCEMENT: <Megaphone size={12} className="text-orange-400" />,
+  EVENT_PROPOSAL: <Vote size={12} className="text-teal-400" />,
 };
 
 type Translate = ((key: string, values?: Record<string, string | number>) => string) & {
@@ -40,6 +42,7 @@ export function describeNotification(
   notification: Notification,
   t: Translate,
   dateLocale?: DateFnsLocale,
+  locale = 'en',
 ): { who: string | null; what: string } {
   if (notification.type === 'EVENT_REMINDER') {
     const event = notification.event;
@@ -49,6 +52,15 @@ export function describeNotification(
     const key = startsAt.getTime() < Date.now() ? 'reminderStarted' : 'reminderStarts';
     return { who: null, what: t(key, { title: event.title, when }) };
   }
+  if (notification.type === 'EVENT_PROPOSAL') {
+    const proposal = notification.proposal;
+    if (!proposal) return { who: null, what: t('proposalUnknown') };
+    // Once the deadline has passed, asking for a vote would mislead.
+    if (!proposal.votingEndsAt || new Date(proposal.votingEndsAt).getTime() <= Date.now()) {
+      return { who: null, what: t('proposal', { title: proposal.title }) };
+    }
+    return { who: null, what: t('proposalBy', { title: proposal.title, date: formatDeadline(proposal.votingEndsAt, locale) }) };
+  }
   return { who: notification.actor?.name ?? t('someone'), what: t.has(`types.${notification.type}`) ? t(`types.${notification.type}`) : t('unknownType') };
 }
 
@@ -57,16 +69,17 @@ export function notificationHref(notification: Notification): string | null {
   if (notification.event?.id) return `/events#event-${notification.event.id}`;
   if (notification.type === 'MESSAGE' && notification.entityId) return `/messages?conv=${notification.entityId}`;
   if (notification.type === 'GROUP_INVITE') return '/learning-groups';
+  if (notification.type === 'EVENT_PROPOSAL') return '/events#proposals';
   if (notification.entityType === 'post' && notification.entityId) return `/feed/${notification.entityId}`;
   return null;
 }
 
 function NotificationRow({ notification }: { notification: Notification }) {
   const t = useTranslations('notifications');
-  const { dateFnsLocale } = useFormatters();
+  const { dateFnsLocale, locale } = useFormatters();
   const markRead = useMarkRead();
   const router = useRouter();
-  const { who, what } = describeNotification(notification, t, dateFnsLocale);
+  const { who, what } = describeNotification(notification, t, dateFnsLocale, locale);
   const href = notificationHref(notification);
 
   return (

@@ -4,7 +4,7 @@ import { instanceCapabilities, type Capability } from './capabilities';
 const featureTypes: [Capability, NotificationType[]][] = [
   ['feed', ['REACTION', 'COMMENT', 'MENTION', 'ANNOUNCEMENT']],
   ['messages', ['MESSAGE']],
-  ['events', ['EVENT_REMINDER']],
+  ['events', ['EVENT_REMINDER', 'EVENT_PROPOSAL']],
   ['learning-groups', ['GROUP_INVITE']],
 ];
 

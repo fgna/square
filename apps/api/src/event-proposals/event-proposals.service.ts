@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateProposalDto } from './dto/create-proposal.dto';
 import { UpdateProposalDto } from './dto/update-proposal.dto';
-import { proposedDateProblems } from './proposal-dates';
+import { isVotingOver, proposedDateProblems, votingEndProblem } from './proposal-dates';
 
 @Injectable()
 export class EventProposalsService {
@@ -44,6 +44,7 @@ export class EventProposalsService {
 
       return {
         ...p,
+        ...this.votingState(p),
         hasVoted: !!myVote,
         myDateVotes: myVote?.dateVotes || [],
         dateVoteCounts,
@@ -88,6 +89,7 @@ export class EventProposalsService {
 
     return {
       ...proposalWithoutVotes,
+      ...this.votingState(proposal),
       voteCount: votes.length,
       dateVoteCounts,
       hasVoted: !!myVote,
@@ -96,14 +98,27 @@ export class EventProposalsService {
     };
   }
 
+  /** What members see: after the deadline a proposal reads as closed; `expired` tells admins it can be extended. */
+  private votingState(proposal: { status: 'OPEN' | 'CLOSED'; votingEndsAt: Date | null }) {
+    const over = isVotingOver(proposal);
+    return {
+      status: over ? ('CLOSED' as const) : ('OPEN' as const),
+      expired: over && proposal.status === 'OPEN',
+    };
+  }
+
   async create(userId: string, dto: CreateProposalDto) {
     const problems = proposedDateProblems(dto.proposedDates);
     if (problems.length) throw new BadRequestException(problems);
+    const votingEndsAt = dto.votingEndsAt ? new Date(dto.votingEndsAt) : null;
+    const deadlineProblem = votingEndsAt && votingEndProblem(votingEndsAt, dto.proposedDates);
+    if (deadlineProblem) throw new BadRequestException(deadlineProblem);
     return this.prisma.eventProposal.create({
       data: {
         title: dto.title,
         description: dto.description,
         proposedDates: dto.proposedDates,
+        votingEndsAt,
         createdById: userId,
       },
       include: {
@@ -123,6 +138,14 @@ export class EventProposalsService {
       const problems = proposedDateProblems(dto.proposedDates);
       if (problems.length) throw new BadRequestException(problems);
     }
+    const votingEndsAt =
+      dto.votingEndsAt === undefined ? proposal.votingEndsAt : dto.votingEndsAt ? new Date(dto.votingEndsAt) : null;
+    const deadlineChanged = votingEndsAt?.getTime() !== proposal.votingEndsAt?.getTime();
+    // An unchanged deadline that has already passed must not block correcting the title.
+    if (votingEndsAt && (deadlineChanged || (dto.proposedDates && !isVotingOver(proposal)))) {
+      const problem = votingEndProblem(votingEndsAt, dto.proposedDates ?? (proposal.proposedDates as string[]));
+      if (problem) throw new BadRequestException(problem);
+    }
     return this.prisma.$transaction(async (tx) => {
       if (dto.proposedDates) {
         const keep = new Set(dto.proposedDates);
@@ -140,6 +163,7 @@ export class EventProposalsService {
           ...(dto.title !== undefined && { title: dto.title }),
           ...(dto.description !== undefined && { description: dto.description }),
           ...(dto.proposedDates !== undefined && { proposedDates: dto.proposedDates }),
+          ...(deadlineChanged && { votingEndsAt }),
         },
         include: { createdBy: { select: { id: true, name: true, avatarUrl: true } } },
       });
@@ -154,7 +178,7 @@ export class EventProposalsService {
       });
 
       if (!proposal) throw new NotFoundException('Proposal not found');
-      if (proposal.status === 'CLOSED') throw new BadRequestException('Proposal is closed');
+      if (isVotingOver(proposal)) throw new BadRequestException('Proposal is closed');
 
       // SEC-039: Validate that submitted dates exist in the proposal's proposedDates
       const proposedDates = (proposal.proposedDates as string[]) || [];
@@ -182,6 +206,9 @@ export class EventProposalsService {
   }
 
   async removeVote(proposalId: string, userId: string) {
+    const proposal = await this.prisma.eventProposal.findUnique({ where: { id: proposalId } });
+    if (!proposal) throw new NotFoundException('Proposal not found');
+    if (isVotingOver(proposal)) throw new BadRequestException('Proposal is closed');
     try {
       await this.prisma.proposalVote.delete({
         where: {

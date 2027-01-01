@@ -22,7 +22,7 @@ export function useCreateProposal() {
   return useMutation({
     // Reported inline by the form itself; a toast would say it twice.
     meta: { silent: true },
-    mutationFn: (data: { title: string; description?: string; proposedDates: string[] }) =>
+    mutationFn: (data: { title: string; description?: string; proposedDates: string[]; votingEndsAt?: string | null }) =>
       apiClient.post('/event-proposals', data).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['event-proposals'] }),
   });
@@ -33,7 +33,7 @@ export function useUpdateProposal() {
   const qc = useQueryClient();
   return useMutation({
     meta: { silent: true },
-    mutationFn: ({ id, ...data }: { id: string; title: string; description?: string; proposedDates: string[] }) =>
+    mutationFn: ({ id, ...data }: { id: string; title: string; description?: string; proposedDates: string[]; votingEndsAt?: string | null }) =>
       apiClient.patch(`/event-proposals/${id}`, data).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['event-proposals'] }),
   });

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CalendarClock, Lock, Trash2, Users, Crown } from 'lucide-react';
 import apiClient from '@/lib/api-client';
@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatDateTime } from '@community/shared';
+import { formatDeadline, formatProposedDate } from '@/lib/proposal-dates';
 
 type Filter = 'open' | 'closed' | 'all';
 
@@ -20,6 +20,7 @@ interface Proposal {
   proposedDates: string[];
   status: 'OPEN' | 'CLOSED';
   closedAt: string | null;
+  votingEndsAt: string | null;
   createdAt: string;
   createdBy: { id: string; name: string; avatarUrl: string | null };
   _count: { votes: number };
@@ -49,6 +50,7 @@ function leadingDate(proposal: Proposal): { date: string; votes: number } | null
 
 export default function AdminEventProposalsPage() {
   const t = useTranslations('adminEventProposalsUI');
+  const locale = useLocale();
   const [filter, setFilter] = useState<Filter>('open');
   const queryClient = useQueryClient();
   const { data, isLoading } = useProposals();
@@ -170,6 +172,7 @@ export default function AdminEventProposalsPage() {
                     )}
                     <p className="text-xs mt-1" style={{ color: 'var(--theme-text-muted)' }}>
                       {t('by', { name: proposal.createdBy?.name ?? '' })}
+                      {proposal.votingEndsAt && ` · ${t('deadline', { date: formatDeadline(proposal.votingEndsAt, locale) })}`}
                     </p>
                   </div>
 
@@ -221,7 +224,7 @@ export default function AdminEventProposalsPage() {
                           style={{ color: isLeader ? 'var(--theme-primary)' : 'var(--theme-text)' }}
                         >
                           {isLeader && <Crown size={11} />}
-                          {formatDateTime(date)}
+                          {formatProposedDate(date, locale)}
                         </span>
                         <span style={{ color: 'var(--theme-text-muted)' }}>
                           {t('votes', { count: votes })}
@@ -234,7 +237,7 @@ export default function AdminEventProposalsPage() {
                 {leader && (
                   <p className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>
                     {t.rich('leadingDate', {
-                      date: formatDateTime(leader.date),
+                      date: formatProposedDate(leader.date, locale),
                       strong: (chunks) => <strong>{chunks}</strong>,
                     })}
                   </p>
