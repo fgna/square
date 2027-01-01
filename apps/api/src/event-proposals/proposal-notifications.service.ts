@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { instanceCapabilities } from '../config/capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { renderProposal } from '../email/proposal-render';
@@ -25,6 +26,7 @@ export class ProposalNotificationsService {
 
   @Cron('* * * * *', { name: 'proposal-notifications' })
   async run() {
+    if (!instanceCapabilities.has('events')) return;
     try {
       await this.notifyDue();
     } catch (err) {
@@ -85,6 +87,8 @@ export class ProposalNotificationsService {
       })),
     });
 
+    // The switch for these e-mails belongs to the feed's settings. Without it nobody could turn them off.
+    if (!instanceCapabilities.has('feed')) return;
     const recipients = members.filter((m) => m.announcementEmails && m.email);
     if (!recipients.length) return;
     const settings = await this.prisma.platformSettings.findFirst({ select: { platformName: true } });

@@ -26,6 +26,13 @@ describe('disabled capabilities suppress background work and cross-feature conte
     expect(events.deleteExpiredRecordings).not.toHaveBeenCalled();
   });
 
+  it('does not tell anybody about event proposals', async () => {
+    const { ProposalNotificationsService } = await import('../event-proposals/proposal-notifications.service');
+    const db = { eventProposal: { findMany: vi.fn(async () => []) } };
+    await new ProposalNotificationsService(db as never, {} as never).run();
+    expect(db.eventProposal.findMany).not.toHaveBeenCalled();
+  });
+
   it('omits disabled digest sections even when old content is present', async () => {
     const { renderDigest } = await import('../email/digest-render');
     const html = renderDigest({ sections: ['new_posts', 'upcoming_events', 'new_courses', 'community_stats'] }, {
@@ -45,7 +52,7 @@ describe('disabled capabilities suppress background work and cross-feature conte
     const notifications = new NotificationsService(db as never);
     await notifications.findAll('member');
     await notifications.getUnreadCount('member');
-    const filter = { notIn: expect.arrayContaining(['MESSAGE', 'EVENT_REMINDER', 'ANNOUNCEMENT', 'GROUP_INVITE']) };
+    const filter = { notIn: expect.arrayContaining(['MESSAGE', 'EVENT_REMINDER', 'EVENT_PROPOSAL', 'ANNOUNCEMENT', 'GROUP_INVITE']) };
     expect(db.notification.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: 'member', type: filter } }));
     expect(db.notification.count).toHaveBeenCalledWith({ where: { userId: 'member', type: filter, read: false } });
     expect(db.event.findMany).not.toHaveBeenCalled();
@@ -82,5 +89,33 @@ describe('disabled capabilities suppress background work and cross-feature conte
     for (const disabled of [db.post, db.event, db.comment, db.reaction, db.eventRsvp, db.message, db.conversation]) {
       expect(disabled.count).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe('event proposals without the feed', () => {
+  const previous = process.env.SQUARE_CAPABILITIES;
+  beforeAll(() => { process.env.SQUARE_CAPABILITIES = 'events'; vi.resetModules(); });
+  afterAll(() => {
+    if (previous === undefined) delete process.env.SQUARE_CAPABILITIES;
+    else process.env.SQUARE_CAPABILITIES = previous;
+    vi.resetModules();
+  });
+
+  it('uses the bell only, because members could not switch the e-mails off', async () => {
+    const { ProposalNotificationsService } = await import('../event-proposals/proposal-notifications.service');
+    const db = {
+      eventProposal: {
+        findMany: vi.fn(async () => [{ id: 'p1' }]),
+        updateMany: vi.fn(async () => ({ count: 1 })),
+        findUnique: vi.fn(async () => ({ id: 'p1', title: 'Meeting', createdById: 'admin', createdBy: { name: 'Ada' }, proposedDates: ['2027-01-05T18:00'], votingEndsAt: null })),
+      },
+      user: { findMany: vi.fn(async () => [{ id: 'u1', email: 'u1@example.test', name: 'Ben', announcementEmails: true }]) },
+      notification: { createMany: vi.fn() },
+      platformSettings: { findFirst: vi.fn(async () => null) },
+    };
+    const email = { send: vi.fn(async () => true) };
+    await new ProposalNotificationsService(db as never, email as never).run();
+    expect(db.notification.createMany).toHaveBeenCalledOnce();
+    expect(email.send).not.toHaveBeenCalled();
   });
 });
