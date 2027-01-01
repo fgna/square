@@ -10,13 +10,15 @@ joined, and one section per child profile. Children cannot export, and nobody ca
 another account. At most three exports per quarter of an hour.
 
 Left out are sign-in data and secret addresses, messages other people wrote, and entries
-derived from others. Lists of posts and comments stop at the newest 1000.
+derived from others. Direct-message permissions include the counterpart’s opaque ID
+and bilateral approval/block flags, without other profile details. Lists of posts and
+comments stop at the newest 1000.
 
 ## Deletion
 
 | | |
 |---|---|
-| Removed at once | journal, assessments, notes, goals, progress, saves, coins, memberships, sign-ins, confirmations, invitations to the address, profile picture, all child profiles and family devices |
+| Removed at once | journal, assessments, notes, goals, progress, saves, coins, memberships, sign-ins, confirmations, invitations to the address, profile picture, all child profiles, family devices, connected apps and direct-message permission rows (either side of a pair) |
 | Kept, shown as "Gelöschtes Mitglied" | posts, comments, messages, testimonials, proposals, reports and the files in them, so that conversations stay readable |
 | Kept | the record of admin actions |
 | Later | copies in backups, until those expire ([BACKUP-AND-RECOVERY.md](BACKUP-AND-RECOVERY.md)). After a restore, delete the account again |

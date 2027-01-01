@@ -1,5 +1,7 @@
 'use client';
 
+import { enabledCapabilities } from '@/lib/capabilities';
+
 import { useTranslations } from 'next-intl';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/hooks/use-auth';
@@ -17,6 +19,7 @@ import { CalendarFeedCard } from './calendar-feed-card';
 import { InterestPicker } from './interest-picker';
 import { AllCalendarFeedCard } from './all-calendar-feed-card';
 import { LocaleSwitcher } from './locale-switcher';
+import { ConnectedAppsCard } from './connected-apps-card';
 import { StartPagePicker } from './start-page-picker';
 import { digestOptionDescription, type DigestSchedule } from './digest-schedule';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -143,6 +146,11 @@ function PasswordCard({ hasPassword }: { hasPassword: boolean }) {
     },
   });
 
+  // The notice about a removed password links here; the card appears after the page has loaded.
+  useEffect(() => {
+    if (window.location.hash === '#password') document.getElementById('password')?.scrollIntoView({ block: 'start' });
+  }, []);
+
   useEffect(() => {
     if (!saved) return;
     const timer = setTimeout(() => setSaved(false), 2000);
@@ -150,7 +158,7 @@ function PasswordCard({ hasPassword }: { hasPassword: boolean }) {
   }, [saved]);
 
   return (
-    <Card>
+    <Card id="password" className="scroll-mt-24">
       <CardHeader>
         <CardTitle className="text-base">{hasPassword ? t('password.changeTitle') : t('password.setTitle')}</CardTitle>
         <CardDescription>
@@ -518,6 +526,7 @@ export function SettingsPage() {
           </Card>
 
           <ConnectedAccountsCard />
+          <ConnectedAppsCard />
 
           <PasswordCard hasPassword={profile?.hasPassword ?? true} />
 
@@ -630,6 +639,7 @@ export function SettingsPage() {
             </CardContent>
           </Card>
 
+          {enabledCapabilities.has('events') && (
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
@@ -660,7 +670,9 @@ export function SettingsPage() {
               </div>
             </CardContent>
           </Card>
+          )}
 
+          {enabledCapabilities.has('events') && (
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
@@ -691,7 +703,9 @@ export function SettingsPage() {
               </div>
             </CardContent>
           </Card>
+          )}
 
+          {enabledCapabilities.has('feed') && (
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
@@ -723,8 +737,9 @@ export function SettingsPage() {
               </div>
             </CardContent>
           </Card>
+          )}
 
-          <JournalReminderCard />
+          {enabledCapabilities.has('journal') && <JournalReminderCard />}
 
           {/* An "In-App Notifications" card sat here with switches for push
               notifications and marketing emails. Neither was stored or acted

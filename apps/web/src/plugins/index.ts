@@ -1,5 +1,5 @@
 import type { NavGroup, NavIcon } from '@community/plugin-sdk';
-import type { PluginApiClient } from '@community/plugin-sdk/web';
+import type { AppCode, PluginApiClient } from '@community/plugin-sdk/web';
 import apiClient from '@/lib/api-client';
 import { webPlugins } from './registry.generated';
 import { isPathEnabled } from '@/lib/capabilities';
@@ -48,4 +48,11 @@ export function pluginApiClient(id: string): PluginApiClient {
     put: (path, body) => apiClient.put(url(path), body).then((r) => r.data),
     delete: (path) => apiClient.delete(url(path)).then((r) => r.data),
   };
+}
+
+/** A short code for the plugin's native app, with the address to type next to it. */
+export async function requestAppCode(id: string): Promise<AppCode> {
+  const { data } = await apiClient.post<{ code: string; expiresInSeconds: number }>('/app-connections/codes', { pluginId: id });
+  const address = new URL(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001', window.location.href).origin;
+  return { address, code: data.code, expiresInSeconds: data.expiresInSeconds };
 }

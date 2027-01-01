@@ -136,6 +136,10 @@ with the app's tests.
 - `childProfiles` (optional): `true` makes the plugin usable by
   [managed child profiles](MANAGED-CHILD-PROFILES.md). Without it a child gets 403
   from its routes and sees no navigation entry.
+- `apps` (optional): `true` lets a [native app](#native-app) of this plugin connect.
+- `wasm` (optional): `true` lets this instance's pages compile WebAssembly
+  (`'wasm-unsafe-eval'` in the content security policy), which game engines need.
+  Inline scripts and `eval` stay blocked.
 
 ## Offline page
 
@@ -162,6 +166,33 @@ too. With a connection nothing changes. Other pages show the Core's offline page
 - The worker runs in production builds. A development server registers it only
   with `NEXT_PUBLIC_OFFLINE_WORKER=1`.
 
+## Native app
+
+A plugin may have a native app, for example a game for Android, that works on the
+same data as its web page. With `"apps": true`:
+
+1. The plugin's page calls `connectApp()` and shows the `address` and the `code`.
+   A code has eight characters, works once and for ten minutes. A child profile
+   gets one only for plugins with `childProfiles`.
+2. The app sends the code and keeps the answer in its private storage:
+
+   ```
+   POST <address>/api/app-connections   {"code": "ABCD2345"}
+   201 {"key": "sqa_…", "pluginId": "game", "memberId": "…", "name": "…"}
+   404 unknown, used or expired          429 too many attempts
+   ```
+
+3. The app calls the plugin's routes with `Authorization: Bearer <key>`. They run as
+   the member who asked for the code. Every other route answers 403, and the key never
+   carries the admin role. All routes of the plugin are open to the app, so keep out
+   what the app must not do.
+
+401 means that the app is not connected (any more). The adult removes an app under
+**Settings** or **Family**, for child profiles as well. The app can end its own access
+with `DELETE <address>/api/app-connections/current`. Access also ends with the profile
+or account, while a profile is paused, after a password reset, and after 90 days without
+use. Square stores only a hash of the key. A member can connect ten apps.
+
 ## Contract: `@community/plugin-sdk`
 
 `packages/plugin-sdk` holds types only, and plugins import from it with
@@ -177,7 +208,9 @@ an API client limited to `/api/p/<id>/…`. Texts come from `useTranslations('pl
 the Core mounts under `/api/p/<id>`. The global guards apply as for Core routes:
 members must be signed in, `ctx.Roles('ADMIN')` restricts a route,
 `ctx.CurrentUser()` gives the signed-in member. Plugins import NestJS decorators
-from `@nestjs/common` themselves.
+from `@nestjs/common` themselves. The API runs on NestJS 11 and Express 5: a wildcard
+needs a name (`*path`, which arrives as a list of segments), and `?a[b]=c` in an
+address is no longer read as a nested object.
 
 **Data and content pack** (usable in request handlers, not during `register`):
 

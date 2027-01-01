@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Controller, Get, INestApplication, Post } from '@nestjs/common';
+import { request as rawRequest } from 'node:http';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 
@@ -36,6 +37,19 @@ describe('disabled capabilities are enforced over HTTP', () => {
   it('denies both member and admin gamification endpoints directly', async () => {
     await request(app.getHttpServer()).get('/api/gamification/wallet').expect(404);
     await request(app.getHttpServer()).post('/api/gamification/admin/events').send({}).expect(404);
+  });
+
+  it('denies them however the address is written', async () => {
+    await app.listen(0, '127.0.0.1');
+    const port = new URL(await app.getUrl()).port;
+    // Sent as is: test clients would tidy these addresses up first.
+    const status = (path: string) => new Promise<number | undefined>((resolve, reject) => {
+      rawRequest({ host: '127.0.0.1', port, path }, (res) => { res.resume(); resolve(res.statusCode); }).on('error', reject).end();
+    });
+    for (const path of ['/api/Gamification/wallet', '/API/GAMIFICATION/WALLET', '/api/gamification/wallet/', '/api/gamification/wallet#x', 'http://x/api/gamification/wallet']) {
+      expect([path, await status(path)]).toEqual([path, 404]);
+    }
+    expect(await status('/API/Courses')).toBe(200);
   });
 
   it('preserves explicitly allowed courses and baseline identity', async () => {

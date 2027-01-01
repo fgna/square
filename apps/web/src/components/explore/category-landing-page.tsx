@@ -1,5 +1,7 @@
 'use client';
 
+import { enabledCapabilities } from '@/lib/capabilities';
+
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useCategory, useCategoryContent } from '@/hooks/use-categories';
@@ -136,9 +138,9 @@ export function CategoryLandingPage() {
           </div>
         </div>
         <div className="flex items-center gap-4">
-          <StatBadge text={t('postsCount', { count: postCount })} color={color} />
-          <StatBadge text={t('coursesCount', { count: courseCount })} color={color} />
-          <StatBadge text={t('eventsCount', { count: eventCount })} color={color} />
+          {enabledCapabilities.has('feed') && <StatBadge text={t('postsCount', { count: postCount })} color={color} />}
+          {enabledCapabilities.has('courses') && <StatBadge text={t('coursesCount', { count: courseCount })} color={color} />}
+          {enabledCapabilities.has('events') && <StatBadge text={t('eventsCount', { count: eventCount })} color={color} />}
         </div>
       </div>
 

@@ -1,5 +1,7 @@
 'use client';
 
+import { enabledCapabilities } from '@/lib/capabilities';
+
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Users, MessageCircle, BookOpen, UserPlus, UserMinus, ArrowLeft, Mail } from 'lucide-react';
@@ -99,11 +101,11 @@ export default function MemberProfilePage() {
         {/* Stats */}
         <div className="flex items-center justify-center gap-8">
           {[
-            { icon: MessageCircle, label: t('statPosts'), value: member._count.posts },
-            { icon: BookOpen, label: t('statCourses'), value: member._count.courseProgress },
+            { icon: MessageCircle, label: t('statPosts'), value: member._count.posts, enabled: enabledCapabilities.has('feed') },
+            { icon: BookOpen, label: t('statCourses'), value: member._count.courseProgress, enabled: enabledCapabilities.has('courses') },
             { icon: Users, label: t('statFollowers'), value: member._count.followers },
             { icon: UserPlus, label: t('statFollowing'), value: member._count.following },
-          ].map(({ icon: Icon, label, value }) => (
+          ].filter(item => item.enabled !== false).map(({ icon: Icon, label, value }) => (
             <div key={label} className="text-center">
               <p className="text-lg font-bold" style={{ color: 'var(--theme-text)' }}>{value}</p>
               <p className="text-xs flex items-center gap-1 justify-center" style={{ color: 'var(--theme-text-muted)' }}>
@@ -131,6 +133,7 @@ export default function MemberProfilePage() {
                 ? <><UserMinus size={14} /> {t('unfollow')}</>
                 : <><UserPlus size={14} /> {t('follow')}</>}
             </Button>
+            {enabledCapabilities.has('messages') && (
             <Button
               size="sm"
               variant="outline"
@@ -144,6 +147,7 @@ export default function MemberProfilePage() {
             >
               <Mail size={14} /> {t('message')}
             </Button>
+            )}
           </div>
         )}
       </div>

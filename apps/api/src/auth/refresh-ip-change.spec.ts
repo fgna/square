@@ -14,7 +14,7 @@ function setup(ip: string, userAgent = UA) {
   const prisma: any = { refreshToken: {
     findUnique: vi.fn(async ({ where }: any) => records.get(where.token) ?? null),
     deleteMany: vi.fn(async ({ where }: any) => ({ count: Number(records.delete(where.token)) })),
-  } };
+  }, $queryRaw: vi.fn(async () => []), $transaction: (callback: any) => callback(prisma) };
   return { req, strategy: new JwtRefreshStrategy(prisma), records };
 }
 

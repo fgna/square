@@ -24,7 +24,7 @@ export function capabilityForPath(path: string): Capability | undefined {
     ['courses', /^\/courses(?:\/|$)/],
     ['journal', /^\/(?:journal|p\/journal)(?:\/|$)/],
     ['assessments', /^\/assessment(?:\/|$)/],
-    ['feed', /^\/admin\/(?:moderation|reports)(?:\/|$)/],
+    ['feed', /^\/admin\/(?:moderation)(?:\/|$)/],
     ['events', /^\/admin\/(?:events|event-proposals)(?:\/|$)/],
     ['courses', /^\/admin\/courses(?:\/|$)/],
     ['journal', /^\/admin\/journal-prompts(?:\/|$)/],

@@ -1,0 +1,6 @@
+{
+  // Used by "nest build". It empties dist first, so an incremental build would
+  // leave out every file that has not changed since the last build or type check.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "incremental": false }
+}

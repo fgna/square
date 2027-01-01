@@ -68,7 +68,9 @@ async function storePage(id) {
     await caches.delete(key);
     const cache = await caches.open(key);
     const files = manifest.files.map((file) => `${PLUGIN_FILES}${id}/${file}`);
-    await cache.addAll([SESSION_URL, ...files].map((url) => new Request(url, { cache: 'reload' })));
+    // The page may be loading the same files right now. 'reload' would replace the browser's
+    // cache entry under it and break off a large download, so leave that cache alone.
+    await cache.addAll([SESSION_URL, ...files].map((url) => new Request(url, { cache: 'no-store' })));
     // A new version published meanwhile would mix files: check again before accepting them.
     const again = await fetch(manifestUrl(id), { cache: 'no-store' });
     if (!again.ok || (await again.json()).version !== manifest.version) {

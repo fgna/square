@@ -28,7 +28,7 @@ const mp4 = (size: number) => video(size);
 /** Prisma stub: no lesson or recording uses any video unless listed. */
 function unused(used: string[] = []) {
   const count = vi.fn(async ({ where }: any) => (used.includes(where.videoUrl ?? where.url) ? 1 : 0));
-  return { lesson: { count }, recording: { count }, platformSettings: { count: vi.fn(async ({ where }: any) => (used.includes(where.welcomeVideoUrl) ? 1 : 0)) }, postAttachment: { count } };
+  return { lesson: { count }, recording: { count }, platformSettings: { count: vi.fn(async ({ where }: any) => (where.OR.some((w: any) => used.includes(w.welcomeVideoUrl ?? w.trailerVideoUrl)) ? 1 : 0)) }, postAttachment: { count } };
 }
 
 describe('VideosService: chunked MP4 uploads', () => {

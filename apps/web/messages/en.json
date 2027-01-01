@@ -309,6 +309,8 @@
     "noAccount": "Don't have an account?",
     "signUp": "Sign up",
     "invalidCredentials": "Invalid credentials",
+    "signInNoConnection": "The server cannot be reached. Check your connection and try again.",
+    "signInTooMany": "Too many attempts. Please wait 15 minutes and try again.",
     "createAccount": "Create account",
     "creatingAccount": "Creating account...",
     "createAccountTitle": "Create your account",
@@ -352,7 +354,10 @@
     "verifyEmailButton": "Create account",
     "verifyEmailInvalid": "The link is invalid or has expired. Please sign up again.",
     "verifyEmailError": "Please try again later.",
-    "sessionEnded": "Your session has ended. Please sign in again."
+    "sessionEnded": "Your session has ended. Please sign in again.",
+    "passwordRemovedTitle": "Your old password was removed",
+    "passwordRemovedText": "Your email address had not been confirmed yet. To keep your account safe, the old password and your calendar links no longer work, and other devices are signed out. You can set a new password at any time.",
+    "passwordRemovedLink": "Set a new password"
   },
   "bookmarks": {
     "title": "Saved Posts",
@@ -1270,6 +1275,9 @@
     "markComplete": "Mark completed"
   },
   "landingUI": {
+    "trailer": "Watch the trailer",
+    "trailerLoading": "Loading the trailer…",
+    "trailerFailed": "The trailer cannot be played right now. Try again",
     "signin": "Sign in",
     "start": "Get started",
     "heroPrefix": "Your community.",
@@ -1414,6 +1422,10 @@
     "logoHint": "Shown top left instead of the name. A wide logo on a transparent or dark background works best.",
     "appIcon": "App icon",
     "appIconHint": "Shown on the home screen when members add the site to it, and in the browser tab. Square image, at least 512 × 512 pixels. Without one, the first letter of the name is shown.",
+    "trailer": "Trailer for visitors",
+    "trailerDescription": "It appears on the landing page and on the sign-in page. It loads only when somebody taps it.",
+    "trailerLink": "Trailer link",
+    "trailerHint": "This video is public: everybody can watch it without an account. Upload a video, or paste a Loom, Vimeo or YouTube share link. Leave empty for no trailer. After saving it can take up to five minutes until it appears on the landing page.",
     "welcomeVideoPreview": "Saved video, as members see it",
     "saved": "Settings saved",
     "onboarding": "Onboarding",
@@ -1872,5 +1884,14 @@
       "lion": "Lion",
       "rabbit": "Rabbit"
     }
+  },
+  "connectedApps": {
+    "title": "Connected apps",
+    "subtitle": "These apps load and save data for the account shown. After removal the data stays here, but the app can no longer reach it.",
+    "forChild": "for {name}",
+    "since": "connected since {date}, last used {used}",
+    "remove": "Remove",
+    "removeConfirm": "Withdraw access for this app?",
+    "failed": "That did not work. Please try again."
   }
 }

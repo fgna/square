@@ -70,6 +70,17 @@ describe('protectLessonAttachments', () => {
     expect(res.status).toHaveBeenCalledWith(403);
   });
 
+  it('refuses other spellings of a protected path', async () => {
+    for (const end of ['/', '/.', '%2F.', '%2F%2E', '%2Fx%2F..', '%5C', '%00']) {
+      const { next, res } = await run(false, {}, path + end);
+      expect(next).not.toHaveBeenCalled();
+      expect(res.status).toHaveBeenCalledWith(404);
+    }
+    for (const file of ['/uploads/uploads//u1/abc.png', '/uploads/uploads/./u1/abc.png', '/uploads/uploads/x/../u1/abc.png']) {
+      expect((await run(true, {}, file)).next).not.toHaveBeenCalled();
+    }
+  });
+
   it('serves a lesson attachment with a valid signature', async () => {
     const { next } = await run(true, parse(signUploadPath(path)) as Record<string, string>);
     expect(next).toHaveBeenCalled();

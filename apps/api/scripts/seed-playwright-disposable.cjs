@@ -22,6 +22,8 @@ async function main() {
       await db.user.create({data:{
         email:u.email,name:'Synthetic Playwright '+u.role,role:u.role,
         passwordHash:await argon2.hash(pass),
+        ...(process.env.SQUARE_E2E_VARIANT && process.env.SQUARE_E2E_VARIANT !== 'full'
+          ? { onboardingCompleted:true, hasIntroduced:true } : {}),
       }});
     }
   } finally { await db.$disconnect(); }

@@ -194,8 +194,10 @@ export class ReportsService {
   }
 }
 
-function csvEscape(value: string): string {
-  if (value.includes(',') || value.includes('"') || value.includes('\n')) {
+function csvEscape(raw: string): string {
+  // Spreadsheets run a cell that starts like this as a formula. The apostrophe makes it text.
+  const value = /^\s*[=+\-@]|^[\t\r\n]/.test(raw) ? `'${raw}` : raw;
+  if (/[,"\r\n]/.test(value)) {
     return `"${value.replace(/"/g, '""')}"`;
   }
   return value;

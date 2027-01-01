@@ -1,3 +1,4 @@
+import { enabledCapabilities } from '@/lib/capabilities';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -22,7 +23,7 @@ function getMemberBadge(postCount: number): { emoji: string; label: string } | n
 export function MemberCard({ member }: MemberCardProps) {
   const t = useTranslations('members');
   const { formatDate } = useFormatters();
-  const badge = getMemberBadge(member._count?.posts ?? 0);
+  const badge = enabledCapabilities.has('feed') ? getMemberBadge(member._count?.posts ?? 0) : null;
 
   return (
     <Link href={`/members/${member.id}`}>
@@ -51,9 +52,9 @@ export function MemberCard({ member }: MemberCardProps) {
             <div className="flex items-center gap-3 mt-2 text-xs" style={{ color: 'var(--theme-text-muted)' }}>
               {member._count && (
                 <>
-                  <span>{t('posts', { count: member._count.posts })}</span>
-                  <span>·</span>
-                  <span>{t('courses', { count: member._count.courseProgress })}</span>
+                  {enabledCapabilities.has('feed') && <span>{t('posts', { count: member._count.posts })}</span>}
+                  {enabledCapabilities.has('feed') && enabledCapabilities.has('courses') && <span>·</span>}
+                  {enabledCapabilities.has('courses') && <span>{t('courses', { count: member._count.courseProgress })}</span>}
                 </>
               )}
               <span className="ml-auto">{t('joined', { date: formatDate(member.createdAt, { month: 'short', year: 'numeric', day: undefined }) })}</span>

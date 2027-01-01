@@ -54,6 +54,8 @@ describe('managed child profiles are never listed or found (#113)', () => {
 
   it('profile pages, follows, conversations', async () => {
     const prisma: any = {
+      $transaction: async (work: any) => work(prisma),
+      directMessageContact: { findUnique: vi.fn(async () => null) },
       user: { findFirst: vi.fn(async () => null), findUnique: vi.fn(async () => profile) },
       follow: { upsert: vi.fn(), findUnique: vi.fn() },
       conversation: { findFirst: vi.fn(async () => null), create: vi.fn() },

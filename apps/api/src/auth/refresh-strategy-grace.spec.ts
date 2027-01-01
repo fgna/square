@@ -20,7 +20,7 @@ function setup({ age = 0, fingerprint = true, successor = true, successorUsed = 
   const prisma: any = { refreshToken: {
     findUnique: vi.fn(async ({ where }: any) => records.get(where.token) ?? null),
     deleteMany: vi.fn(async ({ where }: any) => ({ count: Number(records.delete(where.token)) })),
-  } };
+  }, $queryRaw: vi.fn(async () => []), $transaction: (callback: any) => callback(prisma) };
   const strategy = new JwtRefreshStrategy(prisma);
   return { req, fhp: fingerprint ? fhp : undefined, strategy, prisma, records };
 }
@@ -34,9 +34,13 @@ describe('refresh guard: bounded same-client retry (#111)', () => {
     const { req, strategy } = setup({ fingerprint: false });
     await expect(strategy.validate(req, {})).rejects.toThrow(UnauthorizedException);
   });
-  it('rejects retry after the grace window once the successor has been used', async () => {
-    const { req, fhp, strategy } = setup({ age: 21_000, successorUsed: true });
+  it('ends the whole session when a replaced token turns up after the grace window', async () => {
+    const { req, fhp, strategy, records } = setup({ age: 21_000, successorUsed: true });
+    records.set('later', { token: 'later', userId: 'user1', replacedBy: null });
+    records.set('other', { token: 'other', userId: 'user1', replacedBy: null });
     await expect(strategy.validate(req, { fhp })).rejects.toThrow(UnauthorizedException);
+    // Other devices stay signed in.
+    expect([...records.keys()]).toEqual(['other']);
   });
   it('accepts a lost-response retry within the hour while the successor is unused', async () => {
     const { req, fhp, strategy } = setup({ age: 30 * 60_000 });

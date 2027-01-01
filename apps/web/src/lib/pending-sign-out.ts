@@ -21,6 +21,13 @@ async function endSession(): Promise<void> {
 }
 
 let running: Promise<void> | null = null;
+let signingIn: Promise<void> | null = null;
+
+/** The server's last refusal: every request would otherwise ask again and use up its limit. */
+let refusal: { error: unknown; until: number } | null = null;
+const PAUSE_MS = 120_000;
+
+const refused = (error: unknown) => (error as { response?: unknown })?.response !== undefined;
 
 /**
  * Ends the session a member left without a connection. Every API request waits
@@ -29,13 +36,54 @@ let running: Promise<void> | null = null;
  */
 export function finishPendingSignOut(): Promise<void> {
   if (typeof window === 'undefined' || !pending()) return Promise.resolve();
+  // A sign-in under way replaces the old session; ending it now would hit the new one.
+  if (signingIn) return signingIn.then(finishPendingSignOut);
   if (running) return running;
+  if (refusal && Date.now() < refusal.until) return Promise.reject(refusal.error);
   const attempt = async () => {
     if (navigator.locks) await navigator.locks.request('square-sign-out', endSession);
     else await endSession();
   };
-  running = attempt().finally(() => {
-    running = null;
-  });
+  running = attempt()
+    .then(
+      () => {
+        refusal = null;
+      },
+      (error) => {
+        if (refused(error)) refusal = { error, until: Date.now() + PAUSE_MS };
+        throw error;
+      },
+    )
+    .finally(() => {
+      running = null;
+    });
   return running;
+}
+
+/**
+ * Prepares a sign-in. It waits for a pending sign-out, but a server that
+ * answers and refuses it must not lock the member out: the sign-in then goes
+ * ahead, and its cookie replaces the old one. Call the returned function with
+ * the outcome of the sign-in.
+ */
+export async function beginSignIn(): Promise<(signedIn: boolean) => void> {
+  try {
+    await finishPendingSignOut();
+  } catch (error) {
+    if (!refused(error)) throw error;
+  }
+  if (typeof window === 'undefined' || !pending()) return () => {};
+  let release = () => {};
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  signingIn = hold;
+  return (signedIn) => {
+    if (signedIn) {
+      window.localStorage.removeItem(SIGN_OUT_PENDING);
+      refusal = null;
+    }
+    if (signingIn === hold) signingIn = null;
+    release();
+  };
 }

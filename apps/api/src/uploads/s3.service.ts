@@ -1,7 +1,13 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
-import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand, GetObjectCommandOutput } from '@aws-sdk/client-s3';
 import * as fs from 'fs';
 import * as path from 'path';
+
+/**
+ * Objects under this prefix are lesson files, recordings and the like. The API
+ * hands them out itself, against a signed link; the bucket must not be public here.
+ */
+export const PRIVATE_PREFIX = 'private';
 
 @Injectable()
 export class S3Service {
@@ -73,7 +79,23 @@ export class S3Service {
       }),
     );
 
-    return this.getPublicUrl(key);
+    return key.startsWith(`${PRIVATE_PREFIX}/`) ? `/uploads/${key}` : this.getPublicUrl(key);
+  }
+
+  /** Where files for signed-in members go. On disk one folder is enough: the API guards it. */
+  get privatePrefix(): string {
+    return this.useLocal ? 'uploads' : PRIVATE_PREFIX;
+  }
+
+  /** A private object for the /uploads route; null on disk storage or when there is none. */
+  async readPrivate(key: string, range?: string): Promise<GetObjectCommandOutput | null> {
+    if (this.useLocal || !key.startsWith(`${PRIVATE_PREFIX}/`)) return null;
+    try {
+      return await this.client!.send(new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: range }));
+    } catch (err) {
+      if ((err as { name?: string }).name === 'NoSuchKey') return null;
+      throw err;
+    }
   }
 
   async delete(key: string): Promise<void> {

@@ -1,6 +1,6 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosResponse } from 'axios';
 import { useAuthStore } from '@/store/auth.store';
-import { finishPendingSignOut } from './pending-sign-out';
+import { beginSignIn, finishPendingSignOut } from './pending-sign-out';
 import { markSessionEnded } from './session-ended';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -33,10 +33,21 @@ export const apiClient: AxiosInstance = axios.create({
   withCredentials: true,
 });
 
+/** Requests that can open a session, with a function to report their outcome. */
+const SIGN_IN = /\/auth\/(login|register|register\/verify|oauth\/google|oauth\/linkedin)(?:\?|$)/;
+const signIns = new WeakMap<object, (signedIn: boolean) => void>();
+
+function finishSignIn(config: object | undefined, signedIn: boolean): void {
+  if (!config) return;
+  signIns.get(config)?.(signedIn);
+  signIns.delete(config);
+}
+
 // Request interceptor — attach access token from closure
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
-    await finishPendingSignOut();
+    if (SIGN_IN.test(config.url ?? '')) signIns.set(config, await beginSignIn());
+    else await finishPendingSignOut();
     if (_accessToken) {
       config.headers.Authorization = `Bearer ${_accessToken}`;
     }
@@ -62,9 +73,13 @@ function processQueue(error: unknown, token: string | null = null) {
 }
 
 apiClient.interceptors.response.use(
-  (response: AxiosResponse) => response,
+  (response: AxiosResponse) => {
+    finishSignIn(response.config, Boolean(response.data?.accessToken));
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
+    finishSignIn(originalRequest, false);
 
     // Public authentication failures are credentials errors, not expired sessions.
     // Never attempt cookie refresh or redirect while signing in or registering.

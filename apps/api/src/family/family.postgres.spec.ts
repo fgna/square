@@ -143,12 +143,12 @@ describe.skipIf(process.env.FAMILY_DISPOSABLE_DB !== '1')('managed child profile
     const f = await family(['Kind A']);
     // The application's own route table: a route added later is covered as well.
     const routes = (app.getHttpAdapter().getInstance()._router?.stack ?? app.getHttpAdapter().getInstance().router.stack) as { route?: { path: string; methods: Record<string, boolean> } }[];
-    const allowed = /^\/api\/(?:p\/journal|family\/devices\/current)(?:\/|$)|^\/api\/users\/me$/;
+    const allowed = /^\/api\/(?:p\/journal|family\/devices\/current|app-connections\/codes)(?:\/|$)|^\/api\/users\/me$/;
     const checked: string[] = [];
     const reached: string[] = [];
     let child = await token(f, f.kids[0]);
     for (const { route } of routes) {
-      if (!route || !route.path.startsWith('/api/') || route.path === '/api/*') continue;
+      if (!route || !route.path.startsWith('/api/') || route.path === '/api/{*path}') continue;
       for (const method of ['get', 'post', 'put', 'patch', 'delete'].filter((m) => route.methods[m])) {
         const path = route.path.replace(/:\w+/g, 'x').replace(/\*.*$/, 'x');
         if (allowed.test(path) && !(path === '/api/users/me' && method !== 'get')) continue;
@@ -315,5 +315,7 @@ const PUBLIC_ROUTES = [
   'get /api/calendar/:token/feed.ics', 'get /api/calendar/all/:token/feed.ics', 'post /api/billing/webhook',
   'post /api/gamification/issuer/events', 'post /api/gamification/issuer/spends',
   'get /api/platform/branding', 'post /api/gdpr/consent/anonymous', 'get /api/categories', 'get /api/categories/:slug',
-  'get /api/categories/:slug/content', 'get /api/testimonials',
+  'get /api/testimonials', 'get /api/platform/trailer',
+  // Needs the short code a signed-in member was shown.
+  'post /api/app-connections',
 ];

@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
-import { buildCspHeader, middleware } from './middleware';
+import { buildCspHeader, buildOfflineCsp, middleware } from './middleware';
 
 function directive(csp: string, name: string): string[] {
   const found = csp.split('; ').find((d) => d.startsWith(`${name} `));
@@ -33,6 +33,16 @@ describe('buildCspHeader', () => {
     const csp = buildCspHeader('n');
     expect(directive(csp, 'img-src')).toContain('https://example.com');
     expect(directive(csp, 'connect-src')).toContain('https://example.com');
+  });
+
+  it('lets pages compile WebAssembly only when a plugin asks for it, and never opens eval in production', () => {
+    expect(buildCspHeader('n')).not.toContain('wasm');
+    expect(buildOfflineCsp()).not.toContain('wasm');
+    for (const csp of [buildCspHeader('n', true), buildOfflineCsp(true)]) {
+      expect(directive(csp, 'script-src')).toContain("'wasm-unsafe-eval'");
+      expect(directive(csp, 'script-src')).not.toContain("'unsafe-inline'");
+    }
+    expect(directive(buildOfflineCsp(true), 'script-src')).toEqual(["'self'", "'wasm-unsafe-eval'"]);
   });
 
   it('falls back to the local API when none is configured', () => {
@@ -74,5 +84,15 @@ describe('auth redirects behind a TLS reverse proxy', () => {
     const response = middleware(request);
     expect(response.status).toBe(307);
     expect(response.headers.get('location')).toBe('https://192.168.1.121:4443/dashboard');
+  });
+});
+
+describe('return from Google or LinkedIn', () => {
+  it('opens without a session, because the sign-in is only finished there', () => {
+    const at = (path: string) => middleware(new NextRequest(`http://localhost:3000${path}`)).headers.get('location');
+
+    expect(at('/auth/callback/google?code=c&state=s')).toBeNull();
+    expect(at('/auth/callback/linkedin?code=c&state=s')).toBeNull();
+    expect(at('/settings')).toContain('/login');
   });
 });

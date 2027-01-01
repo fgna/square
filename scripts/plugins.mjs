@@ -101,6 +101,9 @@ function readManifest(dir, coreVersion) {
   if (manifest.childProfiles !== undefined && typeof manifest.childProfiles !== 'boolean') {
     fail(`${id}: childProfiles must be true or false`);
   }
+  for (const flag of ['apps', 'wasm']) {
+    if (manifest[flag] !== undefined && typeof manifest[flag] !== 'boolean') fail(`${id}: ${flag} must be true or false`);
+  }
   if (!satisfies(coreVersion, manifest.core)) {
     fail(`${id}: needs Core ${manifest.core}, this Core is ${coreVersion}`);
   }
@@ -162,10 +165,11 @@ function loadPlugin(dir, coreVersion) {
     }
   }
 
+  if (manifest.apps && !hasApi) fail(`${id}: apps needs api/index.ts`);
   const offline = loadOffline(id, dir);
   if (offline && !hasWeb) fail(`${id}: an offline page needs web/index.tsx`);
 
-  return { id, source: 'installed', dir, hasWeb, hasApi, nav, messages, childProfiles: manifest.childProfiles === true, offline };
+  return { id, source: 'installed', dir, hasWeb, hasApi, nav, messages, childProfiles: manifest.childProfiles === true, apps: manifest.apps === true, wasm: manifest.wasm === true, offline };
 }
 
 /** Built-in plugins: plugin.json in apps/web/src/plugins/bundled/<id>/. */
@@ -196,9 +200,9 @@ export function renderApiRegistry(plugins) {
     HEADER +
     "import type { ApiPlugin } from '@community/plugin-sdk/api';\n" +
     list.map((p, i) => `import plugin${i} from './${p.source}/${p.id}';\n`).join('') +
-    '\n// childProfiles: the plugin opted in to managed child profiles (#113).\n' +
-    'export const apiPlugins: { id: string; plugin: ApiPlugin; childProfiles?: true }[] = [' +
-    (list.length ? '\n' + list.map((p, i) => `  { id: '${p.id}', plugin: plugin${i}${p.childProfiles ? ', childProfiles: true' : ''} },\n`).join('') : '') +
+    '\n// childProfiles: the plugin opted in to managed child profiles (#113). apps: a native app may connect to it.\n' +
+    'export const apiPlugins: { id: string; plugin: ApiPlugin; childProfiles?: true; apps?: true }[] = [' +
+    (list.length ? '\n' + list.map((p, i) => `  { id: '${p.id}', plugin: plugin${i}${p.childProfiles ? ', childProfiles: true' : ''}${p.apps ? ', apps: true' : ''} },\n`).join('') : '') +
     '];\n'
   );
 }
@@ -234,12 +238,14 @@ export function readHome({ config }, plugins) {
   return home;
 }
 
-export function renderHome(home) {
+export function renderHome(home, plugins = []) {
   return (
     HEADER +
     '// Kept apart from the registry: the middleware imports it without any plugin code.\n' +
     `export const HOME_PLUGIN: string | null = ${home ? `'${home}'` : 'null'};\n` +
-    `export const HOME_PATH: string = '${home ? `/p/${home}` : '/dashboard'}';\n`
+    `export const HOME_PATH: string = '${home ? `/p/${home}` : '/dashboard'}';\n` +
+    '// True when a plugin declares "wasm": the content security policy then lets the pages compile WebAssembly.\n' +
+    `export const WASM: boolean = ${plugins.some((p) => p.wasm === true)};\n`
   );
 }
 
@@ -299,7 +305,7 @@ export function sync({ root, config }) {
   writeIfChanged(join(root, 'apps/api/src/plugins/registry.generated.ts'), renderApiRegistry(plugins));
   writeIfChanged(join(root, 'apps/web/src/plugins/registry.generated.ts'), renderWebRegistry(plugins));
   writeIfChanged(join(root, 'apps/web/src/plugins/messages.generated.json'), renderMessages(plugins));
-  writeIfChanged(join(root, 'apps/web/src/plugins/home.generated.ts'), renderHome(home));
+  writeIfChanged(join(root, 'apps/web/src/plugins/home.generated.ts'), renderHome(home, plugins));
   return plugins;
 }
 

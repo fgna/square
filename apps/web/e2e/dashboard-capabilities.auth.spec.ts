@@ -36,3 +36,28 @@ test('minimal dashboard hides disabled features and redirects direct page reques
     await response.dispose();
   }
 });
+
+test('minimal instance rejects disabled admin and member endpoints over HTTP', async ({ request }) => {
+  const api = new URL(process.env.SQUARE_E2E_API_URL!);
+  expect(['127.0.0.1', 'localhost', '[::1]']).toContain(api.hostname);
+  expect(process.env.SQUARE_E2E_ADMIN_TOKEN).toBeTruthy();
+  const admin = { Authorization: 'Bearer ' + process.env.SQUARE_E2E_ADMIN_TOKEN };
+  const auth = await request.post(new URL('/api/auth/login', api).href, {
+    data: { email: process.env.SQUARE_TEST_EMAIL, password: process.env.SQUARE_TEST_PASSWORD },
+  });
+  expect(auth.ok()).toBe(true);
+  const member = { Authorization: 'Bearer ' + (await auth.json()).accessToken };
+  for (const path of ['/api/posts', '/api/messages/conversations', '/api/events', '/api/gamification/wallet']) {
+    // All real capability endpoints must reject the authenticated member.
+    expect((await request.get(new URL(path, api).href, { headers: member })).status(), path).toBe(404);
+  }
+  for (const path of ['/api/admin/reports/posts', '/api/admin/reports/events']) {
+    expect((await request.get(new URL(path, api).href, { headers: admin })).status(), path).toBe(404);
+  }
+  for (const path of ['/api/admin/reports/members', '/api/admin/reports/course-progress']) {
+    expect((await request.get(new URL(path, api).href, { headers: admin })).status(), path).toBe(200);
+  }
+  for (const path of ['/api/users/me/calendar-invites', '/api/users/me/event-reminders', '/api/users/me/announcement-emails']) {
+    expect((await request.patch(new URL(path, api).href, { headers: member, data: {} })).status(), path).toBe(404);
+  }
+});

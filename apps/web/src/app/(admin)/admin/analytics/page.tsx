@@ -1,5 +1,7 @@
 'use client';
 
+import { enabledCapabilities } from '@/lib/capabilities';
+
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -128,6 +130,7 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Content */}
+      {(enabledCapabilities.has('feed')) && (
       <div>
         <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--theme-text-muted)' }}>
           {t('content')}
@@ -139,21 +142,25 @@ export default function AnalyticsPage() {
           <StatCard icon={BarChart2} label={t('reactions')} value={data.content.reactions} color="#ef4444" />
         </div>
       </div>
+      )}
 
       {/* Courses & Events */}
+      {(enabledCapabilities.has('courses') || enabledCapabilities.has('events')) && (
       <div>
         <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--theme-text-muted)' }}>
           {t('coursesEvents')}
         </h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <StatCard icon={BookOpen} label={t('totalCourses')} href="/admin/courses" value={data.courses.total} />
-          <StatCard icon={BookOpen} label={t('published')} href="/admin/courses" value={data.courses.published} color="#22c55e" />
-          <StatCard icon={Calendar} label={t('totalEvents')} href="/admin/events" value={data.events.total} />
-          <StatCard icon={Calendar} label={t('upcoming')} href="/events" value={data.events.upcoming} color="#3b82f6" sub={t('rsvps', {count: data.events.totalRsvps})} />
+          {enabledCapabilities.has('courses') && <StatCard icon={BookOpen} label={t('totalCourses')} href="/admin/courses" value={data.courses.total} />}
+          {enabledCapabilities.has('courses') && <StatCard icon={BookOpen} label={t('published')} href="/admin/courses" value={data.courses.published} color="#22c55e" />}
+          {enabledCapabilities.has('events') && <StatCard icon={Calendar} label={t('totalEvents')} href="/admin/events" value={data.events.total} />}
+          {enabledCapabilities.has('events') && <StatCard icon={Calendar} label={t('upcoming')} href="/events" value={data.events.upcoming} color="#3b82f6" sub={t('rsvps', {count: data.events.totalRsvps})} />}
         </div>
       </div>
+      )}
 
       {/* Messaging */}
+      {(enabledCapabilities.has('messages')) && (
       <div>
         <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--theme-text-muted)' }}>
           {t('messaging')}
@@ -163,9 +170,10 @@ export default function AnalyticsPage() {
           <StatCard icon={MessageSquare} label={t('conversations')} value={data.messages.conversations} color="#8b5cf6" />
         </div>
       </div>
+      )}
 
       {/* Top authors */}
-      {data.topPostAuthors.length > 0 && (
+      {enabledCapabilities.has('feed') && data.topPostAuthors.length > 0 && (
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--theme-text-muted)' }}>
             {t('mostActive')}

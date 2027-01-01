@@ -11,6 +11,7 @@ import { CreatePost } from '@/components/feed/create-post';
 import { ScheduledPosts } from '@/components/feed/scheduled-posts';
 import { useAuthStore } from '@/store/auth.store';
 import { PostCard } from '@/components/feed/post-card';
+import { KeepReadingPosition } from '@/components/feed/keep-reading-position';
 import { PostSkeleton } from '@/components/common/loading-skeleton';
 import { EmptyState } from '@/components/common/empty-state';
 import { IntroductionBanner } from '@/components/feed/introduction-banner';
@@ -62,7 +63,7 @@ function ForumPage() {
 
   // Posts on the member's interests come first; without interests the
   // API keeps the plain newest-first order (#104, #117).
-  const { data, isLoading } = useFeed(1, 50, activeType, 'interests');
+  const { data, isLoading, dataUpdatedAt } = useFeed(1, 50, activeType, 'interests');
   const [activeTag, setActiveTag] = useState<string | null>(null);
 
   // PostCard dispatches this when a hashtag inside a post is clicked (#115).
@@ -204,9 +205,9 @@ function ForumPage() {
           description={t(`forum.empty.${activeTab.key}.text`)}
         />
       ) : (
-        <div className="space-y-4">
+        <KeepReadingPosition revision={dataUpdatedAt} className="space-y-4">
           {visiblePosts?.map((post) => <PostCard key={post.id} post={post} />)}
-        </div>
+        </KeepReadingPosition>
       )}
     </div>
   );

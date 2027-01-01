@@ -1,3 +1,4 @@
+import { instanceCapabilities } from '../config/capabilities';
 import { Injectable, NotFoundException, BadRequestException, UnauthorizedException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -30,7 +31,7 @@ export class UsersService {
           role: true,
           createdAt: true,
           _count: {
-            select: { posts: true, courseProgress: true },
+            select: { posts: instanceCapabilities.has('feed') ? true : { where: { id: { in: [] } } }, courseProgress: instanceCapabilities.has('courses') ? true : { where: { id: { in: [] } } } },
           },
         },
         orderBy: { createdAt: 'desc' },
@@ -59,7 +60,7 @@ export class UsersService {
         role: true,
         createdAt: true,
         _count: {
-          select: { posts: true, courseProgress: true, eventRsvps: true },
+          select: { posts: instanceCapabilities.has('feed') ? true : { where: { id: { in: [] } } }, courseProgress: instanceCapabilities.has('courses') ? true : { where: { id: { in: [] } } }, eventRsvps: instanceCapabilities.has('events') ? true : { where: { id: { in: [] } } } },
         },
       },
     });
@@ -112,7 +113,7 @@ export class UsersService {
         membershipTier: true,
         passwordHash: true,
         _count: {
-          select: { posts: true, courseProgress: true, eventRsvps: true },
+          select: { posts: instanceCapabilities.has('feed') ? true : { where: { id: { in: [] } } }, courseProgress: instanceCapabilities.has('courses') ? true : { where: { id: { in: [] } } }, eventRsvps: instanceCapabilities.has('events') ? true : { where: { id: { in: [] } } } },
         },
       },
     });
@@ -184,7 +185,7 @@ export class UsersService {
         role: true,
         createdAt: true,
         _count: {
-          select: { posts: true, courseProgress: true, followers: true, following: true },
+          select: { posts: instanceCapabilities.has('feed') ? true : { where: { id: { in: [] } } }, courseProgress: instanceCapabilities.has('courses') ? true : { where: { id: { in: [] } } }, followers: true, following: true },
         },
       },
     });

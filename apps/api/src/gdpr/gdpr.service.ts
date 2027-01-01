@@ -83,6 +83,10 @@ export class GdprService {
         bookmarks: { select: { postId: true, createdAt: true } },
         // Only the member's own messages: the other side's belong to someone else's export.
         sentMessages: { orderBy: { createdAt: 'desc' }, select: { conversationId: true, content: true, createdAt: true } },
+        // Bilateral permissions are the member's own relationship data. Export
+        // only the other member's opaque ID and decision flags, not profile details.
+        directMessageContactsFirst: { select: { secondUserId: true, approved: true, blocked: true } },
+        directMessageContactsSecond: { select: { firstUserId: true, approved: true, blocked: true } },
         learningGroupMembers: { select: { joinedAt: true, group: { select: { id: true, name: true } } } },
         learningGroupMessages: { orderBy: { createdAt: 'desc' }, select: { groupId: true, content: true, createdAt: true } },
         pluginClubMembers: { select: { clubId: true, nickname: true, animal: true, joinedAt: true, records: { select: { kind: true, key: true, data: true, createdAt: true } } } },
@@ -96,6 +100,7 @@ export class GdprService {
         uploads: { select: { filename: true, mimeType: true, size: true, url: true, createdAt: true } },
         oauthAccounts: { select: { provider: true, email: true, createdAt: true } },
         profileDevices: { select: { createdAt: true, lastSeenAt: true, revokedAt: true } },
+        appConnections: { select: { pluginId: true, createdAt: true, lastSeenAt: true } },
         // Learning progress and saves of installed plugins. A child cannot call the task export itself,
         // so without this the guardian's export would miss everything a child did there.
         taskAttempts: {
@@ -187,6 +192,8 @@ export class GdprService {
       // Its address alone gives access, like the calendar token below.
       this.prisma.allCalendarSubscription.deleteMany(mine),
       this.prisma.follow.deleteMany({ where: { OR: [{ followerId: userId }, { followingId: userId }] } }),
+      // The adult user row is anonymised, not deleted, so cascading is insufficient.
+      this.prisma.directMessageContact.deleteMany({ where: { OR: [{ firstUserId: userId }, { secondUserId: userId }] } }),
       this.prisma.learningGroupMember.deleteMany(mine),
       this.prisma.learningGroupInvite.deleteMany({ where: { OR: [{ userId }, { invitedById: userId }] } }),
       // Plugin clubs: memberships and requests go; contributions stay with the club, unattributed.
@@ -195,6 +202,7 @@ export class GdprService {
       // #113: the guardian's child profiles and family devices go with the account;
       // each profile's own data cascades with its user row.
       this.prisma.profileDevice.deleteMany({ where: { guardianId: userId } }),
+      this.prisma.appConnection.deleteMany(mine),
       this.prisma.user.deleteMany({ where: { guardianId: userId, accountType: 'MANAGED_PROFILE' } }),
       this.prisma.pluginClub.deleteMany({ where: { members: { none: {} } } }),
       this.prisma.oAuthAccount.deleteMany(mine),

@@ -40,4 +40,6 @@ export interface LoginResponse {
   user: AuthUser;
   accessToken: string;
   refreshToken?: string; // no longer in body — moved to httpOnly cookie (HAR-001)
+  /** Google/LinkedIn sign-in only: an older password was removed because the address had never been confirmed. */
+  passwordRemoved?: boolean;
 }

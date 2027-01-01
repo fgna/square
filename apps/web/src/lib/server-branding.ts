@@ -10,9 +10,11 @@ export interface ServerBranding {
   allowSignups: boolean;
   /** Page for visitors without an invitation (https), from Admin → Settings. */
   joinUrl: string | null;
+  /** An admin set a trailer for the landing page. */
+  hasTrailer: boolean;
 }
 
-export const DEFAULT_BRANDING: ServerBranding = { platformName: 'Community Platform', appIconUrl: null, allowSignups: true, joinUrl: null };
+export const DEFAULT_BRANDING: ServerBranding = { platformName: 'Community Platform', appIconUrl: null, allowSignups: true, joinUrl: null, hasTrailer: false };
 
 /** The API as the web server reaches it (inside Docker: the internal address). */
 export function apiOrigin(): string {
@@ -31,7 +33,7 @@ export async function getServerBranding(): Promise<ServerBranding> {
     const appIconUrl = typeof data.appIconUrl === 'string' && data.appIconUrl.startsWith('/uploads/') ? data.appIconUrl : null;
     const allowSignups = data.allowSignups !== false;
     const joinUrl = typeof data.joinUrl === 'string' && data.joinUrl.startsWith('https://') ? data.joinUrl : null;
-    return { platformName, appIconUrl, allowSignups, joinUrl };
+    return { platformName, appIconUrl, allowSignups, joinUrl, hasTrailer: data.hasTrailer === true };
   } catch {
     return DEFAULT_BRANDING;
   }

@@ -1,0 +1,7 @@
+{
+  "title": "Signing in works after a sign-out without a connection",
+  "category": "fixed",
+  "audience": "members",
+  "description": "A member who had signed out without a connection could be kept on the sign-in form for good if the server refused to finish that sign-out. The sign-in now goes ahead, and the app no longer repeats the refused request. The form also says when the server cannot be reached or when there were too many attempts, instead of calling the password wrong.",
+  "pr": 197
+}

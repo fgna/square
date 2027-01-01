@@ -7,7 +7,7 @@ vi.mock('@/lib/api-client', () => ({ default: api }));
 const notFound = vi.hoisted(() => vi.fn(() => { throw new Error('NEXT_NOT_FOUND'); }));
 vi.mock('next/navigation', () => ({ notFound, usePathname: () => '/p/sample/x' }));
 
-import { findWebPlugin, pluginApiClient, pluginNavItems, type InstalledWebPlugins } from './index';
+import { findWebPlugin, pluginApiClient, pluginNavItems, requestAppCode, type InstalledWebPlugins } from './index';
 import { PluginView } from './plugin-view';
 import { navGroups, withPluginEntries } from '@/components/layout/sidebar';
 import journal from './bundled/journal';
@@ -87,6 +87,12 @@ describe('plugin API client', () => {
     expect(api.get).toHaveBeenCalledWith('/p/sample/greeting');
     expect(await client.post('items', { a: 1 })).toEqual({ id: 1 });
     expect(api.post).toHaveBeenCalledWith('/p/sample/items', { a: 1 });
+  });
+
+  it('asks for the code of its own app and names the address to type', async () => {
+    api.post.mockResolvedValue({ data: { code: 'ABCD2345', expiresInSeconds: 600 } });
+    expect(await requestAppCode('sample')).toEqual({ address: 'http://localhost:3001', code: 'ABCD2345', expiresInSeconds: 600 });
+    expect(api.post).toHaveBeenCalledWith('/app-connections/codes', { pluginId: 'sample' });
   });
 
   it('refuses paths that leave the plugin', () => {

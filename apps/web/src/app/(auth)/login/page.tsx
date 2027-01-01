@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { SocialButtons } from '@/components/auth/social-buttons';
+import { TrailerVideo } from '@/components/common/trailer-video';
 import { useBranding } from '@/hooks/use-branding';
 import { authLink, currentFrom } from '@/lib/home';
 import { takeSessionEnded } from '@/lib/session-ended';
@@ -79,8 +80,11 @@ export default function LoginPage() {
           }}
         >
           {(() => {
-            const msg = (loginError as { response?: { data?: { message?: string | string[] } } })
-              ?.response?.data?.message;
+            const answer = (loginError as { response?: { status?: number; data?: { message?: string | string[] } } })
+              ?.response;
+            if (!answer) return t('signInNoConnection');
+            if (answer.status === 429) return t('signInTooMany');
+            const msg = answer.data?.message;
             return Array.isArray(msg) ? msg[0] : (msg || t('invalidCredentials'));
           })()}
         </div>
@@ -165,6 +169,9 @@ export default function LoginPage() {
           </Link>
         </p>
       )}
+
+      {/* With a start page plugin, visitors meet this page instead of the landing page. */}
+      {branding?.hasTrailer && <div className="mt-6"><TrailerVideo compact /></div>}
     </div>
   );
 }

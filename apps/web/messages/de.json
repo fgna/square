@@ -309,6 +309,8 @@
     "noAccount": "Noch kein Konto?",
     "signUp": "Registrieren",
     "invalidCredentials": "Ungültige Anmeldedaten",
+    "signInNoConnection": "Keine Verbindung zum Server. Prüfe deine Internetverbindung und versuche es noch einmal.",
+    "signInTooMany": "Zu viele Versuche. Bitte warte 15 Minuten und versuche es dann noch einmal.",
     "createAccount": "Konto erstellen",
     "creatingAccount": "Konto wird erstellt...",
     "createAccountTitle": "Erstelle dein Konto",
@@ -352,7 +354,10 @@
     "verifyEmailButton": "Konto anlegen",
     "verifyEmailInvalid": "Der Link ist ungültig oder abgelaufen. Bitte registriere dich erneut.",
     "verifyEmailError": "Bitte versuche es später erneut.",
-    "sessionEnded": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an."
+    "sessionEnded": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+    "passwordRemovedTitle": "Dein altes Passwort wurde entfernt",
+    "passwordRemovedText": "Deine E-Mail-Adresse war noch nicht bestätigt. Zu deiner Sicherheit gelten das alte Passwort und deine Kalender-Links nicht mehr, und andere Geräte sind abgemeldet. Du kannst jederzeit ein neues Passwort festlegen.",
+    "passwordRemovedLink": "Neues Passwort festlegen"
   },
   "bookmarks": {
     "title": "Gespeicherte Beiträge",
@@ -1270,6 +1275,9 @@
     "markComplete": "Als erledigt markieren"
   },
   "landingUI": {
+    "trailer": "Trailer ansehen",
+    "trailerLoading": "Trailer wird geladen …",
+    "trailerFailed": "Der Trailer lässt sich gerade nicht abspielen. Noch einmal versuchen",
     "signin": "Anmelden",
     "start": "Jetzt starten",
     "heroPrefix": "Deine Community.",
@@ -1414,6 +1422,10 @@
     "logoHint": "Erscheint oben links anstelle des Namens. Am besten wirkt ein breites Logo auf transparentem oder dunklem Hintergrund.",
     "appIcon": "App-Icon",
     "appIconHint": "Erscheint auf dem Startbildschirm, wenn Mitglieder die Seite dort ablegen, und im Browser-Tab. Quadratisches Bild, mindestens 512 × 512 Pixel. Ohne Icon erscheint der Anfangsbuchstabe des Namens.",
+    "trailer": "Trailer für Besucher",
+    "trailerDescription": "Er erscheint auf der Startseite und bei der Anmeldung. Er wird erst geladen, wenn jemand darauf tippt.",
+    "trailerLink": "Link zum Trailer",
+    "trailerHint": "Achtung: Dieses Video ist öffentlich. Jeder kann es ohne Konto ansehen. Lade ein Video hoch oder füge einen Freigabelink von Loom, Vimeo oder YouTube ein. Leer lassen für keinen Trailer. Nach dem Speichern dauert es bis zu fünf Minuten, bis er auf der Startseite erscheint.",
     "welcomeVideoPreview": "Gespeichertes Video, so wie Mitglieder es sehen",
     "saved": "Einstellungen gespeichert",
     "onboarding": "Willkommenstour",
@@ -1872,5 +1884,14 @@
       "lion": "Löwe",
       "rabbit": "Hase"
     }
+  },
+  "connectedApps": {
+    "title": "Verbundene Apps",
+    "subtitle": "Diese Apps laden und speichern Daten für das genannte Konto. Nach dem Entfernen bleiben die Daten hier, die App kommt aber nicht mehr heran.",
+    "forChild": "für {name}",
+    "since": "verbunden seit {date}, zuletzt genutzt {used}",
+    "remove": "Entfernen",
+    "removeConfirm": "Dieser App den Zugang entziehen?",
+    "failed": "Das hat nicht geklappt. Bitte versuch es noch einmal."
   }
 }

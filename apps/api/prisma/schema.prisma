@@ -18,6 +18,9 @@ model User {
   id            String         @id @default(cuid())
   /// Null only for managed child profiles (#113), which have no email address.
   email         String?        @unique
+  /// When control of the address was shown: verification link, invitation or a
+  /// provider sign-in. Null: unknown, also for accounts from before this field.
+  emailVerifiedAt DateTime?
   passwordHash  String?
   /// Set by password recovery (#88); access tokens issued before it are rejected.
   passwordChangedAt DateTime?
@@ -45,6 +48,8 @@ model User {
   followers     Follow[]       @relation("Followers")
   conversationParticipants ConversationParticipant[]
   sentMessages  Message[]
+  directMessageContactsFirst DirectMessageContact[] @relation("ContactFirst")
+  directMessageContactsSecond DirectMessageContact[] @relation("ContactSecond")
   sentInvites   Invite[]
   pollVotes     PollVote[]
   emailDigest      EmailDigestFrequency @default(WEEKLY)
@@ -99,6 +104,7 @@ model User {
   guardian             User?            @relation("Guardian", fields: [guardianId], references: [id], onDelete: Cascade)
   profiles             User[]           @relation("Guardian")
   profileDevices       ProfileDevice[]
+  appConnections       AppConnection[]
 
   @@index([guardianId])
 }
@@ -106,6 +112,21 @@ model User {
 enum AccountType {
   MEMBER
   MANAGED_PROFILE
+}
+
+/// A native app a member connected with a short code. Its key reaches only this
+/// member's data in one plugin (docs/PLUGINS.md, "Native app"). Withdrawing deletes the row.
+model AppConnection {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pluginId   String
+  /// SHA-256 of the key. The key itself lives only in the app.
+  keyHash    String   @unique
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 /// #113: a shared device in family mode. Its token can only list the guardian's
@@ -504,6 +525,19 @@ model Follow {
   @@index([followingId])
 }
 
+/// Administrator-controlled bilateral contact permission. A block always wins.
+model DirectMessageContact {
+  firstUserId  String
+  secondUserId String
+  firstUser    User @relation("ContactFirst", fields: [firstUserId], references: [id], onDelete: Cascade)
+  secondUser   User @relation("ContactSecond", fields: [secondUserId], references: [id], onDelete: Cascade)
+  approved     Boolean @default(false)
+  blocked      Boolean @default(false)
+
+  @@id([firstUserId, secondUserId])
+  @@index([secondUserId])
+}
+
 model Conversation {
   id           String                    @id @default(cuid())
   createdAt    DateTime                  @default(now())
@@ -571,6 +605,8 @@ model PlatformSettings {
   androidAppDownloadUrl     String?
   /// Loom/Vimeo/YouTube link shown to new members in onboarding and on the dashboard.
   welcomeVideoUrl String?
+  /// Uploaded video or Loom/Vimeo/YouTube link on the public landing page. Everybody can watch it.
+  trailerVideoUrl String?
   /// Daily e-mail reminding members to complete their journal (off by default).
   journalReminders    Boolean @default(false)
   /// Default time of that reminder in PLATFORM_TIME_ZONE ("HH:MM").

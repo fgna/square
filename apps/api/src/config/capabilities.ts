@@ -14,11 +14,11 @@ const KNOWN: readonly Capability[] = [...CAPABILITIES, ...OPT_IN_CAPABILITIES];
 const DEPENDENCIES: Partial<Record<Capability, Capability[]>> = {};
 const ROUTES: Record<Capability, RegExp[]> = {
   'learning-groups': [/^\/api\/learning-groups(?:\/|$)/],
-  feed: [/^\/api\/posts(?:\/|$)/, /^\/api\/admin\/(?:posts|reports)(?:\/|$)/],
+  feed: [/^\/api\/users\/me\/announcement-emails(?:\/|$)/, /^\/api\/posts(?:\/|$)/, /^\/api\/admin\/(?:posts|moderation|reports\/posts)(?:\/|$)/],
   messages: [/^\/api\/messages(?:\/|$)/],
-  events: [/^\/api\/(?:events|event-proposals|calendar)(?:\/|$)/, /^\/api\/admin\/(?:events|event-proposals)(?:\/|$)/],
-  courses: [/^\/api\/courses(?:\/|$)/, /^\/api\/admin\/courses(?:\/|$)/],
-  journal: [/^\/api\/p\/journal(?:\/|$)/, /^\/api\/admin\/journal(?:\/|$)/],
+  events: [/^\/api\/users\/me\/(?:calendar-invites|event-reminders)(?:\/|$)/, /^\/api\/(?:events|event-proposals|calendar)(?:\/|$)/, /^\/api\/admin\/(?:events|event-proposals|reports\/events)(?:\/|$)/],
+  courses: [/^\/api\/courses(?:\/|$)/, /^\/api\/admin\/(?:courses|reports\/course-progress)(?:\/|$)/],
+  journal: [/^\/api\/p\/journal(?:\/|$)/, /^\/api\/users\/me\/journal-reminder(?:\/|$)/, /^\/api\/admin\/journal(?:\/|$)/],
   assessments: [/^\/api\/assessments(?:\/|$)/, /^\/api\/admin\/assessment(?:\/|$)/],
   testimonials: [/^\/api\/testimonials(?:\/|$)/, /^\/api\/admin\/testimonials(?:\/|$)/],
   gamification: [/^\/api\/gamification(?:\/|$)/],
@@ -44,7 +44,8 @@ export function parseCapabilities(value: string | undefined): ReadonlySet<Capabi
 }
 
 export function disabledApiCapability(path: string, enabled: ReadonlySet<Capability>): Capability | undefined {
-  const pathname = path.split('?')[0];
+  // Express matches routes without regard to case, so this check must as well.
+  const pathname = path.split('?')[0].toLowerCase();
   // Recording endpoints share the events controller, but have their own switch.
   if (ROUTES.recordings.some((pattern) => pattern.test(pathname))) {
     return enabled.has('recordings') ? undefined : 'recordings';

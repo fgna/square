@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { recordingVideo } from '../events/events.service';
+import { instanceCapabilities } from '../config/capabilities';
 
 @Injectable()
 export class SearchService {
@@ -9,10 +10,13 @@ export class SearchService {
   async search(q: string, limit = 10) {
     if (!q || q.trim().length < 2) return { posts: [], users: [], courses: [], events: [], recordings: [] };
 
+    limit = Math.max(1, Math.min(limit, 50));
     const term = q.trim();
+    // Areas this instance has switched off are not searched.
+    const on = instanceCapabilities;
 
     const [posts, users, courses, events, recordings] = await Promise.all([
-      this.prisma.post.findMany({
+      on.has('feed') ? this.prisma.post.findMany({
         where: {
           isHidden: false,
           publishAt: null,
@@ -27,7 +31,7 @@ export class SearchService {
           createdAt: true,
           author: { select: { id: true, name: true, avatarUrl: true } },
         },
-      }),
+      }) : [],
       this.prisma.user.findMany({
         where: {
           isActive: true,
@@ -41,7 +45,7 @@ export class SearchService {
         take: limit,
         select: { id: true, name: true, bio: true, avatarUrl: true, role: true },
       }),
-      this.prisma.course.findMany({
+      on.has('courses') ? this.prisma.course.findMany({
         where: {
           isPublished: true,
           OR: [
@@ -51,8 +55,8 @@ export class SearchService {
         },
         take: limit,
         select: { id: true, title: true, description: true, coverUrl: true },
-      }),
-      this.prisma.event.findMany({
+      }) : [],
+      on.has('events') ? this.prisma.event.findMany({
         where: {
           OR: [
             { title: { contains: term, mode: 'insensitive' } },
@@ -62,8 +66,8 @@ export class SearchService {
         take: limit,
         orderBy: { startsAt: 'asc' },
         select: { id: true, title: true, description: true, startsAt: true, isVirtual: true },
-      }),
-      this.prisma.recording.findMany({
+      }) : [],
+      on.has('recordings') ? this.prisma.recording.findMany({
         where: {
           OR: [
             { title: { contains: term, mode: 'insensitive' } },
@@ -80,7 +84,7 @@ export class SearchService {
           duration: true,
           event: { select: { id: true, title: true, startsAt: true } },
         },
-      }),
+      }) : [],
     ]);
 
     // Recordings play on the recordings page; members never get the share link.

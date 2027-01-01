@@ -1,3 +1,4 @@
+import { instanceCapabilities } from '../config/capabilities';
 import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { UpdatePlatformSettingsDto } from './dto/update-platform-settings.dto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -23,9 +24,9 @@ export class AdminService {
   async getStats() {
     const [users, posts, courses, events, activeUsers] = await Promise.all([
       this.prisma.user.count(),
-      this.prisma.post.count(),
-      this.prisma.course.count(),
-      this.prisma.event.count(),
+      instanceCapabilities.has('feed') ? this.prisma.post.count() : Promise.resolve(0),
+      instanceCapabilities.has('courses') ? this.prisma.course.count() : Promise.resolve(0),
+      instanceCapabilities.has('events') ? this.prisma.event.count() : Promise.resolve(0),
       this.prisma.user.count({ where: { isActive: true } }),
     ]);
 
@@ -302,30 +303,30 @@ export class AdminService {
       this.prisma.user.count({ where: { isActive: true } }),
       this.prisma.user.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
       this.prisma.user.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
-      this.prisma.post.count({ where: { isHidden: false } }),
-      this.prisma.post.count({ where: { isHidden: false, createdAt: { gte: thirtyDaysAgo } } }),
-      this.prisma.post.count({ where: { isHidden: false, createdAt: { gte: sevenDaysAgo } } }),
-      this.prisma.comment.count(),
-      this.prisma.reaction.count(),
-      this.prisma.course.count(),
-      this.prisma.course.count({ where: { isPublished: true } }),
-      this.prisma.event.count(),
-      this.prisma.event.count({ where: { startsAt: { gte: now } } }),
-      this.prisma.eventRsvp.count({ where: { status: 'GOING' } }),
-      this.prisma.message.count(),
-      this.prisma.conversation.count(),
-      this.prisma.post.groupBy({
+      instanceCapabilities.has('feed') ? this.prisma.post.count({ where: { isHidden: false } }) : Promise.resolve(0),
+      instanceCapabilities.has('feed') ? this.prisma.post.count({ where: { isHidden: false, createdAt: { gte: thirtyDaysAgo } } }) : Promise.resolve(0),
+      instanceCapabilities.has('feed') ? this.prisma.post.count({ where: { isHidden: false, createdAt: { gte: sevenDaysAgo } } }) : Promise.resolve(0),
+      instanceCapabilities.has('feed') ? this.prisma.comment.count() : Promise.resolve(0),
+      instanceCapabilities.has('feed') ? this.prisma.reaction.count() : Promise.resolve(0),
+      instanceCapabilities.has('courses') ? this.prisma.course.count() : Promise.resolve(0),
+      instanceCapabilities.has('courses') ? this.prisma.course.count({ where: { isPublished: true } }) : Promise.resolve(0),
+      instanceCapabilities.has('events') ? this.prisma.event.count() : Promise.resolve(0),
+      instanceCapabilities.has('events') ? this.prisma.event.count({ where: { startsAt: { gte: now } } }) : Promise.resolve(0),
+      instanceCapabilities.has('events') ? this.prisma.eventRsvp.count({ where: { status: 'GOING' } }) : Promise.resolve(0),
+      instanceCapabilities.has('messages') ? this.prisma.message.count() : Promise.resolve(0),
+      instanceCapabilities.has('messages') ? this.prisma.conversation.count() : Promise.resolve(0),
+      instanceCapabilities.has('feed') ? this.prisma.post.groupBy({
         by: ['authorId'],
         _count: { id: true },
         orderBy: { _count: { id: 'desc' } },
         take: 5,
-      }),
+      }) : Promise.resolve([]),
     ]);
 
-    const topAuthors = await this.prisma.user.findMany({
+    const topAuthors = topPostAuthors.length ? await this.prisma.user.findMany({
       where: { id: { in: topPostAuthors.map(a => a.authorId) } },
       select: { id: true, name: true, avatarUrl: true },
-    });
+    }) : [];
 
     return {
       users: { total: totalUsers, active: activeUsers, newLast30d: newUsersLast30d, newLast7d: newUsersLast7d },
@@ -377,27 +378,30 @@ export class AdminService {
       if (icon && !isOwnUploadPath(icon)) throw new BadRequestException('App icon must be an uploaded image');
       data.appIconUrl = icon;
     }
-    if (data.welcomeVideoUrl !== undefined) {
-      const url = data.welcomeVideoUrl?.trim() || null;
+    const videos = (['welcomeVideoUrl', 'trailerVideoUrl'] as const).filter((field) => data[field] !== undefined);
+    for (const field of videos) {
+      const url = data[field]?.trim() || null;
       // Same as course videos: an uploaded video (must exist), or a host that
       // is embedded and allowed by frame-src.
       if (url && isHostedVideo(url)) {
         if (!hostedVideoExists(url)) throw new BadRequestException('Uploaded video not found');
       } else if (url && !toVideoEmbed(url)) {
-        throw new BadRequestException('Welcome video must be an uploaded video or a Loom, Vimeo or YouTube link');
+        const name = field === 'welcomeVideoUrl' ? 'Welcome video' : 'Trailer';
+        throw new BadRequestException(`${name} must be an uploaded video or a Loom, Vimeo or YouTube link`);
       }
-      data.welcomeVideoUrl = url;
-      previousWelcome = (await this.prisma.platformSettings.findUnique({ where: { id: 'default' }, select: { welcomeVideoUrl: true } }))?.welcomeVideoUrl ?? null;
+      data[field] = url;
     }
+    const previous = videos.length
+      ? await this.prisma.platformSettings.findUnique({ where: { id: 'default' }, select: { welcomeVideoUrl: true, trailerVideoUrl: true } })
+      : null;
     const settings = await this.prisma.platformSettings.upsert({
       where: { id: 'default' },
       create: { id: 'default', ...data, updatedAt: new Date() },
       update: { ...data, updatedAt: new Date() },
     });
-    // A replaced uploaded welcome video is deleted unless something else uses it.
-    if (previousWelcome && previousWelcome !== settings.welcomeVideoUrl) {
-      await deleteUnusedHostedVideos(this.prisma, [previousWelcome], this.logger);
-    }
+    // A replaced uploaded video is deleted unless something else uses it.
+    const replaced = videos.map((field) => previous?.[field]).filter((url, i) => url && url !== settings[videos[i]]);
+    if (replaced.length) await deleteUnusedHostedVideos(this.prisma, replaced, this.logger);
     return settings;
   }
 }

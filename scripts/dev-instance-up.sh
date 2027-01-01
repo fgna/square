@@ -69,6 +69,7 @@ if [[ -s "$ROOT/apps/web/debug-apk/community.apk" ]]; then
   export COMMUNITY_ENABLE_DEBUG_APK_DOWNLOAD=true
   export COMMUNITY_DEBUG_APK_PATH="$ROOT/apps/web/debug-apk/community.apk"
 fi
+node --experimental-strip-types scripts/check-capabilities.mjs
 echo "Installing workspace dependencies (frozen lockfile)..."
 corepack pnpm install --frozen-lockfile
 echo "Starting or reusing only this demo’s namespaced PostgreSQL + Redis..."

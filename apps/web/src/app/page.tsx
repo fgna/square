@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { AndroidAppLink } from '@/components/common/android-app-link';
+import { TrailerVideo } from '@/components/common/trailer-video';
 import { getServerBranding, joinHref } from '@/lib/server-branding';
 import { Users, BookOpen, Calendar, MessageSquare, Shield, Zap } from 'lucide-react';
 
@@ -116,6 +117,12 @@ export default async function LandingPage() {
           </div>
           <AndroidAppLink className="mt-6" />
         </section>
+
+        {branding.hasTrailer && (
+          <section aria-label={t('trailer')} className="max-w-4xl mx-auto px-6 pb-8">
+            <TrailerVideo />
+          </section>
+        )}
 
         {/* Features */}
         <section className="max-w-6xl mx-auto px-6 py-16">

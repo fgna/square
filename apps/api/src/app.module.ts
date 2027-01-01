@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { Module } from '@nestjs/common';
+import { Module, RequestMethod } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -45,6 +45,8 @@ import { GamificationModule } from './gamification/gamification.module';
 @Module({
   imports: [
     LoggerModule.forRoot({
+      // Every route, in the notation of Express 5; the module's default still uses the old one.
+      forRoutes: [{ path: '{*path}', method: RequestMethod.ALL }],
       pinoHttp: {
         level: process.env.NODE_ENV !== 'production' ? 'debug' : 'info',
         transport: process.env.NODE_ENV !== 'production'

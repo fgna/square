@@ -27,10 +27,14 @@ admin navigation, command palette, and user menu omit disabled destinations.
 The `journal` capability includes the bundled journal plugin.
 
 **Deployment safety:** Keep both environment values identical; a difference
-between API and web configuration can cause a misleading UI. Neither toggle
+between API and web configuration can cause a misleading UI. Run
+`node --experimental-strip-types scripts/check-capabilities.mjs` with both
+values set before starting or building an instance. Neither toggle
 removes stored data. Turning a capability back on exposes its existing data
-according to normal authorization. Feature disabling does not stop every
-background job or every cross-feature recommendation on the dashboard.
+according to normal authorization. Disabled feed, events, journal and recording background jobs are skipped;
+digest content omits disabled feed, event and course sections; notifications and
+admin dashboard/analytics omit disabled features. Member reports
+remain available independently of feature-specific reports.
 A deployment accepting only identity/user administration should validate its
 actual browser and API flows before production rollout.
 
@@ -63,3 +67,37 @@ with the desired allowlist (for example `courses,assessments`). This disables
 journal, testimonials, recordings, learning groups, clubs, and every other capability
 not named in the allowlist. Do not apply that allowlist to existing full-featured
 deployments unless they intentionally opt in to that change.
+
+## Direct-message permissions (#70)
+
+For instances with the `messages` capability, configure the API environment:
+
+- `SQUARE_DIRECT_MESSAGE_POLICY=open`: legacy adult member-to-member messaging.
+- `SQUARE_DIRECT_MESSAGE_POLICY=disabled`: direct-message conversations, reads, and sends are unavailable.
+- `SQUARE_DIRECT_MESSAGE_POLICY=approved-contacts`: only administrator-approved bilateral member pairs may create or send direct messages.
+
+When unset, the default is `open` unless `managed-profiles` is enabled, in which
+case it is `disabled`. Unknown values fail startup. Disabling the `messages`
+capability overrides all modes. Managed profiles and inactive accounts cannot
+start or send direct messages, even after an approval. No existing conversation,
+follow, group membership, or client-supplied identity acts as contact approval.
+
+A current administrator sets (or revokes) a pair's permission using:
+`PUT /api/messages/contacts/{firstUserId}/{secondUserId}`, with JSON
+`{"approved": true, "blocked": false}`. Use `approved: false` to revoke
+approval; use `blocked: true` to prevent contact in **any** mode, even when
+approved. The pair is unordered. The operation records an audit event. It
+requires existing member IDs and does not provide a searchable directory.
+Only an administrator can edit these flags; a normal member cannot grant
+contact or remove a block. An existing thread is rechecked on every send.
+Previously received messages are retained and may be read by participants
+unless messaging is completely disabled.
+
+The message composer uses `GET /api/messages/contacts` rather than the
+general member directory; restricted mode reveals only eligible contacts,
+with ID, name and avatar. This does not disable unrelated instance features
+such as the general adult member directory. For a child-facing installation
+such as Turbo Mathe, leave messaging disabled until the rest of the instance
+privacy policy and the administrator workflow are verified, or explicitly
+set `approved-contacts` for eligible adult/member accounts only. The policy
+is generic and does not infer a user's age or grant managed-profile access.

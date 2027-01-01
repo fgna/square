@@ -72,6 +72,21 @@ describe('Scheduled posts', () => {
     expect(prisma.bookmark.create).not.toHaveBeenCalled();
   });
 
+  it('does not let members save or read a hidden post through bookmarks', async () => {
+    const bookmark = { findUnique: vi.fn().mockResolvedValue(null), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0), create: vi.fn(), delete: vi.fn() };
+    const prisma = { post: { findUnique: vi.fn().mockResolvedValue({ id: 'p1', isHidden: true, publishAt: null }) }, bookmark };
+    const service = new BookmarksService(prisma as never);
+    await expect(service.toggle('u1', 'p1')).rejects.toThrow(NotFoundException);
+    expect(bookmark.create).not.toHaveBeenCalled();
+    await service.findAll('u1');
+    const where = { userId: 'u1', post: { isHidden: false, publishAt: null } };
+    expect(bookmark.findMany.mock.calls[0][0].where).toEqual(where);
+    expect(bookmark.count.mock.calls[0][0].where).toEqual(where);
+    // A bookmark from before the post was hidden can still be removed.
+    bookmark.findUnique.mockResolvedValue({ id: 'b1' });
+    expect(await service.toggle('u1', 'p1')).toEqual({ bookmarked: false });
+  });
+
   it('reserves the schedule list and rescheduling for admins', () => {
     const proto = PostsController.prototype as any;
     expect(Reflect.getMetadata('roles', proto.findScheduled)).toEqual(['ADMIN']);

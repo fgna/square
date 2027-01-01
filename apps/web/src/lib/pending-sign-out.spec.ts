@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import axios, { type AxiosAdapter } from 'axios';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/store/auth.store';
 import { SIGN_OUT_PENDING, finishPendingSignOut } from './pending-sign-out';
 
@@ -20,6 +20,8 @@ describe('signing out without a connection', () => {
     useAuthStore.getState().clearAuth();
     window.localStorage.clear();
   });
+
+  afterEach(() => vi.useRealTimers());
 
   it('reads the person the Core stored and forgets them at once', () => {
     signIn(false);
@@ -83,5 +85,48 @@ describe('signing out without a connection', () => {
     post.mockRejectedValue(new Error('Network Error'));
     await expect(apiClient.post('/auth/login', {}, { adapter })).rejects.toThrow('Network Error');
     expect(order).toEqual(['logout', 'login']);
+  });
+
+  it('lets a sign-in pass when the server refuses the old sign-out', async () => {
+    const { apiClient } = await import('./api-client');
+    vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] });
+    window.localStorage.setItem(SIGN_OUT_PENDING, '1');
+    post.mockRejectedValue(Object.assign(new Error('429'), { response: { status: 429 } }));
+    const order: string[] = [];
+    const answer = (data: object): AxiosAdapter => async (config) => {
+      order.push(config.url!);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return { data, status: 200, statusText: 'OK', headers: {}, config };
+    };
+
+    // Other requests ask once and then leave the server alone for a while.
+    await expect(apiClient.get('/branding', { adapter: answer({}) })).rejects.toThrow('429');
+    await expect(apiClient.get('/branding', { adapter: answer({}) })).rejects.toThrow('429');
+    expect(post).toHaveBeenCalledTimes(1);
+
+    // A sign-in that opens no session changes nothing.
+    await apiClient.post('/auth/login', {}, { adapter: answer({}) });
+    expect(window.localStorage.getItem(SIGN_OUT_PENDING)).toBe('1');
+
+    // Even once the pause is over, a request made meanwhile does not end the new session.
+    const signIn = apiClient.post('/auth/login', {}, { adapter: answer({ accessToken: 'a' }) });
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    vi.setSystemTime(Date.now() + 600_000);
+    const other = apiClient.get('/branding', { adapter: answer({}) });
+    await Promise.all([signIn, other]);
+    expect(order).toEqual(['/auth/login', '/auth/login', '/branding']);
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(window.localStorage.getItem(SIGN_OUT_PENDING)).toBeNull();
+  });
+
+  it('asks again after the pause', async () => {
+    vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] });
+    window.localStorage.setItem(SIGN_OUT_PENDING, '1');
+    post.mockRejectedValueOnce(Object.assign(new Error('500'), { response: { status: 500 } })).mockResolvedValue({ data: {} });
+    await expect(finishPendingSignOut()).rejects.toThrow('500');
+    vi.setSystemTime(Date.now() + 121_000);
+    await finishPendingSignOut();
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(window.localStorage.getItem(SIGN_OUT_PENDING)).toBeNull();
   });
 });

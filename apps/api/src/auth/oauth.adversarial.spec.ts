@@ -135,6 +135,7 @@ describe('[SEC-047] email_verified check on account linking — FIXED', () => {
       avatarUrl: null,
       membershipTier: 'FREE',
       isActive: true,
+      emailVerifiedAt: new Date(),
     });
     prisma.oAuthAccount.create.mockResolvedValue({ id: 'oa1' });
 

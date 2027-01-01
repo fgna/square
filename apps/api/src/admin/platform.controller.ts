@@ -1,7 +1,11 @@
 import { Controller, Get, SetMetadata } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IS_PUBLIC_KEY } from '../auth/guards/jwt-auth.guard';
+import { toVideoEmbed } from '../courses/video-url';
 import { PrismaService } from '../prisma/prisma.service';
+import { signUploadPath } from '../uploads/attachment-links';
+import { absoluteUploadUrl } from '../uploads/public-url';
+import { isHostedVideo } from '../videos/hosted-video';
 import { androidAppDownloadUrl } from '@community/shared/android-app-download';
 
 /**
@@ -22,7 +26,7 @@ export class PlatformController {
     const settings = await this.prisma.platformSettings.findUnique({
       where: { id: 'default' },
       select: { platformName: true, logoUrl: true, appIconUrl: true, allowSignups: true, joinUrl: true, privacyNoticeEnabled: true, privacyNoticeVersion: true, onboardingMode: true,
-        androidAppDownloadEnabled: true, androidAppDownloadUrl: true },
+        androidAppDownloadEnabled: true, androidAppDownloadUrl: true, trailerVideoUrl: true },
     });
     return {
       platformName: settings?.platformName ?? 'Community',
@@ -35,6 +39,23 @@ export class PlatformController {
       onboardingMode: settings?.onboardingMode ?? 'REQUIRED',
       androidAppDownloadEnabled: androidAppDownloadUrl(settings) !== null,
       androidAppDownloadUrl: androidAppDownloadUrl(settings),
+      hasTrailer: !!settings?.trailerVideoUrl,
+    };
+  }
+
+  /**
+   * The trailer an admin set for the landing page. Asked for only when a visitor
+   * taps it, so that the signed link of an uploaded video is always fresh.
+   */
+  @Get('trailer')
+  @SetMetadata(IS_PUBLIC_KEY, true)
+  @ApiOperation({ summary: 'Public trailer of the landing page, if an admin set one' })
+  async trailer() {
+    const settings = await this.prisma.platformSettings.findUnique({ where: { id: 'default' }, select: { trailerVideoUrl: true } });
+    const url = settings?.trailerVideoUrl ?? null;
+    return {
+      videoEmbedUrl: url ? toVideoEmbed(url)?.embedUrl ?? null : null,
+      videoFileUrl: isHostedVideo(url) ? absoluteUploadUrl(signUploadPath(url)) : null,
     };
   }
 }

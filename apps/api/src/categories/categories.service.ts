@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
+import { instanceCapabilities } from '../config/capabilities';
 
 @Injectable()
 export class CategoriesService {
@@ -12,9 +13,9 @@ export class CategoriesService {
       include: {
         _count: {
           select: {
-            posts: true,
-            courses: true,
-            events: { where: { event: { startsAt: { gte: new Date() } } } },
+            posts: instanceCapabilities.has('feed') ? true : { where: { postId: { in: [] } } },
+            courses: instanceCapabilities.has('courses') ? true : { where: { courseId: { in: [] } } },
+            events: { where: instanceCapabilities.has('events') ? { event: { startsAt: { gte: new Date() } } } : { eventId: { in: [] } } },
           },
         },
       },
@@ -27,9 +28,9 @@ export class CategoriesService {
       include: {
         _count: {
           select: {
-            posts: true,
-            courses: true,
-            events: { where: { event: { startsAt: { gte: new Date() } } } },
+            posts: instanceCapabilities.has('feed') ? true : { where: { postId: { in: [] } } },
+            courses: instanceCapabilities.has('courses') ? true : { where: { courseId: { in: [] } } },
+            events: { where: instanceCapabilities.has('events') ? { event: { startsAt: { gte: new Date() } } } : { eventId: { in: [] } } },
           },
         },
       },
@@ -62,7 +63,8 @@ export class CategoriesService {
 
     const result: { posts?: any; courses?: any; events?: any } = {};
 
-    if (!type || type === 'posts') {
+    // Areas this instance has switched off are left out.
+    if ((!type || type === 'posts') && instanceCapabilities.has('feed')) {
       const [data, total] = await Promise.all([
         this.prisma.postCategory.findMany({
           // Hidden posts and draft courses were listed here too.
@@ -91,7 +93,7 @@ export class CategoriesService {
       result.posts = data.map((pc) => pc.post);
     }
 
-    if (!type || type === 'courses') {
+    if ((!type || type === 'courses') && instanceCapabilities.has('courses')) {
       const data = await this.prisma.courseCategory.findMany({
         where: { categoryId: category.id, course: { isPublished: true } },
         skip: type === 'courses' ? skip : undefined,
@@ -112,7 +114,7 @@ export class CategoriesService {
       result.courses = data.map((cc) => cc.course);
     }
 
-    if (!type || type === 'events') {
+    if ((!type || type === 'events') && instanceCapabilities.has('events')) {
       // Upcoming only, soonest first: a repeating event has one row per date.
       const data = await this.prisma.eventCategory.findMany({
         where: { categoryId: category.id, event: { startsAt: { gte: new Date() } } },
